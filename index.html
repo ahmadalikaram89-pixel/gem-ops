@@ -4530,7 +4530,7 @@ function anim(g,dt,crouch){const u=g.userData,p=g.position,l=u.last||(u.last={x:
   const t=hip+knee+ankle;low=Math.min(low,.95-Math.cos(spread)*(.48*Math.cos(hip)+.37*Math.cos(hip+knee))-.1*Math.cos(t)-Math.max(.27*Math.sin(t),-.11*Math.sin(t)))});
  air=Math.max(0,Math.sin(2*(u.ph-Math.PI*.75)))*.09*r*r*(1-side);
  u.body.position.y=mix(mix(-low+air,-.45,c),.3,u.pr);u.body.rotation.x=u.pr*Math.PI/2;u.body.position.z=-1.0*u.pr;
- u.up.rotation.x=mix(c*.28+r*.22*f+.3*u.cw,-.5,u.pr);u.up.rotation.y=Math.sin(u.ph)*.08*r*(1-side);u.up.rotation.z=-lat*r*.08;
+ u.up.rotation.x=mix(c*.28+r*.22*f+.3*u.cw,-.2,u.pr);u.up.rotation.y=Math.sin(u.ph)*.08*r*(1-side);u.up.rotation.z=-lat*r*.08;
  /* رفع البندقية عند الاقتراب من حاجز حتى لا تخترقه */
  const sx=Math.sin(g.rotation.y),sz=Math.cos(g.rotation.y),tight=!(p.y>1)&&[.75,1.05,1.4,1.65].some(m=>cov.some(o=>!o.low&&inside(o,p.x+sx*m,p.z+sz*m,.05)));
  u.arms.rotation.x+=((u.st===2?-1.05:tight?-1.35:0)-u.arms.rotation.x)*Math.min(1,dt*14);

@@ -5324,7 +5324,7 @@ function foeMat(t){if(Array.isArray(t))return t.map(foeMat);if(!FOEMAT.has(t)){c
 function localBox(q){q.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(q.matrixWorld).invert(),bb=new THREE.Box3(),tmp=new THREE.Box3(),M=new THREE.Matrix4();
  q.traverse(o=>{if(o.isMesh){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();tmp.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,o.matrixWorld));bb.union(tmp)}});return bb}
 function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=!foe?curCh():null,src=ch||SRC;
- const m=THREE.SkeletonUtils.clone(src.scene);m.scale.setScalar(src.scale);m.rotation.y=ch?0:Math.PI;
+ const m=THREE.SkeletonUtils.clone(src.scene);m.scale.setScalar(src.scale);m.rotation.y=Math.PI;
  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=!foe;if(foe)o.material=foeMat(o.material)}});
  const keep=new Set();u.gun.traverse(o=>keep.add(o));keep.add(u.flash);
  g.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false});u.body.add(m); /* الجندي جوا جسم الشخصية، فبيلحق الجلوس والانبطاح والقفز */

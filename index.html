@@ -4626,11 +4626,13 @@ container(22,8,0x7d3b2a);container(-20,-13,0x2e5568);wreck(8,23);wreck(-5,-5);
 const FH=3,GZ=-18,M_fort=mt(T_conc);
 /* نسخة شفافة من حجر السور: بتنحط بس عالقطع يلي واقفة بين الكاميرا والمقاتل، والباقي بيضل صلب */
 const M_fortF=M_fort.clone();M_fortF.transparent=true;M_fortF.opacity=.32;M_fortF.depthWrite=false;
+const GHOSTM=new THREE.MeshBasicMaterial({color:0x7dffc8,transparent:true,opacity:.55,depthTest:false,depthWrite:false,skinning:true});
 let FORTM=null;const _fray=new THREE.Ray(),_fv=new THREE.Vector3(),_ft=new THREE.Vector3();
 function fortFade(){if(!FORTM){FORTM=[];scene.traverse(o=>{if(o.isMesh&&o.material===M_fort){o.updateMatrixWorld(true);FORTM.push({o,b:new THREE.Box3().setFromObject(o).expandByScalar(.1)})}})}
  if(M_fortF.map!==M_fort.map){M_fortF.map=M_fort.map;M_fortF.needsUpdate=true}
  const a=cam.position;_ft.set(P.position.x,P.position.y+1.1,P.position.z);const d=a.distanceTo(_ft);_fray.set(a,_ft.sub(a).normalize());
- for(const f of FORTM){const hit=f.o.parent&&_fray.intersectBox(f.b,_fv),m=hit&&a.distanceTo(_fv)<d-.4?M_fortF:M_fort;if(f.o.material!==m)f.o.material=m}}
+ let occ=false;for(const f of FORTM){if(f.o.material!==M_fort)f.o.material=M_fort;if(!occ&&f.o.parent&&_fray.intersectBox(f.b,_fv)&&a.distanceTo(_fv)<d-.4)occ=true}
+ const S=P.userData.sol;if(S&&S.ghost)S.ghost.forEach(g=>g.visible=occ&&P.visible&&!P.userData.dying)}
 const inFort=p=>Math.abs(p.x)<13&&p.z<GZ&&p.z>-43;
 function fortWall(x,z,w,d){const horiz=w>d,L=horiz?w:d,n=Math.max(1,Math.round(L/2.6)),s=L/n;
  for(let i=0;i<n;i++){const o=-L/2+s*(i+.5),px=x+(horiz?o:0),pz=z+(horiz?0:o);bx(horiz?s-.04:w,FH,horiz?d:s-.04,M_fort,px,FH/2,pz,scene);
@@ -5336,7 +5338,9 @@ function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=
  const rest=new Map();for(const k of ['lul','ll','lft','rul','rl','rft'])if(b[k])rest.set(b[k],b[k].quaternion.clone());
  const grip=u.guns.map((q,i)=>{const bb=localBox(q),len=bb.max.z-bb.min.z,cx=(bb.min.x+bb.max.x)/2,cy=bb.min.y+(bb.max.y-bb.min.y)*.45;
   return[new THREE.Vector3(cx,cy,bb.min.z+len*(i===0?.3:.22)),i===0?new THREE.Vector3(cx+.06*u.hand*-1,cy-.03,bb.min.z+len*.36):new THREE.Vector3(cx,cy-.02,bb.min.z+len*.62)]});
- u.sol={m,mx,A,b,rest,grip,D:null,dead:false,df:0,ch:ch?ch.i:-1}}
+ u.sol={m,mx,A,b,rest,grip,D:null,dead:false,df:0,ch:ch?ch.i:-1};
+ /* ظل شفاف للاعب بيبين من ورا الحيطان، بدل ما الحيط يختفي */
+ if(!foe){const gh=[];m.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.ghost){const c=o.clone();c.material=GHOSTM;c.renderOrder=999;c.frustumCulled=false;c.castShadow=false;c.receiveShadow=false;c.visible=false;c.userData.ghost=1;gh.push([o,c])}});gh.forEach(([o,c])=>o.parent.add(c));u.sol.ghost=gh.map(a=>a[1])}}
 const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_A=new THREE.Vector3(),_B=new THREE.Vector3(),_C=new THREE.Vector3(),_E=new THREE.Vector3(),_T=new THREE.Vector3(),_Pl=new THREE.Vector3(),_G=new THREE.Vector3();
 /* لفّ عظمة بحيث يصير اتجاهها (من موقعها لموقع ابنها) نحو نقطة معينة */
 function aimBone(b,from,to,dst){_v1.subVectors(to,from).normalize();_v2.subVectors(dst,from).normalize();_q.setFromUnitVectors(_v1,_v2);

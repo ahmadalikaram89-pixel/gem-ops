@@ -5311,7 +5311,11 @@ function toFbx(c,Cq){const tr=c.tracks.map(t=>{if(t.name==='mixamorigHips.quater
 function charClips(){if(CCL)return CCL;const ch=SRC.scene.getObjectByName('Character'),Cq=ch?ch.quaternion.clone():new THREE.Quaternion();
  CCL={base:SRC.anims.map(c=>toFbx(c,Cq)),extra:{}};for(const k in CLIPS)CCL.extra[k]=toFbx(CLIPS[k],Cq);return CCL}
 /* بعض الشخصيات ناقصها عظام (متل الخنصر): منشيل حركاتها، وإلا الحركة بتنطبق عالشخصية كلها وبتطير */
-function charFor(ch,m){if(ch.cl)return ch.cl;const cc=charClips(),ok=t=>!!m.getObjectByName(THREE.PropertyBinding.parseTrackName(t.name).nodeName),f=c=>{const tr=c.tracks.filter(ok);return tr.length===c.tracks.length?c:new THREE.AnimationClip(c.name,c.duration,tr)};
+/* حركات الجندي فيها مواضع وأحجام العظام تبع جسمه هو: إذا انطبقت على شخصية تانية بتمطّ خصرها وأطرافها.
+   فمنخلّي بس دوران العظام، وموضع الورك بس، ومنكبّره أو منصغّره على طول الشخصية */
+function charFor(ch,m){if(ch.cl)return ch.cl;const cc=charClips(),H=m.getObjectByName('mixamorigHips'),idle=cc.base.find(c=>c.name==='Idle')||cc.base[0],ht=idle&&idle.tracks.find(t=>t.name==='mixamorigHips.position'),k=H&&ht&&Math.abs(ht.values[1])>1e-3?H.position.y/ht.values[1]:1;
+ const ok=t=>{const pb=THREE.PropertyBinding.parseTrackName(t.name);if(!m.getObjectByName(pb.nodeName))return false;if(pb.propertyName==='scale')return false;if(pb.propertyName==='position')return pb.nodeName==='mixamorigHips';return true};
+ const f=c=>new THREE.AnimationClip(c.name,c.duration,c.tracks.filter(ok).map(t=>{if(t.name!=='mixamorigHips.position'||k===1)return t;const v=t.values.slice();for(let i=0;i<v.length;i++)v[i]*=k;return new THREE.VectorKeyframeTrack(t.name,t.times,v)}));
  const ex={};for(const k in cc.extra)ex[k]=f(cc.extra[k]);return ch.cl={base:cc.base.map(f),extra:ex}}
 function unreal(g){const u=g.userData;if(!u.sol)return;if(u.sol.m.parent)u.sol.m.parent.remove(u.sol.m);u.sol.mx.stopAllAction();u.sol=null}
 function loadSoldier(){fetch('soldier.json').then(r=>{if(!r.ok)throw new Error('model '+r.status);return r.arrayBuffer()}).then(buf=>{

@@ -1,0 +1,6 @@
+{
+  "headers": [
+    { "source": "/(chars|sfx|t|icons)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
+    { "source": "/(.*)\\.(jpg|png|json)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+  ]
+}

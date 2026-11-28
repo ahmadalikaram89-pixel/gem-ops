@@ -5291,11 +5291,11 @@ function deathUpdate(dt){for(let i=dead.length-1;i>=0;i--){const e=dead[i],g=e.g
 /* ===== جنود واقعيين (Soldier.glb من أمثلة three.js) للمقاتل وللأعداء، مع حركات Mixamo من anims.json ===== */
 let SRC=null;const CLIPS={},DEATHS=[],FOEMAT=new Map();
 /* ===== مقاتل خاص لكل مرحلة (شخصيات Mixamo من المستخدم)، بينفتح مع مرحلته ===== */
-const CHARS=['c15','c06','c35','ely','uriel','aj','pmm','surv','c19','c14'];let CCL=null;
+const CHARS=[null,'c06','c35','ely','uriel','aj','pmm','surv','c19','c14']; /* null = الجندي الأصلي (نفس شكل الأعداء بس بلا لون أحمر) */let CCL=null;
 const wantChar=()=>(mission-1)%CHARS.length;
 /* مخزن الشخصيات: منحمّل شخصية المرحلة الجاية من بكّير (وقت شاشة الفوز والبحث)، ومنعيد المحاولة إذا فشل التحميل */
 const CHC={},CHL={};const curCh=()=>CHC[wantChar()]||null;
-function loadChar(i,tries){if(CHC[i]||CHL[i])return;CHL[i]=1;tries=tries||0;
+function loadChar(i,tries){if(!CHARS[i]||CHC[i]||CHL[i])return;CHL[i]=1;tries=tries||0;
  const fail=e=>{console.warn('char',CHARS[i],e);if(tries<4)setTimeout(()=>{CHL[i]=0;loadChar(i,tries+1)},1500*(tries+1));else CHL[i]=2};
  fetch('chars/'+CHARS[i]+'.json').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
   m.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(t=>{if(t.map){t.map.encoding=THREE.LinearEncoding;t.map.needsUpdate=true}t.metalness=0;t.roughness=.85})}});

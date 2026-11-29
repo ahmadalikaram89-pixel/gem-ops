@@ -5324,19 +5324,34 @@ function loadChar(i,tries){if(!CHARS[i]||CHC[i]||CHL[i])return;CHL[i]=1;tries=tr
   m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);CHC[i]={scene:m,scale:2.2/(bb.max.y-bb.min.y),i};CHL[i]=0;
   /* منخلّي بالذاكرة بس الحالية والجاية */
   const keep=[wantChar(),mission%CHARS.length];for(const k in CHC)if(!keep.includes(+k)&&+k!==i)delete CHC[k]},fail)).catch(fail)}
-/* حركات الجندي مكتوبة بإطاره الخاص (مدوّر)، فمنحوّلها لإطار شخصيات FBX */
-function toFbx(c,Cq){const tr=c.tracks.map(t=>{if(t.name==='mixamorigHips.quaternion'){const v=t.values.slice(),q=new THREE.Quaternion();for(let i=0;i<v.length;i+=4){q.fromArray(v,i).premultiply(Cq);q.toArray(v,i)}return new THREE.QuaternionKeyframeTrack(t.name,t.times,v)}
-  if(t.name==='mixamorigHips.position'){const v=t.values.slice();for(let i=0;i<v.length;i+=3){const y=v[i+1],z=v[i+2];v[i+1]=z;v[i+2]=-y}return new THREE.VectorKeyframeTrack(t.name,t.times,v)}return t});
- return new THREE.AnimationClip(c.name,c.duration,tr)}
-function charClips(){if(CCL)return CCL;const ch=SRC.scene.getObjectByName('Character'),Cq=ch?ch.quaternion.clone():new THREE.Quaternion();
- CCL={base:SRC.anims.map(c=>toFbx(c,Cq)),extra:{}};for(const k in CLIPS)CCL.extra[k]=toFbx(CLIPS[k],Cq);return CCL}
-/* بعض الشخصيات ناقصها عظام (متل الخنصر): منشيل حركاتها، وإلا الحركة بتنطبق عالشخصية كلها وبتطير */
-/* حركات الجندي فيها مواضع وأحجام العظام تبع جسمه هو: إذا انطبقت على شخصية تانية بتمطّ خصرها وأطرافها.
-   فمنخلّي بس دوران العظام، وموضع الورك بس، ومنكبّره أو منصغّره على طول الشخصية */
-function charFor(ch,m){if(ch.cl)return ch.cl;const cc=charClips(),H=m.getObjectByName('mixamorigHips'),idle=cc.base.find(c=>c.name==='Idle')||cc.base[0],ht=idle&&idle.tracks.find(t=>t.name==='mixamorigHips.position'),k=H&&ht&&Math.abs(ht.values[1])>1e-3?H.position.y/ht.values[1]:1;
- const ok=t=>{const pb=THREE.PropertyBinding.parseTrackName(t.name);if(!m.getObjectByName(pb.nodeName))return false;if(pb.propertyName==='scale')return false;if(pb.propertyName==='position')return pb.nodeName==='mixamorigHips';return true};
- const f=c=>new THREE.AnimationClip(c.name,c.duration,c.tracks.filter(ok).map(t=>{if(t.name!=='mixamorigHips.position'||k===1)return t;const v=t.values.slice();for(let i=0;i<v.length;i++)v[i]*=k;return new THREE.VectorKeyframeTrack(t.name,t.times,v)}));
- const ex={};for(const k in cc.extra)ex[k]=f(cc.extra[k]);return ch.cl={base:cc.base.map(f),extra:ex}}
+/* نقل حركات الجندي لشخصية تانية.
+   عظام الشخصيات معمولة بمحاور غير محاور الجندي (مثلاً الفخذ عند الجندي مدوّر 180° حول X وعندهم حول Z)،
+   فإذا نسخنا الدوران كما هو بتلتف العظمة حول حالها: الفخذ بيبرم والخصر بينعصر.
+   الحل: منحسب شو عمل الدوران بالنسبة للعالم عند الجندي، ومنطبّق نفس الشي على الشخصية بمحاورها هي:
+   At = Wt(أب)⁻¹ · F · Ws(أب) · As · Ls⁻¹ · Ws(أب)⁻¹ · F⁻¹ · Wt(عظمة)
+   W = الدوران بالعالم بوضعية الراحة، L = الدوران المحلي بالراحة، F = فرق الاتجاه بين الجسمين حول Y */
+function restW(root){root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),R={},v=new THREE.Vector3(),sc=new THREE.Vector3();
+ root.traverse(o=>{if(o===root||!o.name)return;const M=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),PM=o.parent===root?new THREE.Matrix4():new THREE.Matrix4().multiplyMatrices(inv,o.parent.matrixWorld);
+  const w=new THREE.Quaternion(),pw=new THREE.Quaternion();M.decompose(v,w,sc);PM.decompose(v,pw,sc);R[o.name]={w,pw,l:o.quaternion.clone(),M,PM}});return R}
+function charFor(ch,m){if(ch.cl)return ch.cl;
+ const S=restW(SRC.scene),T=restW(m),pos=(R,n)=>R[n]?new THREE.Vector3().setFromMatrixPosition(R[n].M):null,HIP='mixamorigHips';
+ const a=pos(S,'mixamorigRightUpLeg').sub(pos(S,'mixamorigLeftUpLeg')),b=pos(T,'mixamorigRightUpLeg').sub(pos(T,'mixamorigLeftUpLeg'));
+ const F=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.atan2(a.z,a.x)-Math.atan2(b.z,b.x)),Fi=F.clone().invert();
+ const k=pos(T,HIP).y/pos(S,HIP).y,TPi=T[HIP]?new THREE.Matrix4().copy(T[HIP].PM).invert():null;
+ const pre={},post={},ax={};
+ for(const n in T){const s=S[n],t=T[n];if(!s)continue;
+  /* الورك (أصل الهيكل) ما بياخد F: لازم الشخصية تدير وجهها متل الجندي بالضبط، والعظام تحته بتلحقه */
+  pre[n]=n===HIP?t.pw.clone().invert().multiply(s.pw):t.pw.clone().invert().multiply(F).multiply(s.pw);
+  post[n]=s.l.clone().invert().multiply(s.pw.clone().invert()).multiply(Fi).multiply(t.w);
+  ax[n]=post[n].clone().invert()}
+ const q=new THREE.Quaternion(),p=new THREE.Vector3();
+ const tr=t=>{const pb=THREE.PropertyBinding.parseTrackName(t.name),n=pb.nodeName;if(!pre[n])return null;
+  if(pb.propertyName==='quaternion'){const v=t.values.slice();for(let i=0;i<v.length;i+=4){q.fromArray(v,i).premultiply(pre[n]).multiply(post[n]);q.toArray(v,i)}return new THREE.QuaternionKeyframeTrack(t.name,t.times,v)}
+  /* موضع الورك بس: من محاور الجندي للعالم، منكبّره على طول الشخصية، ومنرجّعه لمحاور الشخصية */
+  if(pb.propertyName==='position'&&n===HIP&&TPi){const v=t.values.slice();for(let i=0;i<v.length;i+=3){p.fromArray(v,i).applyMatrix4(S[HIP].PM).multiplyScalar(k).applyMatrix4(TPi);p.toArray(v,i)}return new THREE.VectorKeyframeTrack(t.name,t.times,v)}
+  return null};
+ const f=c=>new THREE.AnimationClip(c.name,c.duration,c.tracks.map(tr).filter(Boolean));
+ const ex={};for(const k in CLIPS)ex[k]=f(CLIPS[k]);return ch.cl={base:SRC.anims.map(f),extra:ex,ax}}
 function unreal(g){const u=g.userData;if(!u.sol)return;if(u.sol.m.parent)u.sol.m.parent.remove(u.sol.m);u.sol.mx.stopAllAction();u.sol=null}
 function loadSoldier(){fetch('soldier.glb').then(r=>{if(!r.ok)throw new Error('model '+r.status);return r.arrayBuffer()}).then(buf=>{
  new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
@@ -5362,7 +5377,7 @@ function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=
  const rest=new Map();for(const k of ['lul','ll','lft','rul','rl','rft'])if(b[k])rest.set(b[k],b[k].quaternion.clone());
  const grip=u.guns.map((q,i)=>{const bb=localBox(q),len=bb.max.z-bb.min.z,cx=(bb.min.x+bb.max.x)/2,cy=bb.min.y+(bb.max.y-bb.min.y)*.45;
   return[new THREE.Vector3(cx,cy,bb.min.z+len*(i===0?.3:.22)),i===0?new THREE.Vector3(cx+.06*u.hand*-1,cy-.03,bb.min.z+len*.36):new THREE.Vector3(cx,cy-.02,bb.min.z+len*.62)]});
- u.sol={m,mx,A,b,rest,grip,D:null,dead:false,df:0,ch:ch?ch.i:-1};
+ u.sol={m,mx,A,b,rest,grip,D:null,dead:false,df:0,ch:ch?ch.i:-1,ax:cc?cc.ax:null};
  /* ظل شفاف للاعب بيبين من ورا الحيطان، بدل ما الحيط يختفي */
  if(!foe){const gh=[];m.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.ghost){const c=o.clone();c.material=GHOSTM;c.renderOrder=999;c.frustumCulled=false;c.castShadow=false;c.receiveShadow=false;c.visible=false;c.userData.ghost=1;gh.push([o,c])}});gh.forEach(([o,c])=>o.parent.add(c));u.sol.ghost=gh.map(a=>a[1])}}
 const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_A=new THREE.Vector3(),_B=new THREE.Vector3(),_C=new THREE.Vector3(),_E=new THREE.Vector3(),_T=new THREE.Vector3(),_Pl=new THREE.Vector3(),_G=new THREE.Vector3();
@@ -5375,7 +5390,7 @@ function ik2(a,b,c,T,pole){a.getWorldPosition(_A);b.getWorldPosition(_B);c.getWo
  const x=(l1*l1-l2*l2+d*d)/(2*d),y=Math.sqrt(Math.max(0,l1*l1-x*x));_v2.subVectors(pole,_A);_v2.addScaledVector(n,-_v2.dot(n)).normalize();
  _E.copy(_A).addScaledVector(n,x).addScaledVector(_v2,y);_T.copy(_A).addScaledVector(n,d);
  aimBone(a,_A,_B,_E);b.getWorldPosition(_B);c.getWorldPosition(_C);aimBone(b,_B,_C,_T)}
-const LEGAX=new THREE.Vector3(1,0,0),SG={hip:-1,knee:1,foot:-1,spine:1};
+const LEGAX=new THREE.Vector3(1,0,0),_LX=new THREE.Vector3(),SG={hip:-1,knee:1,foot:-1,spine:1};
 function addRot(b,ax,a){if(!b||!a)return;_q.setFromAxisAngle(ax,a);b.quaternion.multiply(_q)}
 /* حركة موت عشوائية من ملفات Mixamo */
 function pickDeath(g){const S=g.userData.sol;if(!S||!DEATHS.length)return false;S.D=S.A[DEATHS[Math.floor(Math.random()*DEATHS.length)]];return true}
@@ -5390,8 +5405,9 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r
  /* وضعيات من الكود فوق حركة المشي: جلوس، مشي محني، قفز، انبطاح */
  {const B=S.b,cr=u.cr||0,cw=u.cw||0,pr=u.pr||0,ar=u.air||0,hipA=(1.5*cr+.7*cw+1.0*ar)*(1-pr),kneeA=(2.2*cr+1.15*cw+1.6*ar)*(1-pr);
   if(pr>0)S.rest.forEach((q,b)=>b.quaternion.slerp(q,pr*.92));
-  for(const [a,b,c] of [[B.lul,B.ll,B.lft],[B.rul,B.rl,B.rft]]){addRot(a,LEGAX,SG.hip*hipA);addRot(b,LEGAX,SG.knee*kneeA);addRot(c,LEGAX,SG.foot*(kneeA-hipA)*.8)}
-  if(pr>0){addRot(B.sp1,LEGAX,SG.spine*.45*pr);addRot(B.sp,LEGAX,SG.spine*.35*pr)}}
+  const X=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LX.copy(LEGAX).applyQuaternion(c):LEGAX}; /* محور الجندي بمحاور هالشخصية */
+  for(const [a,b,c] of [[B.lul,B.ll,B.lft],[B.rul,B.rl,B.rft]]){addRot(a,X(a),SG.hip*hipA);addRot(b,X(b),SG.knee*kneeA);addRot(c,X(c),SG.foot*(kneeA-hipA)*.8)}
+  if(pr>0){addRot(B.sp1,X(B.sp1),SG.spine*.45*pr);addRot(B.sp,X(B.sp),SG.spine*.35*pr)}}
  g.updateMatrixWorld(true);
  const q=u.guns[u.w],gp=S.grip[u.w],b=S.b;if(!q||!gp||!q.visible)return;
  /* الإيد الخلفية على المقبض حسب الجهة اللي فيها السلاح */

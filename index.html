@@ -4657,11 +4657,11 @@ const inFort=p=>Math.abs(p.x)<13&&p.z<GZ&&p.z>-43;
 function fortWall(x,z,w,d){const horiz=w>d,L=horiz?w:d,n=Math.max(1,Math.round(L/2.6)),s=L/n;
  for(let i=0;i<n;i++){const o=-L/2+s*(i+.5),px=x+(horiz?o:0),pz=z+(horiz?0:o);bx(horiz?s-.04:w,FH,horiz?d:s-.04,M_fort,px,FH/2,pz,scene);
   [-.3,.3].forEach(k=>bx(horiz?.5:.18,.45,horiz?.18:.5,M_fort,px+(horiz?k*s:(x<0?-.42:.42)),FH+.22,pz+(horiz?(z<-30?-.42:.42):k*s),scene))}
- rect(x,z,w,d,false);return cov[cov.length-1]}
+ rect(x,z,w,d,false);cov[cov.length-1].fort=1;return cov[cov.length-1]}
 const FW={l:fortWall(-7.75,GZ,10.5,1),r:fortWall(7.75,GZ,10.5,1),w:fortWall(-13,-30.5,1,24),e:fortWall(13,-30.5,1,24)};fortWall(0,-43,27,1);
 for(const x of [-13,13])for(const z of [GZ,-43]){bx(2,4.4,2,M_fort,x,2.2,z,scene);bx(2.5,.3,2.5,0x3b4230,x,4.55,z,scene);rect(x,z,2,2,false)}
 [-2.8,2.8].forEach(x=>{bx(.7,3.9,1.3,M_conc,x,1.95,GZ,scene);sph(.2,0xff5533,x,4.05,GZ,scene)});
-const gate={open:false,c:{x:0,z:GZ,hx:2.5,hz:.45,low:false},doors:[-1,1].map(s=>{const h=new THREE.Group();h.position.set(s*2.45,0,GZ);scene.add(h);
+const gate={open:false,c:{x:0,z:GZ,hx:2.5,hz:.45,low:false,fort:1,h:2.9},doors:[-1,1].map(s=>{const h=new THREE.Group();h.position.set(s*2.45,0,GZ);scene.add(h);
  bx(2.4,2.9,.28,M_wood,-s*1.22,1.45,0,h);[.55,1.5,2.45].forEach(y=>bx(2.4,.16,.36,0x33363a,-s*1.22,y,0,h));sph(.1,0xe8b923,-s*2.15,1.45,.22,h);return{h,s}})};
 cov.push(gate.c);
 function openGate(blown){if(gate.open)return;gate.open=true;if(!blown)SND.gate();const i=cov.indexOf(gate.c);if(i>=0)cov.splice(i,1);
@@ -5215,7 +5215,7 @@ function hiSight(a,b){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){if(
 const leftCamps=()=>camps.filter(c=>!c.down).length;
 /* ===== المهمات ===== */
 function startMission(){
- P.userData.dying=false;P.visible=true;P.rotation.order='XYZ';
+ P.userData.dying=false;P.visible=true;if(P.userData.climb){P.userData.climb=null;P.userData.gun.visible=true}P.rotation.order='XYZ';
  [...en.map(e=>e.g),...dead.filter(e=>e.g!==P).map(e=>e.g),...[bul,coins,crates,fxs,meds].flatMap(a=>a.map(o=>o.m))].forEach(o=>scene.remove(o));
  en.length=dead.length=bul.length=coins.length=crates.length=fxs.length=meds.length=0;if(breach){scene.remove(breach.m);breach=null}if(base)scene.remove(base);if(plane){scene.remove(plane);plane=null;engineStop()}if(chute)scene.remove(chute);if(hole){scene.remove(hole.m);hole=null}clearSky();P.rotation.x=P.rotation.z=0;
  resetHunt();closeGate();
@@ -5252,7 +5252,7 @@ function startFall(){P.visible=true;P.position.set(rnd(-18,18),58,22);vfall=4;wi
  $('jump').textContent='🪂 افتح المظلة';toast('🕳️ عم تسقط! افتح المظلة')}
 function openChute(){if(state!=='fall')return;state='drop';jumped=true;T=0;$('jump').style.display='none';P.rotation.x=P.rotation.z=0;
  chute=makeChute();chute.position.copy(P.position);scene.add(chute);SND.chute()}
-function lose(){state='over';fb=false;covered=false;{const u=P.userData;u.st=0;u.pr=u.cw=0;u.body.rotation.x=0;u.body.position.z=0}kill(P,true);SND.lose();setTimeout(()=>{if(state==='over'){show('❌ فشلت المهمة','سقط المقاتل. قوّي حالك من المتجر وجرّب مرة تانية.','إعادة المحاولة',startMission);save();renderShop()}},P.userData.sol&&P.userData.sol.D?Math.min(3300,P.userData.sol.D.getClip().duration*800):1400)}
+function lose(){state='over';fb=false;covered=false;{const u=P.userData;u.climb=null;u.st=0;u.pr=u.cw=0;u.body.rotation.x=0;u.body.position.z=0}kill(P,true);SND.lose();setTimeout(()=>{if(state==='over'){show('❌ فشلت المهمة','سقط المقاتل. قوّي حالك من المتجر وجرّب مرة تانية.','إعادة المحاولة',startMission);save();renderShop()}},P.userData.sol&&P.userData.sol.D?Math.min(3300,P.userData.sol.D.getClip().duration*800):1400)}
 
 /* ===== التحكم ===== */
 addEventListener('keydown',e=>{K[e.key.toLowerCase()]=true;if(e.key===' ')e.preventDefault()});addEventListener('keyup',e=>{K[e.key.toLowerCase()]=false});
@@ -5268,7 +5268,31 @@ const f=$('fire');f.addEventListener('pointerdown',e=>{fb=true;f.setPointerCaptu
 addEventListener('contextmenu',e=>e.preventDefault());
 /* وضعيات المقاتل: قفز، جلوس، انبطاح */
 function setSt(n){if(state!=='play')return;const u=P.userData;u.st=u.st===n?0:n;if(P.position.y>.05)u.st=0;SND.step();toast(['وقوف',ico('crouch')+' جلوس: أبطأ وأصعب تنصاب',ico('prone')+' انبطاح: زحف بطيء وأصعب كتير تنصاب'][u.st]);hud()}
-function hop(){if(state!=='play')return;const u=P.userData;if(u.st===2){u.st=0;hud();return}if(P.position.y>.01)return;u.st=0;pjv=8.2;SND.step();hud()}
+/* ===== تسلّق الجدران: قرّب من جدار عالي ووجهك عليه واضغط «قفز».
+   الجدران العادية ثانية، والسور ثانيتين وانت مكشوف للحراس (طريق تالت للاقتحام غير الباب والإلهاء) ===== */
+const CLIMB_T=1.05,CLIMB_FORT=2.1;
+function climbSpot(){if(state!=='play'||P.userData.climb||P.position.y>.01||P.userData.st===2)return null;
+ const p=P.position,fx0=Math.sin(P.rotation.y),fz0=Math.cos(P.rotation.y);let best=null,bd=.8;
+ for(const o of cov){if(o.low||o.r||o===BASE_COV||Math.min(o.hx,o.hz)*2>1.3)continue;const ax=o.hx<o.hz, /* بنقطع الجدار عرضياً */
+  sd=(ax?Math.sign(p.x-o.x):Math.sign(p.z-o.z))||1,gap=ax?Math.abs(p.x-o.x)-o.hx:Math.abs(p.z-o.z)-o.hz,lat=ax?Math.abs(p.z-o.z)-o.hz:Math.abs(p.x-o.x)-o.hx;
+  if(gap>bd||gap<-.05||lat>-.3)continue;if((ax?-sd*fx0:-sd*fz0)<.45)continue; /* لازم يكون وجهه عالجدار */
+  bd=gap;best={o,ax,sd}}
+ return best}
+function startClimb(c){const o=c.o,u=P.userData,p=P.position,fort=!!o.fort,h=o.h||(fort?FH:2.6),th=c.ax?o.hx:o.hz,mid=c.ax?o.x:o.z;
+ P.rotation.y=c.ax?Math.atan2(-c.sd,0):Math.atan2(0,-c.sd);
+ const a=mid+c.sd*(th+.38),b=mid-c.sd*(th+BODY+.15),edge=mid+c.sd*th,lx=Math.cos(P.rotation.y),lz=-Math.sin(P.rotation.y),L=c.ax?p.z:p.x;
+ /* مكان الإيدين عحافة الجدار: الشمال (+x المحلي) واليمين */
+ const hand=k=>c.ax?new THREE.Vector3(edge+lx*k*.27,h+.03,L+lz*k*.27):new THREE.Vector3(L+lx*k*.27,h+.03,edge+lz*k*.27);
+ u.climb={t:0,dur:fort?CLIMB_FORT:CLIMB_T,h,ax:c.ax,a,b,step:0,hands:[hand(1),hand(-1)]};
+ u.st=0;u.gun.visible=false;u.flash.visible=false;pjv=0;covered=false;SND.step();hud()}
+function climbUpdate(dt){const u=P.userData,c=u.climb,p=P.position;c.t+=dt;const k=Math.min(1,c.t/c.dur),set=v=>{if(c.ax)p.x=v;else p.z=v};
+ if(k<.72){const e=k/.72;set(c.a);p.y=c.h*e*e*(3-2*e);if((c.step-=dt)<=0){SND.step();c.step=c.dur*.18}}      /* طلوع: إيد ورا إيد */
+ else if(k<.88){const e=(k-.72)/.16;set(c.a+(c.b-c.a)*e);p.y=c.h+.18*Math.sin(Math.PI*e)}                   /* فوق الحافة */
+ else{const e=(k-.88)/.12;set(c.b);p.y=c.h*(1-e*e)}                                                          /* نزلة عالجهة التانية */
+ if(k>=1){p.y=0;u.climb=null;u.gun.visible=true;push(p,BODY);SND.land();hud()}}
+let climbHint=false;function climbUI(){const on=!!climbSpot(),el=$('bJump').querySelector('small');if(el&&el.textContent!==(on?'تسلّق':'قفز'))el.textContent=on?'تسلّق':'قفز';
+ if(on&&!climbHint){climbHint=true;toast('🧗 اضغط «تسلّق» لتطلع عالجدار')}}
+function hop(){if(state!=='play')return;const u=P.userData;if(u.st===2){u.st=0;hud();return}if(P.position.y>.01||u.climb)return;{const c=climbSpot();if(c){startClimb(c);return}}u.st=0;pjv=8.2;SND.step();hud()}
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();hop()});$('bCr').addEventListener('pointerdown',e=>{e.preventDefault();setSt(1)});$('bPr').addEventListener('pointerdown',e=>{e.preventDefault();setSt(2)});
 addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==='j')hop();else if(k==='c')setSt(1);else if(k==='z')setSt(2)});
 function swapW(){if(state!=='play'||wmax<1)return;wi=(wi+1)%(wmax+1);cd=Math.min(cd,.15);SND.reload();toast(ico(WIC[wi])+' '+W[wi].n);hud()}
@@ -5409,6 +5433,8 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r
   for(const [a,b,c] of [[B.lul,B.ll,B.lft],[B.rul,B.rl,B.rft]]){addRot(a,X(a),SG.hip*hipA);addRot(b,X(b),SG.knee*kneeA);addRot(c,X(c),SG.foot*(kneeA-hipA)*.8)}
   if(pr>0){addRot(B.sp1,X(B.sp1),SG.spine*.45*pr);addRot(B.sp,X(B.sp),SG.spine*.35*pr)}}
  g.updateMatrixWorld(true);
+ if(g===P&&u.climb&&u.climb.t/u.climb.dur<.86){const b=S.b;[[b.la,b.lf,b.lh,1,0],[b.ra,b.rf,b.rh,-1,1]].forEach(([s,e,h,side,i])=>{if(!s)return;
+   s.getWorldPosition(_Pl);_Pl.add(g.localToWorld(_v1.set(side*.5,-.6,-.5)).sub(g.position));ik2(s,e,h,u.climb.hands[i].clone(),_Pl.clone())});return}
  const q=u.guns[u.w],gp=S.grip[u.w],b=S.b;if(!q||!gp||!q.visible)return;
  /* الإيد الخلفية على المقبض حسب الجهة اللي فيها السلاح */
  const rear=u.hand<0?[b.ra,b.rf,b.rh,-1]:[b.la,b.lf,b.lh,1],front=u.hand<0?[b.la,b.lf,b.lh,1]:[b.ra,b.rf,b.rh,-1];
@@ -5460,23 +5486,24 @@ function update(dt){
  /* اللاعب */
  let mx=jx+((K.d||K.arrowright)?1:0)-((K.a||K.arrowleft)?1:0),mz=jy+((K.s||K.arrowdown)?1:0)-((K.w||K.arrowup)?1:0);const ml=Math.hypot(mx,mz);
  if(ml>1){mx/=ml;mz/=ml}
+ if(P.userData.climb){climbUpdate(dt);mx=mz=0}
  /* الحركة بالنسبة لاتجاه الكاميرا */
  {const c=Math.cos(camYaw),s=Math.sin(camYaw),a=mx,b=mz;mx=a*c+b*s;mz=b*c-a*s}const ox=P.position.x,oz=P.position.z,sp=[7,3.6,1.8][P.userData.st||0];P.position.x+=mx*sp*dt;P.position.z+=mz*sp*dt;
- if(state==='play'&&(P.position.y>0||pjv>0)){pjv-=24*dt;P.position.y=Math.max(0,P.position.y+pjv*dt);if(!P.position.y)pjv=0}push(P.position,BODY);
+ if(!P.userData.climb){if(state==='play'&&(P.position.y>0||pjv>0)){pjv-=24*dt;P.position.y=Math.max(0,P.position.y+pjv*dt);if(!P.position.y)pjv=0}push(P.position,BODY)}
  /* عند الانزلاق على حاجز يلتفت الجسم نحو اتجاه الحركة الفعلي */
  let hx=P.position.x-ox,hz=P.position.z-oz;if(Math.hypot(hx,hz)<dt){hx=mx;hz=mz}
- const moving=ml>.15;
+ const moving=!P.userData.climb&&ml>.15;
  if(state==='hunt'){if(moving){turn(P,Math.atan2(hx,hz),14,dt)}huntMove(dt,moving);hud();follow();return}
  if(state==='portal'){if(moving)turn(P,Math.atan2(hx,hz),14,dt);anim(P,dt,false);if(P.userData.step)SND.step();medUpdate(dt);hud();follow();
   if(dd(P.position,hole.m.position)<1.5){state='dive';T=0;SND.chute()}return}
- const firing=fb||K[' '];shotT=firing?0:shotT+dt;
- const around=nextTo(P.position);covered=!moving&&shotT>.25&&around.length>0;
+ const firing=!P.userData.climb&&(fb||K[' ']);shotT=firing?0:shotT+dt;
+ const around=nextTo(P.position);covered=!moving&&shotT>.25&&around.length>0&&!P.userData.climb;
  let tg=null,te=null,bd=24;for(const e of en){const d=dd(e.g.position,P.position);if(d<bd&&sight(P.position,e.g.position,e.wc)){bd=d;te=e;tg=e.g.position}}
  if(!tg&&gate.open&&base.hp>0&&dd(base.position,P.position)<30){const p=P.position,q={x:clamp(p.x,-4.9,4.9),z:clamp(p.z,-34.9,-25.1)};if(sight(p,q,BASE_COV))tg=base.position}
  let xt=null;if(!tg){xt=extraTarget();if(xt)tg=xt.pos}
  const aiming=shotT<.35;
  if(aiming&&tg){const ax=tg.x-P.position.x,az=tg.z-P.position.z,l=Math.hypot(ax,az)||1;fx=ax/l;fz=az/l}else if(moving){const l=Math.hypot(hx,hz)||1;fx=hx/l;fz=hz/l}
- turn(P,Math.atan2(fx,fz),aiming?40:14,dt);
+ if(!P.userData.climb)turn(P,Math.atan2(fx,fz),aiming?40:14,dt);
  cd-=dt;if(firing&&cd<=0){const w=W[wi];const high=aiming&&te&&te.wc?te:null;shoot(P.position,fx,fz,true,w.d*dmgM(),w.s,high?high.wc:aiming&&xt?xt.skip:null,high?high.g.position.y/Math.max(1,dd(high.g.position,P.position))*34:aiming&&xt?xt.vy:0);cd=w.r;P.userData.ft=.05;SND.shot(wi,1)}
  anim(P,dt,covered);if(P.userData.step)SND.step();
  crateT-=dt;if(!baseDown&&crateT<=0&&crates.length<2){let x,z,i=0;do{x=rnd(-30,30);z=rnd(-10,30)}while(!free(x,z,1.2)&&++i<60);
@@ -5508,7 +5535,7 @@ function update(dt){
  else{txt('on',(gate.open?(en.length?'🎯 '+NAMES[(mission-1)%3]:'🎯 ادخل من الباب وأطلق النار على القاعدة لتدمرها'):'🏰 اخترق السور: فجّر الباب أو ألهِ الحراس')+(leftCamps()?' · 🏕️ '+leftCamps():''));sty('bf','width',Math.max(0,base.hp/base.max*100)+'%')}
  if(baseDown)sty('bf','width','0%');
  if(hp<=0){hp=0;covered=false;lose()}else if(baseDown&&boomT>=1.8&&!en.length&&!leftCamps()){startHunt();follow();return}
- hud();breachUI();follow();
+ hud();breachUI();climbUI();follow();
 }
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;update(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;R.render(scene,cam)}

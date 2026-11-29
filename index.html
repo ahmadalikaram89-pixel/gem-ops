@@ -5319,7 +5319,7 @@ const wantChar=()=>(mission-1)%CHARS.length;
 const CHC={},CHL={};const curCh=()=>CHC[wantChar()]||null;
 function loadChar(i,tries){if(!CHARS[i]||CHC[i]||CHL[i])return;CHL[i]=1;tries=tries||0;
  const fail=e=>{console.warn('char',CHARS[i],e);if(tries<4)setTimeout(()=>{CHL[i]=0;loadChar(i,tries+1)},1500*(tries+1));else CHL[i]=2};
- fetch('chars/'+CHARS[i]+'.json').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
+ fetch('chars/'+CHARS[i]+'.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
   m.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(t=>{if(t.map){t.map.encoding=THREE.LinearEncoding;t.map.needsUpdate=true}t.metalness=0;t.roughness=.85})}});
   m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);CHC[i]={scene:m,scale:2.2/(bb.max.y-bb.min.y),i};CHL[i]=0;
   /* منخلّي بالذاكرة بس الحالية والجاية */
@@ -5338,7 +5338,7 @@ function charFor(ch,m){if(ch.cl)return ch.cl;const cc=charClips(),H=m.getObjectB
  const f=c=>new THREE.AnimationClip(c.name,c.duration,c.tracks.filter(ok).map(t=>{if(t.name!=='mixamorigHips.position'||k===1)return t;const v=t.values.slice();for(let i=0;i<v.length;i++)v[i]*=k;return new THREE.VectorKeyframeTrack(t.name,t.times,v)}));
  const ex={};for(const k in cc.extra)ex[k]=f(cc.extra[k]);return ch.cl={base:cc.base.map(f),extra:ex}}
 function unreal(g){const u=g.userData;if(!u.sol)return;if(u.sol.m.parent)u.sol.m.parent.remove(u.sol.m);u.sol.mx.stopAllAction();u.sol=null}
-function loadSoldier(){fetch('soldier.json').then(r=>{if(!r.ok)throw new Error('model '+r.status);return r.arrayBuffer()}).then(buf=>{
+function loadSoldier(){fetch('soldier.glb').then(r=>{if(!r.ok)throw new Error('model '+r.status);return r.arrayBuffer()}).then(buf=>{
  new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
   m.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(t=>{if(t.map){t.map.encoding=THREE.LinearEncoding;t.map.needsUpdate=true}t.metalness=0;t.roughness=.85;t.needsUpdate=true})}});
   m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);

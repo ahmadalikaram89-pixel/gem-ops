@@ -4986,10 +4986,15 @@ function shoot(from,x,z,team,d,sp,skip,vy){const a=Math.atan2(x,z)+(Math.random(
  bul.push({m,vx:s*34,vz:c*34,t:1.1,team,d,skip,vy:vy||0,over:nextTo(from),exposed:team?[]:nextTo(P.position)})}
 /* مواقع الحراس فوق السور */
 const POSTS=[[-6.5,GZ,'l'],[6.5,GZ,'r'],[-13,-24,'w'],[13,-24,'e']];
+/* أنواع الأعداء الجديدة بالساحة: مقتحم (رمادي غامق، سريع، رشقة من قريب) وقنّاص (أخضر، ثابت وبعيد، بيأشّر بليزر أحمر قبل ما يطخ) */
+const TINT={rush:0x4a4a52,snip:0x5f7a45};let SNIPHINT=0,RUSHHINT=0;
+const fieldKind=i=>mission>=2&&i===0?'snip':mission>=2&&i===1?'rush':mission>=4&&i===2?'rush':'field';
 function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);const e={g,w,kind:kind||'yard',hp:3+Math.floor(mission/2),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
  if(kind==='guard'){const q=POSTS[slot];g.position.set(q[0],FH,q[1]);e.wc=FW[q[2]]}
- else if(kind==='field'){let x,z,i=0;do{x=rnd(-30,30);z=rnd(-12,2)}while(!free(x,z,.8)&&++i<80);g.position.set(x,0,z)}
+ else if(kind==='field'||kind==='rush'){let x,z,i=0;do{x=rnd(-30,30);z=rnd(-12,2)}while(!free(x,z,.8)&&++i<80);g.position.set(x,0,z)}
+ else if(kind==='snip'){let x,z,i=0;do{x=(Math.random()<.5?-1:1)*rnd(16,32);z=rnd(-15,-4)}while(!free(x,z,.8)&&++i<120);g.position.set(x,0,z)}
  else{const k=slot||0;g.position.set((k%2?1:-1)*(3+(k>>1)%4*2.2)+rnd(-.4,.4),0,-21.8-(k>>3)*1.6)}
+ if(TINT[kind]){g.userData.tint=TINT[kind];if(kind==='rush')e.hp=Math.max(2,Math.round(e.hp*.7))}
  scene.add(g);en.push(e)}
 /* أكياس الدم */
 const meds=[],M_blood=phong(0xb3121c,70,0x883333),M_white=new THREE.MeshBasicMaterial({color:0xffffff});
@@ -5021,18 +5026,33 @@ function enemyAI(dt){const lr=breach&&breach.active?breach.m.position:null;
   if(e.kind==='guard'){const q=lr||P.position;turn(e.g,Math.atan2(q.x-p.x,q.z-p.z),8,dt);if(!lr&&d<19&&e.cd<=0&&sight(p,P.position,e.wc))fire(2.2);anim(e.g,dt,false);continue}
   /* حامية المقر تنتظر خلف الباب المغلق */
   if(e.kind==='yard'&&!gate.open){if(inFort(P.position)&&sight(p,P.position)&&d<20&&e.cd<=0)fire(1.4);turn(e.g,0,6,dt);anim(e.g,dt,false);continue}
-  const see=sight(p,P.position),fooled=!!lr&&!(d<7&&see),t=fooled?lr:P.position,cross=gate.open&&inFort(p)!==inFort(t);
+  /* القنّاص: ما بيتحرك. إذا شافك بيأشّر بليزر أحمر ثانية وشوي، وإذا ضليت مكشوف بيطخ طلقة قوية. الساتر بيلغي التصويب */
+  if(e.kind==='snip'){const see=sight(p,P.position),aim=see&&d<40&&state==='play'&&!P.userData.dying;turn(e.g,Math.atan2(dx,dz),6,dt);
+   if(aim&&e.cd<=0){e.aim=(e.aim||0)+dt;if(!SNIPHINT){SNIPHINT=1;toast('🎯 قنّاص! لما تشوف الليزر الأحمر اختبئ ورا ساتر')}}else e.aim=0;
+   laser(e,e.aim>0);
+   if(e.aim>=1.15){shoot(p,dx,dz,false,1,.012,null,0);const b=bul[bul.length-1];b.pd=24;b.m.scale.set(1.5,1.5,2.4);e.aim=0;e.cd=rnd(2.2,3.2);e.g.userData.ft=.08;SND.shot(1,near(p)*.95);laser(e,false)}
+   anim(e.g,dt,true);continue}
+  const see=sight(p,P.position),fooled=!!lr&&!(d<7&&see),t=fooled?lr:P.position,cross=gate.open&&inFort(p)!==inFort(t),rush=e.kind==='rush';
+  if(rush&&see&&d<22&&!RUSHHINT){RUSHHINT=1;toast('⚡ مقتحم جاي عليك ركض!')}
   let gx=t.x,gz=t.z;
   if(cross){const out=inFort(p),lined=Math.abs(p.x)<1.5&&Math.abs(p.z-GZ)<3.6;gx=0;gz=GZ+(out===lined?3.4:-3.2)}
   const mx=gx-p.x,mz=gz-p.z,md=Math.hypot(mx,mz)||1;
-  if(fooled?cross||md>2.5:d>8||!see){const s=(2.2+mission*.15)*(fooled?1.25:1),ox=p.x,oz=p.z;let vx=mx/md,vz=mz/md;
+  if(fooled?cross||md>2.5:d>(rush?2.2:8)||!see){const s=(2.2+mission*.15)*(fooled?1.25:1)*(rush?1.75:1),ox=p.x,oz=p.z;let vx=mx/md,vz=mz/md;
    if(e.stuck>0){e.stuck-=dt;const a=vx;vx=-vz*e.side+a*.2;vz=a*e.side+vz*.2}
    p.x+=vx*s*dt;p.z+=vz*s*dt;push(p,BODY);
    if(e.stuck<=0&&Math.hypot(p.x-ox,p.z-oz)<s*dt*.55){e.stuck=rnd(.8,1.8);e.side*=-1}}
   const mvx=p.x-e.g.userData.last?.x,mvz=p.z-e.g.userData.last?.z;
   turn(e.g,(fooled||!(see&&d<20))&&Math.hypot(mvx,mvz)>.005?Math.atan2(mvx,mvz):Math.atan2(dx,dz),12,dt);
-  if(!fooled&&see&&d<20&&e.cd<=0)fire(1.4);
+  if(rush){if(!fooled&&see&&d<9&&e.cd<=0){for(let k=0;k<3;k++)shoot(p,dx,dz,false,1,.2,e.wc,0);e.cd=1.1+Math.random()*.5;e.g.userData.ft=.06;SND.shot(0,near(p)*.7)}}
+  else if(!fooled&&see&&d<20&&e.cd<=0)fire(1.4);
   anim(e.g,dt,false)}}
+/* ليزر القنّاص: شريط أحمر رفيع من سلاحه لصدر المقاتل، بيقوى كل ما قرّبت الطلقة */
+const LASER_G=new THREE.BoxGeometry(.035,.035,1);
+function laser(e,on){if(!on){if(e.laser)e.laser.visible=false;return}
+ if(!e.laser){e.laser=new THREE.Mesh(LASER_G,new THREE.MeshBasicMaterial({color:0xff2a1a,transparent:true,opacity:.6,depthWrite:false}));e.laser.renderOrder=5;scene.add(e.laser)}
+ const a=e.g.position,b=P.position,ax=a.x,ay=a.y+1.05,az=a.z,bx=b.x,by=b.y+1.1,bz=b.z,L=Math.hypot(bx-ax,by-ay,bz-az);
+ e.laser.visible=true;e.laser.position.set((ax+bx)/2,(ay+by)/2,(az+bz)/2);e.laser.scale.z=L;e.laser.lookAt(bx,by,bz);
+ const k=Math.min(1,(e.aim||0)/1.15);e.laser.material.opacity=.3+.6*k*(k>.75&&Math.floor(performance.now()/40)%2?0.5:1)}
 const faceT=(bg,fg,txt)=>tex(128,(c,s)=>{c.fillStyle=bg;c.fillRect(0,0,s,s);c.strokeStyle=c.fillStyle=fg;c.lineWidth=7;c.beginPath();c.arc(64,64,47,0,7);c.stroke();c.font='bold 66px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,64,68)});
 const M_coin=mt(faceT('#e8b923','#8f6608','★')),M_note=mt(faceT('#79b86f','#1f5a2a','$'));
 function drop(p,k){const m=new THREE.Group();if(k){cyl(.3,.3,.08,M_gold,0,0,0,m,20).rotation.x=Math.PI/2;[.045,-.045].forEach(z=>{const f=mesh(geo('cf',()=>new THREE.CircleGeometry(.28,20)),M_coin,0,0,z,m);if(z<0)f.rotation.y=Math.PI})}
@@ -5255,7 +5275,7 @@ const leftCamps=()=>camps.filter(c=>!c.down).length;
 /* ===== المهمات ===== */
 function startMission(){
  P.userData.dying=false;P.visible=true;if(P.userData.climb){P.userData.climb=null;P.userData.gun.visible=true}P.rotation.order='XYZ';
- [...en.map(e=>e.g),...dead.filter(e=>e.g!==P).map(e=>e.g),...[bul,coins,crates,fxs,meds].flatMap(a=>a.map(o=>o.m))].forEach(o=>scene.remove(o));
+ en.forEach(e=>{if(e.laser)scene.remove(e.laser)});[...en.map(e=>e.g),...dead.filter(e=>e.g!==P).map(e=>e.g),...[bul,coins,crates,fxs,meds].flatMap(a=>a.map(o=>o.m))].forEach(o=>scene.remove(o));
  en.length=dead.length=bul.length=coins.length=crates.length=fxs.length=meds.length=0;if(breach){scene.remove(breach.m);breach=null}if(base)scene.remove(base);if(plane){scene.remove(plane);plane=null;engineStop()}if(chute)scene.remove(chute);if(hole){scene.remove(hole.m);hole=null}clearSky();P.rotation.x=P.rotation.z=0;
  resetHunt();closeGate();
  base=new THREE.Group();
@@ -5268,7 +5288,7 @@ function startMission(){
  jumped=false;camYaw=CAM0.yaw;camPitch=CAM0.pitch;camDist=CAM0.dist;
  chute=null;if(mission===1){plane=makePlane();plane.position.set(-48,25,22);scene.add(plane);engineStart();$('jump').textContent='🪂 إنزال'}
  /* عدد محدد لكل مرحلة: 8 ثم +3، منهم 4 حراس على السور */
- total=Math.min(14,8+2*(mission-1)); /* سقف لعدد الأعداء جوا القلعة لحتى ما يتقل عالموبايل */{const rest=total-4,out=Math.floor(rest/2);for(let i=0;i<4;i++)spawnEnemy('guard',i);for(let i=0;i<out;i++)spawnEnemy('field');for(let i=0;i<rest-out;i++)spawnEnemy('yard',i)}
+ total=Math.min(14,8+2*(mission-1)); /* سقف لعدد الأعداء جوا القلعة لحتى ما يتقل عالموبايل */{const rest=total-4,out=Math.floor(rest/2);for(let i=0;i<4;i++)spawnEnemy('guard',i);for(let i=0;i<out;i++)spawnEnemy(fieldKind(i));for(let i=0;i<rest-out;i++)spawnEnemy('yard',i)}
  medBag(14,-5); /* كيس دم واحد بس بالخريطة */
  setupLevel();wmax=Math.max(wmax,lvl().start);wi=wmax;loadChar(wantChar());save();setTimeout(()=>{if(state==='play'||state==='fall'||state==='drop')toast(reqOk(mission)?'🔓 المرحلة الجاية مفتوحة: اربح لتنتقل':'🎯 لتفتح المرحلة الجاية: '+reqRows(mission).filter(r=>!r[0]).map(r=>r[1].split(' ')[0]+' '+r[2]+'/'+r[3]).join('  '))},mission===1?4500:3200);
  $('on').textContent='المهمة '+mission+': '+NAMES[(mission-1)%3];$('bf').style.width='100%';hide();hud();if(mission===1)toast('✈️ اضغط «إنزال» لتقفز');else{startFall();toast('المرحلة '+mission+' · '+THEMES[themeOf(mission)].n+': '+lvl().f)}
@@ -5456,13 +5476,13 @@ function loadSoldier(){fetch('soldier.glb').then(r=>{if(!r.ok)throw new Error('m
   const go=()=>{SRC={scene:m,anims:gl.animations,scale:2.2/(bb.max.y-bb.min.y)}};
   fetch('anims.json').then(r=>r.ok?r.json():{}).then(js=>{for(const k in js){CLIPS[k]=THREE.AnimationClip.parse(js[k]);if(js[k].root)CLIPS[k].root=js[k].root;if(/^(Death|Dying)/.test(k))DEATHS.push(k)}}).catch(e=>console.warn('anims',e)).finally(go)},e=>console.warn(e))}).catch(e=>console.warn('soldier',e))}
 /* لون مختلف للأعداء لحتى ينعرفوا */
-function foeMat(t){if(Array.isArray(t))return t.map(foeMat);if(!FOEMAT.has(t)){const c=t.clone();c.color.setHex(0xb07468);FOEMAT.set(t,c)}return FOEMAT.get(t)}
+function foeMat(t,col){col=col||0xb07468;if(Array.isArray(t))return t.map(x=>foeMat(x,col));let m=FOEMAT.get(t);if(!m)FOEMAT.set(t,m={});if(!m[col]){const c=t.clone();c.color.setHex(col);m[col]=c}return m[col]}
 /* صندوق السلاح بإحداثياته هو، لنعرف وين مسكة الإيدين */
 function localBox(q){q.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(q.matrixWorld).invert(),bb=new THREE.Box3(),tmp=new THREE.Box3(),M=new THREE.Matrix4();
  q.traverse(o=>{if(o.isMesh){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();tmp.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,o.matrixWorld));bb.union(tmp)}});return bb}
 function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=!foe?curCh():null,src=ch||SRC;
  const m=THREE.SkeletonUtils.clone(src.scene);m.scale.setScalar(src.scale);m.rotation.y=Math.PI;
- m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=!foe;if(foe)o.material=foeMat(o.material)}});
+ m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=!foe;if(foe)o.material=foeMat(o.material,u.tint)}});
  const keep=new Set();u.gun.traverse(o=>keep.add(o));keep.add(u.flash);
  g.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false});u.body.add(m); /* الجندي جوا جسم الشخصية، فبيلحق الجلوس والانبطاح والقفز */
  if(!u.gunShift){u.gunShift=1;u.gun.position.z-=.3;u.gun.position.y+=.05;u.flash.position.z-=.3;u.flash.position.y+=.05}
@@ -5592,10 +5612,10 @@ function update(dt){
     if(!hit)for(const c of camps)if(!c.down&&Math.abs(p.x-c.x)<1.3&&Math.abs(p.z-c.z+.35)<1.1&&p.y<2.4){c.hp-=b.d*3;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,6,3,.35);break}
     if(!hit)for(const t of turrets)if(!t.down&&dd(p,t)<1.1&&p.y>3.6){t.hp-=b.d;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,6,3,.35);break}
     if(!hit)for(let mi=mines.length-1;mi>=0;mi--){const m=mines[mi];if(Math.hypot(p.x-m.x,p.z-m.z)<.5){hit=true;boomAt(m.x,.3,m.z,false);if(Math.hypot(P.position.x-m.x,P.position.z-m.z)<3){hp-=20*armM();SND.hurt()}scene.remove(m.g);mines.splice(mi,1);break}}}
-   else if(dd(p,P.position)<(covered?.5:.7)&&Math.random()>[0,.3,.6][P.userData.st||0]){hp-=6*armM();hit=true;SND.hurt();spark(p.x,1.2,p.z,0x8a1c14,5,2,.35)}
+   else if(dd(p,P.position)<(covered?.5:.7)&&Math.random()>[0,.3,.6][P.userData.st||0]){hp-=(b.pd||6)*armM();hit=true;SND.hurt();spark(p.x,1.2,p.z,0x8a1c14,5,2,.35)}
    if(!hit&&blocked(b,p.x,p.z)){hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xd8c9a0,6,2.5,.3)}}
   if(hit){scene.remove(b.m);bul.splice(i,1)}}
- for(let i=en.length-1;i>=0;i--)if(en[i].hp<=0){const q=en[i].g.position,y=q.y;if(y>1)push(q,.8);if(Math.random()<.07)medBag(q.x,q.z);else drop(q,Math.random()<.15?1:0);kill(en[i].g);en.splice(i,1)}
+ for(let i=en.length-1;i>=0;i--)if(en[i].hp<=0){if(en[i].laser)scene.remove(en[i].laser);const q=en[i].g.position,y=q.y;if(y>1)push(q,.8);if(Math.random()<.07)medBag(q.x,q.z);else drop(q,Math.random()<.15?1:0);kill(en[i].g);en.splice(i,1)}
  medUpdate(dt);
  /* الغنائم */
  for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.m.rotation.y+=dt*4;if(dd(c.m.position,P.position)<1.6){c.k?gold++:cash+=10;SND.pick();scene.remove(c.m);coins.splice(i,1)}}

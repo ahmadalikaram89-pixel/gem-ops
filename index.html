@@ -104,6 +104,45 @@ html,body{background:#0e1711}
 .card button{padding:8px 22px;font-size:15px}
 #credit{margin-top:3px}
 }
+/* الموبايل: كتابة وأيقونات أصغر لتضل الساحة مبينة */
+@media (max-width:520px),(max-height:520px){
+#st{gap:5px}
+#st span,#wp{font-size:11px;padding:2px 7px;border-radius:8px}
+#obj{font-size:10px;padding:2px 6px 3px;line-height:1.3}
+#cv{font-size:10px;padding:2px 7px}
+#mute,#savebtn{width:34px;height:34px;border-radius:10px;font-size:15px}
+#savebtn{top:calc(env(safe-area-inset-top,0px) + 50px)}
+#mute .ic{width:21px;height:21px}
+#joy{width:104px;height:104px;transform:none;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+#kn{left:28px;top:28px;width:48px;height:48px}
+#fire{width:70px;height:70px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
+#fire .ic{width:46px;height:46px}
+#swap{width:50px;height:50px;right:96px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px)}
+#swap .ic{width:33px;height:33px}
+#swap b{font-size:11px;line-height:17px;top:-5px;left:-5px}
+#stance{right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);gap:5px}
+#stance button{width:44px;height:42px;border-radius:11px}
+#stance .ic{width:21px;height:21px}
+#stance small{font-size:9px}
+#tools{bottom:calc(env(safe-area-inset-bottom,0px) + 140px);gap:4px}
+#tools button{width:40px;height:40px;border-radius:10px}
+#tools .ic{width:30px;height:30px}
+#jump{padding:9px 22px;font-size:16px;border-width:2px}
+#breach button{padding:7px 12px;font-size:13px}
+#toast{font-size:14px;top:24%;padding:0 14px}
+}
+@media (orientation:landscape) and (max-height:520px){
+#wp{top:34px}
+#obj{left:52px;max-width:calc(100% - 300px)}
+#cv{top:34px;left:52px}
+#mute{top:8px;left:10px}
+#savebtn{top:48px;left:10px}
+#joy{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+#stance{right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 98px)}
+#tools{bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:130px;right:110px}
+#jump,#breach{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+#toast{top:22%;font-size:13px}
+}
 </style>
 </head>
 <body>

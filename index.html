@@ -5310,6 +5310,12 @@ function setSt(n){if(state!=='play')return;const u=P.userData;u.st=u.st===n?0:n;
 /* ===== تسلّق الجدران: قرّب من جدار عالي ووجهك عليه واضغط «قفز».
    الجدران العادية ثانية، والسور ثانيتين وانت مكشوف للحراس (طريق تالت للاقتحام غير الباب والإلهاء) ===== */
 const CLIMB_T=1.5,CLIMB_FORT=2.6,CLIMB_RISE=.784; /* سرعة طلوع حركة Mixamo بالمتر/ثانية */
+/* حركتين من Mixamo: «Climbing Up Wall» للطلوع، و«Climbing To Top» للطلعة فوق الحافة.
+   حركة الحافة فيها مسار الورك (قديش بيطلع وقديش بيتقدم)، فاللعبة بتمشي المقاتل عليه بالضبط.
+   منستعمل قطعتها من 0.4 لـ 3.3 ثانية (قبلها تحضير وبعدها وقفة).
+   الجدار العادي أسرع، والسور أبطأ ومكشوف أكتر */
+const CT0=.4,CT1=3.3,CL_SPD={wall:{up:1.8,top:2.3},fort:{up:1.3,top:1.6}};
+function rootAt(R,t){let i=1;while(i<R.length-1&&R[i][0]<t)i++;const a=R[i-1],b=R[i],e=Math.min(1,Math.max(0,(t-a[0])/((b[0]-a[0])||1)));return[a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e]}
 function climbSpot(){if(state!=='play'||P.userData.climb||P.position.y>.01||P.userData.st===2)return null;
  const p=P.position,fx0=Math.sin(P.rotation.y),fz0=Math.cos(P.rotation.y);let best=null,bd=.8;
  for(const o of cov){if(o.low||o.r||o===BASE_COV||Math.min(o.hx,o.hz)*2>1.3)continue;const ax=o.hx<o.hz, /* بنقطع الجدار عرضياً */
@@ -5323,15 +5329,27 @@ function startClimb(c){const o=c.o,u=P.userData,p=P.position,fort=!!o.fort,h=o.h
  /* مكان الإيدين عحافة الجدار: الشمال (+x المحلي) واليمين */
  const hand=k=>c.ax?new THREE.Vector3(edge+lx*k*.27,h+.03,L+lz*k*.27):new THREE.Vector3(L+lx*k*.27,h+.03,edge+lz*k*.27);
  u.climb={t:0,dur:fort?CLIMB_FORT:CLIMB_T,h,ax:c.ax,a,b,step:0,hands:[hand(1),hand(-1)]};
- const S=u.sol;if(S&&S.A.Climb){S.A.Climb.reset();S.A.Climb.play();S.A.Climb.setEffectiveWeight(0);S.A.Climb.timeScale=Math.min(2.6,Math.max(1,h/(u.climb.dur*.72)/CLIMB_RISE))}
+ const S=u.sol,R=CLIPS.ClimbTop&&CLIPS.ClimbTop.root;
+ if(S&&S.A.Climb&&S.A.ClimbTop&&R){const sp=CL_SPD[fort?'fort':'wall'],r0=rootAt(R,CT0),r1=rootAt(R,CT1),dy=r1[0]-r0[0],df=r1[1]-r0[1],pre=Math.max(0,h-dy);
+  Object.assign(u.climb,{mode:'anim',ph:pre>0?'up':'top',pre,sy:(h-pre)/dy,sf:Math.abs(mid-a)/df,dir:-c.sd,r0,R,sp,tt:CT0,dt0:0});
+  S.A.Climb.reset();S.A.Climb.play();S.A.Climb.setEffectiveWeight(0);S.A.Climb.timeScale=sp.up;
+  S.A.ClimbTop.stop();if(pre<=0){S.A.ClimbTop.reset();S.A.ClimbTop.time=CT0;S.A.ClimbTop.timeScale=sp.top;S.A.ClimbTop.play()}}
  u.st=0;u.gun.visible=false;u.flash.visible=false;pjv=0;covered=false;SND.step();hud()}
-function climbUpdate(dt){const u=P.userData,c=u.climb,p=P.position;c.t+=dt;const k=Math.min(1,c.t/c.dur),set=v=>{if(c.ax)p.x=v;else p.z=v};
+function climbUpdate(dt){const u=P.userData,c=u.climb,p=P.position;if(c.mode==='anim')return climbAnim(dt);c.t+=dt;const k=Math.min(1,c.t/c.dur),set=v=>{if(c.ax)p.x=v;else p.z=v};
  if(k<.72){const e=k/.72;set(c.a);p.y=c.h*e*e*(3-2*e);if((c.step-=dt)<=0){SND.step();c.step=c.dur*.18}}      /* طلوع: إيد ورا إيد */
  else if(k<.88){const e=(k-.72)/.16;set(c.a+(c.b-c.a)*e);p.y=c.h+.18*Math.sin(Math.PI*e)}                   /* فوق الحافة */
  else{const e=(k-.88)/.12;set(c.b);p.y=c.h*(1-e*e)}                                                          /* نزلة عالجهة التانية */
  if(k>=1){p.y=0;u.climb=null;u.gun.visible=true;push(p,BODY);SND.land();hud()}}
 let climbHint=false;function climbUI(){const on=!!climbSpot(),el=$('bJump').querySelector('small');if(el&&el.textContent!==(on?'تسلّق':'قفز'))el.textContent=on?'تسلّق':'قفز';
  if(on&&!climbHint){climbHint=true;toast('🧗 اضغط «تسلّق» لتطلع عالجدار')}}
+function climbAnim(dt){const u=P.userData,c=u.climb,p=P.position,S=u.sol,set=v=>{if(c.ax)p.x=v;else p.z=v};c.t+=dt;
+ if(c.ph==='up'){set(c.a);p.y=Math.min(c.pre,p.y+CLIMB_RISE*c.sp.up*dt);if((c.step-=dt)<=0){SND.step();c.step=.32/c.sp.up}
+  if(p.y>=c.pre){c.ph='top';if(S){S.A.ClimbTop.reset();S.A.ClimbTop.time=CT0;S.A.ClimbTop.timeScale=c.sp.top;S.A.ClimbTop.play()}}}
+ else if(c.ph==='top'){c.tt=Math.min(CT1,c.tt+dt*c.sp.top);const r=rootAt(c.R,c.tt);p.y=c.pre+(r[0]-c.r0[0])*c.sy;set(c.a+c.dir*(r[1]-c.r0[1])*c.sf);
+  if((c.step-=dt)<=0){SND.step();c.step=.5/c.sp.top}
+  if(c.tt>=CT1){c.ph='drop';c.dt0=0;c.top=c.ax?p.x:p.z}}
+ else{c.dt0+=dt;const e=Math.min(1,c.dt0/.38);set(c.top+(c.b-c.top)*Math.min(1,e*1.6));p.y=c.h*(1-e*e);
+  if(e>=1){p.y=0;u.climb=null;u.gun.visible=true;if(S){S.A.ClimbTop.stop()}push(p,BODY);SND.land();hud()}}}
 function hop(){if(state!=='play')return;const u=P.userData;if(u.st===2){u.st=0;hud();return}if(P.position.y>.01||u.climb)return;{const c=climbSpot();if(c){startClimb(c);return}}u.st=0;pjv=8.2;SND.step();hud()}
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();hop()});$('bCr').addEventListener('pointerdown',e=>{e.preventDefault();setSt(1)});$('bPr').addEventListener('pointerdown',e=>{e.preventDefault();setSt(2)});
 addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();if(k==='j')hop();else if(k==='c')setSt(1);else if(k==='z')setSt(2)});
@@ -5422,7 +5440,7 @@ function loadSoldier(){fetch('soldier.glb').then(r=>{if(!r.ok)throw new Error('m
   m.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(t=>{if(t.map){t.map.encoding=THREE.LinearEncoding;t.map.needsUpdate=true}t.metalness=0;t.roughness=.85;t.needsUpdate=true})}});
   m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);
   const go=()=>{SRC={scene:m,anims:gl.animations,scale:2.2/(bb.max.y-bb.min.y)}};
-  fetch('anims.json').then(r=>r.ok?r.json():{}).then(js=>{for(const k in js){CLIPS[k]=THREE.AnimationClip.parse(js[k]);if(/^(Death|Dying)/.test(k))DEATHS.push(k)}}).catch(e=>console.warn('anims',e)).finally(go)},e=>console.warn(e))}).catch(e=>console.warn('soldier',e))}
+  fetch('anims.json').then(r=>r.ok?r.json():{}).then(js=>{for(const k in js){CLIPS[k]=THREE.AnimationClip.parse(js[k]);if(js[k].root)CLIPS[k].root=js[k].root;if(/^(Death|Dying)/.test(k))DEATHS.push(k)}}).catch(e=>console.warn('anims',e)).finally(go)},e=>console.warn(e))}).catch(e=>console.warn('soldier',e))}
 /* لون مختلف للأعداء لحتى ينعرفوا */
 function foeMat(t){if(Array.isArray(t))return t.map(foeMat);if(!FOEMAT.has(t)){const c=t.clone();c.color.setHex(0xb07468);FOEMAT.set(t,c)}return FOEMAT.get(t)}
 /* صندوق السلاح بإحداثياته هو، لنعرف وين مسكة الإيدين */
@@ -5435,7 +5453,7 @@ function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=
  g.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false});u.body.add(m); /* الجندي جوا جسم الشخصية، فبيلحق الجلوس والانبطاح والقفز */
  if(!u.gunShift){u.gunShift=1;u.gun.position.z-=.3;u.gun.position.y+=.05;u.flash.position.z-=.3;u.flash.position.y+=.05}
  const cc=ch?charFor(ch,m):null,mx=new THREE.AnimationMixer(m),A={};(cc?cc.base:SRC.anims).forEach(c=>A[c.name]=mx.clipAction(c));
- for(const k in CLIPS){const a=mx.clipAction(cc?cc.extra[k]:CLIPS[k]);if(DEATHS.includes(k)){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}A[k]=a}
+ for(const k in CLIPS){const a=mx.clipAction(cc?cc.extra[k]:CLIPS[k]);if(DEATHS.includes(k)||k==='ClimbTop'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}A[k]=a}
  ['Idle','Walk','Run'].forEach(n=>{A[n].play();A[n].time=Math.random()*A[n].getClip().duration;A[n].setEffectiveWeight(n==='Idle'?1:0)});
  const bone=n=>m.getObjectByName('mixamorig'+n),b={ra:bone('RightArm'),rf:bone('RightForeArm'),rh:bone('RightHand'),la:bone('LeftArm'),lf:bone('LeftForeArm'),lh:bone('LeftHand'),sp:bone('Spine2'),sp1:bone('Spine1'),lul:bone('LeftUpLeg'),ll:bone('LeftLeg'),lft:bone('LeftFoot'),rul:bone('RightUpLeg'),rl:bone('RightLeg'),rft:bone('RightFoot')};
  const rest=new Map();for(const k of ['lul','ll','lft','rul','rl','rft'])if(b[k])rest.set(b[k],b[k].quaternion.clone());
@@ -5460,9 +5478,10 @@ function addRot(b,ax,a){if(!b||!a)return;_q.setFromAxisAngle(ax,a);b.quaternion.
 function pickDeath(g){const S=g.userData.sol;if(!S||!DEATHS.length)return false;S.D=S.A[DEATHS[Math.floor(Math.random()*DEATHS.length)]];return true}
 function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r=u.run||0,wR=Math.min(1,Math.max(0,(r-.55)*2.2)),wW=Math.min(1,r*3)*(1-wR),wI=Math.max(0,1-wW-wR),D=S.D;
  if(u.dying&&D){if(!S.dead){S.dead=true;S.df=0;D.reset();D.setEffectiveWeight(0);D.play()}S.df=Math.min(1,S.df+dt*7);
-  D.setEffectiveWeight(S.df);if(S.A.Climb)S.A.Climb.setEffectiveWeight(0);S.A.Idle.setEffectiveWeight(wI*(1-S.df));S.A.Walk.setEffectiveWeight(wW*(1-S.df));S.A.Run.setEffectiveWeight(wR*(1-S.df));S.mx.update(dt);return}
+  D.setEffectiveWeight(S.df);if(S.A.Climb)S.A.Climb.setEffectiveWeight(0);if(S.A.ClimbTop)S.A.ClimbTop.setEffectiveWeight(0);S.A.Idle.setEffectiveWeight(wI*(1-S.df));S.A.Walk.setEffectiveWeight(wW*(1-S.df));S.A.Run.setEffectiveWeight(wR*(1-S.df));S.mx.update(dt);return}
  if(S.dead){S.dead=false;if(D)D.stop();S.D=null}
- const cl=S.A.Climb?(S.cw=(S.cw||0)+((u.climb&&u.climb.t/u.climb.dur<.74?1:0)-(S.cw||0))*Math.min(1,dt*12)):0;if(S.A.Climb)S.A.Climb.setEffectiveWeight(cl);
+ let cl=0;if(S.A.Climb){const c=u.climb,k=Math.min(1,dt*12),an=c&&c.mode==='anim',wu=c?(an?(c.ph==='up'?1:0):(c.t/c.dur<.74?1:0)):0,wt=an&&c.ph==='top'?1:0;
+  S.cu=(S.cu||0)+(wu-(S.cu||0))*k;S.ctp=(S.ctp||0)+(wt-(S.ctp||0))*(wt?1:k);S.A.Climb.setEffectiveWeight(S.cu);if(S.A.ClimbTop)S.A.ClimbTop.setEffectiveWeight(S.ctp);cl=S.cw=Math.min(1,S.cu+S.ctp)}
  S.A.Idle.setEffectiveWeight(wI*(1-cl));S.A.Walk.setEffectiveWeight(wW*(1-cl));S.A.Run.setEffectiveWeight(wR*(1-cl));S.mx.update(u.dying?0:dt);
  if(!g.visible||u.dying)return;
  /* الأعداء البعاد: بلا IK لتخفيف الحمل */
@@ -5474,7 +5493,7 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r
   for(const [a,b,c] of [[B.lul,B.ll,B.lft],[B.rul,B.rl,B.rft]]){addRot(a,X(a),SG.hip*hipA);addRot(b,X(b),SG.knee*kneeA);addRot(c,X(c),SG.foot*(kneeA-hipA)*.8)}
   if(pr>0){addRot(B.sp1,X(B.sp1),SG.spine*.45*pr);addRot(B.sp,X(B.sp),SG.spine*.35*pr)}}
  g.updateMatrixWorld(true);
- if(g===P&&u.climb&&u.climb.t/u.climb.dur<.86&&!((S.cw||0)>.5)){const b=S.b;[[b.la,b.lf,b.lh,1,0],[b.ra,b.rf,b.rh,-1,1]].forEach(([s,e,h,side,i])=>{if(!s)return;
+ if(g===P&&u.climb&&u.climb.mode!=='anim'&&u.climb.t/u.climb.dur<.86&&!((S.cw||0)>.5)){const b=S.b;[[b.la,b.lf,b.lh,1,0],[b.ra,b.rf,b.rh,-1,1]].forEach(([s,e,h,side,i])=>{if(!s)return;
    s.getWorldPosition(_Pl);_Pl.add(g.localToWorld(_v1.set(side*.5,-.6,-.5)).sub(g.position));ik2(s,e,h,u.climb.hands[i].clone(),_Pl.clone())});return}
  const q=u.guns[u.w],gp=S.grip[u.w],b=S.b;if(!q||!gp||!q.visible)return;
  /* الإيد الخلفية على المقبض حسب الجهة اللي فيها السلاح */

@@ -5314,7 +5314,10 @@ const CLIMB_T=1.5,CLIMB_FORT=2.6,CLIMB_RISE=.784; /* سرعة طلوع حركة 
    حركة الحافة فيها مسار الورك (قديش بيطلع وقديش بيتقدم)، فاللعبة بتمشي المقاتل عليه بالضبط.
    منستعمل قطعتها من 0.4 لـ 3.3 ثانية (قبلها تحضير وبعدها وقفة).
    الجدار العادي أسرع، والسور أبطأ ومكشوف أكتر */
-const CT0=.4,CT1=3.3,CL_SPD={wall:{up:1.8,top:2.3},fort:{up:1.3,top:1.6}};
+const CT0=.4,CT1=3.3,CL_SPD={wall:{up:1.8,top:2.3,turn:.35,down:2},fort:{up:1.3,top:1.6,turn:.45,down:1.6}};
+/* النزلة: بيلفّ وجهه عالجدار وبيتدلّى من الحافة (الإيدين عالحافة = القدمين أوطى منها بـ 2 متر)،
+   وبعدين «Climbing Down Wall» من النقطة يلي بتناسب هالعلو لحدّ ما يوقف عالأرض */
+const HANG=2.03;
 function rootAt(R,t){let i=1;while(i<R.length-1&&R[i][0]<t)i++;const a=R[i-1],b=R[i],e=Math.min(1,Math.max(0,(t-a[0])/((b[0]-a[0])||1)));return[a[1]+(b[1]-a[1])*e,a[2]+(b[2]-a[2])*e]}
 function climbSpot(){if(state!=='play'||P.userData.climb||P.position.y>.01||P.userData.st===2)return null;
  const p=P.position,fx0=Math.sin(P.rotation.y),fz0=Math.cos(P.rotation.y);let best=null,bd=.8;
@@ -5331,7 +5334,7 @@ function startClimb(c){const o=c.o,u=P.userData,p=P.position,fort=!!o.fort,h=o.h
  u.climb={t:0,dur:fort?CLIMB_FORT:CLIMB_T,h,ax:c.ax,a,b,step:0,hands:[hand(1),hand(-1)]};
  const S=u.sol,R=CLIPS.ClimbTop&&CLIPS.ClimbTop.root;
  if(S&&S.A.Climb&&S.A.ClimbTop&&R){const sp=CL_SPD[fort?'fort':'wall'],r0=rootAt(R,CT0),r1=rootAt(R,CT1),dy=r1[0]-r0[0],df=r1[1]-r0[1],pre=Math.max(0,h-dy);
-  Object.assign(u.climb,{mode:'anim',ph:pre>0?'up':'top',pre,sy:(h-pre)/dy,sf:Math.abs(mid-a)/df,dir:-c.sd,r0,R,sp,tt:CT0,dt0:0});
+  Object.assign(u.climb,{mode:'anim',ph:pre>0?'up':'top',mid,th,pre,sy:(h-pre)/dy,sf:Math.abs(mid-a)/df,dir:-c.sd,r0,R,sp,tt:CT0,dt0:0});
   S.A.Climb.reset();S.A.Climb.play();S.A.Climb.setEffectiveWeight(0);S.A.Climb.timeScale=sp.up;
   S.A.ClimbTop.stop();if(pre<=0){S.A.ClimbTop.reset();S.A.ClimbTop.time=CT0;S.A.ClimbTop.timeScale=sp.top;S.A.ClimbTop.play()}}
  u.st=0;u.gun.visible=false;u.flash.visible=false;pjv=0;covered=false;SND.step();hud()}
@@ -5347,7 +5350,18 @@ function climbAnim(dt){const u=P.userData,c=u.climb,p=P.position,S=u.sol,set=v=>
   if(p.y>=c.pre){c.ph='top';if(S){S.A.ClimbTop.reset();S.A.ClimbTop.time=CT0;S.A.ClimbTop.timeScale=c.sp.top;S.A.ClimbTop.play()}}}
  else if(c.ph==='top'){c.tt=Math.min(CT1,c.tt+dt*c.sp.top);const r=rootAt(c.R,c.tt);p.y=c.pre+(r[0]-c.r0[0])*c.sy;set(c.a+c.dir*(r[1]-c.r0[1])*c.sf);
   if((c.step-=dt)<=0){SND.step();c.step=.5/c.sp.top}
-  if(c.tt>=CT1){c.ph='drop';c.dt0=0;c.top=c.ax?p.x:p.z}}
+  if(c.tt>=CT1){c.top=c.ax?p.x:p.z;const D=CLIPS.ClimbDown&&CLIPS.ClimbDown.root;
+   if(S&&S.A.ClimbDown&&D){const end=D[D.length-1][1],y0=Math.max(0,c.h-HANG);
+    /* الحركة كاملة من أولها، وطلعتها منضغطة لتناسب علو التدلّي لهالجدار */
+    Object.assign(c,{ph:'turn',dt0:0,D,dend:end,dsc:y0/((D[0][1]-end)||1),dt1:0,y0,r0y:P.rotation.y,hang:c.mid+c.dir*(c.th+.38)});
+    S.A.ClimbDown.reset();S.A.ClimbDown.time=c.dt1;S.A.ClimbDown.timeScale=0;S.A.ClimbDown.play()}
+   else{c.ph='drop';c.dt0=0}}}
+ else if(c.ph==='turn'){c.dt0+=dt;const e=Math.min(1,c.dt0/c.sp.turn),s=e*e*(3-2*e);P.rotation.y=c.r0y+Math.PI*s;
+  set(c.top+(c.hang-c.top)*s);p.y=c.h+(c.y0-c.h)*e*e;
+  if(e>=1){c.ph='down';c.dd=c.dt1;if(S)S.A.ClimbDown.timeScale=c.sp.down;SND.step()}}
+ else if(c.ph==='down'){c.dd=Math.min(c.D[c.D.length-1][0],c.dd+dt*c.sp.down);const r=rootAt(c.D,c.dd);p.y=Math.max(0,Math.min(c.y0,(r[0]-c.dend)*c.dsc));set(c.hang);
+  if((c.step-=dt)<=0){SND.step();c.step=.4/c.sp.down}
+  if(c.dd>=c.D[c.D.length-1][0]){p.y=0;u.climb=null;u.gun.visible=true;if(S){S.A.ClimbTop.stop();S.A.ClimbDown.stop()}push(p,BODY);SND.land();hud()}}
  else{c.dt0+=dt;const e=Math.min(1,c.dt0/.38);set(c.top+(c.b-c.top)*Math.min(1,e*1.6));p.y=c.h*(1-e*e);
   if(e>=1){p.y=0;u.climb=null;u.gun.visible=true;if(S){S.A.ClimbTop.stop()}push(p,BODY);SND.land();hud()}}}
 function hop(){if(state!=='play')return;const u=P.userData;if(u.st===2){u.st=0;hud();return}if(P.position.y>.01||u.climb)return;{const c=climbSpot();if(c){startClimb(c);return}}u.st=0;pjv=8.2;SND.step();hud()}
@@ -5453,7 +5467,7 @@ function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=
  g.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false});u.body.add(m); /* الجندي جوا جسم الشخصية، فبيلحق الجلوس والانبطاح والقفز */
  if(!u.gunShift){u.gunShift=1;u.gun.position.z-=.3;u.gun.position.y+=.05;u.flash.position.z-=.3;u.flash.position.y+=.05}
  const cc=ch?charFor(ch,m):null,mx=new THREE.AnimationMixer(m),A={};(cc?cc.base:SRC.anims).forEach(c=>A[c.name]=mx.clipAction(c));
- for(const k in CLIPS){const a=mx.clipAction(cc?cc.extra[k]:CLIPS[k]);if(DEATHS.includes(k)||k==='ClimbTop'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}A[k]=a}
+ for(const k in CLIPS){const a=mx.clipAction(cc?cc.extra[k]:CLIPS[k]);if(DEATHS.includes(k)||k==='ClimbTop'||k==='ClimbDown'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}A[k]=a}
  ['Idle','Walk','Run'].forEach(n=>{A[n].play();A[n].time=Math.random()*A[n].getClip().duration;A[n].setEffectiveWeight(n==='Idle'?1:0)});
  const bone=n=>m.getObjectByName('mixamorig'+n),b={ra:bone('RightArm'),rf:bone('RightForeArm'),rh:bone('RightHand'),la:bone('LeftArm'),lf:bone('LeftForeArm'),lh:bone('LeftHand'),sp:bone('Spine2'),sp1:bone('Spine1'),lul:bone('LeftUpLeg'),ll:bone('LeftLeg'),lft:bone('LeftFoot'),rul:bone('RightUpLeg'),rl:bone('RightLeg'),rft:bone('RightFoot')};
  const rest=new Map();for(const k of ['lul','ll','lft','rul','rl','rft'])if(b[k])rest.set(b[k],b[k].quaternion.clone());
@@ -5478,10 +5492,10 @@ function addRot(b,ax,a){if(!b||!a)return;_q.setFromAxisAngle(ax,a);b.quaternion.
 function pickDeath(g){const S=g.userData.sol;if(!S||!DEATHS.length)return false;S.D=S.A[DEATHS[Math.floor(Math.random()*DEATHS.length)]];return true}
 function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r=u.run||0,wR=Math.min(1,Math.max(0,(r-.55)*2.2)),wW=Math.min(1,r*3)*(1-wR),wI=Math.max(0,1-wW-wR),D=S.D;
  if(u.dying&&D){if(!S.dead){S.dead=true;S.df=0;D.reset();D.setEffectiveWeight(0);D.play()}S.df=Math.min(1,S.df+dt*7);
-  D.setEffectiveWeight(S.df);if(S.A.Climb)S.A.Climb.setEffectiveWeight(0);if(S.A.ClimbTop)S.A.ClimbTop.setEffectiveWeight(0);S.A.Idle.setEffectiveWeight(wI*(1-S.df));S.A.Walk.setEffectiveWeight(wW*(1-S.df));S.A.Run.setEffectiveWeight(wR*(1-S.df));S.mx.update(dt);return}
+  D.setEffectiveWeight(S.df);if(S.A.Climb)S.A.Climb.setEffectiveWeight(0);if(S.A.ClimbTop)S.A.ClimbTop.setEffectiveWeight(0);if(S.A.ClimbDown)S.A.ClimbDown.setEffectiveWeight(0);S.A.Idle.setEffectiveWeight(wI*(1-S.df));S.A.Walk.setEffectiveWeight(wW*(1-S.df));S.A.Run.setEffectiveWeight(wR*(1-S.df));S.mx.update(dt);return}
  if(S.dead){S.dead=false;if(D)D.stop();S.D=null}
- let cl=0;if(S.A.Climb){const c=u.climb,k=Math.min(1,dt*12),an=c&&c.mode==='anim',wu=c?(an?(c.ph==='up'?1:0):(c.t/c.dur<.74?1:0)):0,wt=an&&c.ph==='top'?1:0;
-  S.cu=(S.cu||0)+(wu-(S.cu||0))*k;S.ctp=(S.ctp||0)+(wt-(S.ctp||0))*(wt?1:k);S.A.Climb.setEffectiveWeight(S.cu);if(S.A.ClimbTop)S.A.ClimbTop.setEffectiveWeight(S.ctp);cl=S.cw=Math.min(1,S.cu+S.ctp)}
+ let cl=0;if(S.A.Climb){const c=u.climb,k=Math.min(1,dt*12),an=c&&c.mode==='anim',wu=c?(an?(c.ph==='up'?1:0):(c.t/c.dur<.74?1:0)):0,wt=an&&c.ph==='top'?1:0,wd=an&&(c.ph==='turn'||c.ph==='down')?1:0;
+  S.cu=(S.cu||0)+(wu-(S.cu||0))*k;S.ctp=(S.ctp||0)+(wt-(S.ctp||0))*(wt?1:k);S.cdn=(S.cdn||0)+(wd-(S.cdn||0))*k;S.A.Climb.setEffectiveWeight(S.cu);if(S.A.ClimbTop)S.A.ClimbTop.setEffectiveWeight(S.ctp);if(S.A.ClimbDown)S.A.ClimbDown.setEffectiveWeight(S.cdn);cl=S.cw=Math.min(1,S.cu+S.ctp+S.cdn)}
  S.A.Idle.setEffectiveWeight(wI*(1-cl));S.A.Walk.setEffectiveWeight(wW*(1-cl));S.A.Run.setEffectiveWeight(wR*(1-cl));S.mx.update(u.dying?0:dt);
  if(!g.visible||u.dying)return;
  /* الأعداء البعاد: بلا IK لتخفيف الحمل */

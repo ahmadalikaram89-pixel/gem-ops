@@ -5309,7 +5309,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 function setSt(n){if(state!=='play')return;const u=P.userData;u.st=u.st===n?0:n;if(P.position.y>.05)u.st=0;SND.step();toast(['وقوف',ico('crouch')+' جلوس: أبطأ وأصعب تنصاب',ico('prone')+' انبطاح: زحف بطيء وأصعب كتير تنصاب'][u.st]);hud()}
 /* ===== تسلّق الجدران: قرّب من جدار عالي ووجهك عليه واضغط «قفز».
    الجدران العادية ثانية، والسور ثانيتين وانت مكشوف للحراس (طريق تالت للاقتحام غير الباب والإلهاء) ===== */
-const CLIMB_T=1.05,CLIMB_FORT=2.1;
+const CLIMB_T=1.5,CLIMB_FORT=2.6,CLIMB_RISE=.784; /* سرعة طلوع حركة Mixamo بالمتر/ثانية */
 function climbSpot(){if(state!=='play'||P.userData.climb||P.position.y>.01||P.userData.st===2)return null;
  const p=P.position,fx0=Math.sin(P.rotation.y),fz0=Math.cos(P.rotation.y);let best=null,bd=.8;
  for(const o of cov){if(o.low||o.r||o===BASE_COV||Math.min(o.hx,o.hz)*2>1.3)continue;const ax=o.hx<o.hz, /* بنقطع الجدار عرضياً */
@@ -5323,6 +5323,7 @@ function startClimb(c){const o=c.o,u=P.userData,p=P.position,fort=!!o.fort,h=o.h
  /* مكان الإيدين عحافة الجدار: الشمال (+x المحلي) واليمين */
  const hand=k=>c.ax?new THREE.Vector3(edge+lx*k*.27,h+.03,L+lz*k*.27):new THREE.Vector3(L+lx*k*.27,h+.03,edge+lz*k*.27);
  u.climb={t:0,dur:fort?CLIMB_FORT:CLIMB_T,h,ax:c.ax,a,b,step:0,hands:[hand(1),hand(-1)]};
+ const S=u.sol;if(S&&S.A.Climb){S.A.Climb.reset();S.A.Climb.play();S.A.Climb.setEffectiveWeight(0);S.A.Climb.timeScale=Math.min(2.6,Math.max(1,h/(u.climb.dur*.72)/CLIMB_RISE))}
  u.st=0;u.gun.visible=false;u.flash.visible=false;pjv=0;covered=false;SND.step();hud()}
 function climbUpdate(dt){const u=P.userData,c=u.climb,p=P.position;c.t+=dt;const k=Math.min(1,c.t/c.dur),set=v=>{if(c.ax)p.x=v;else p.z=v};
  if(k<.72){const e=k/.72;set(c.a);p.y=c.h*e*e*(3-2*e);if((c.step-=dt)<=0){SND.step();c.step=c.dur*.18}}      /* طلوع: إيد ورا إيد */
@@ -5459,20 +5460,21 @@ function addRot(b,ax,a){if(!b||!a)return;_q.setFromAxisAngle(ax,a);b.quaternion.
 function pickDeath(g){const S=g.userData.sol;if(!S||!DEATHS.length)return false;S.D=S.A[DEATHS[Math.floor(Math.random()*DEATHS.length)]];return true}
 function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r=u.run||0,wR=Math.min(1,Math.max(0,(r-.55)*2.2)),wW=Math.min(1,r*3)*(1-wR),wI=Math.max(0,1-wW-wR),D=S.D;
  if(u.dying&&D){if(!S.dead){S.dead=true;S.df=0;D.reset();D.setEffectiveWeight(0);D.play()}S.df=Math.min(1,S.df+dt*7);
-  D.setEffectiveWeight(S.df);S.A.Idle.setEffectiveWeight(wI*(1-S.df));S.A.Walk.setEffectiveWeight(wW*(1-S.df));S.A.Run.setEffectiveWeight(wR*(1-S.df));S.mx.update(dt);return}
+  D.setEffectiveWeight(S.df);if(S.A.Climb)S.A.Climb.setEffectiveWeight(0);S.A.Idle.setEffectiveWeight(wI*(1-S.df));S.A.Walk.setEffectiveWeight(wW*(1-S.df));S.A.Run.setEffectiveWeight(wR*(1-S.df));S.mx.update(dt);return}
  if(S.dead){S.dead=false;if(D)D.stop();S.D=null}
- S.A.Idle.setEffectiveWeight(wI);S.A.Walk.setEffectiveWeight(wW);S.A.Run.setEffectiveWeight(wR);S.mx.update(u.dying?0:dt);
+ const cl=S.A.Climb?(S.cw=(S.cw||0)+((u.climb&&u.climb.t/u.climb.dur<.74?1:0)-(S.cw||0))*Math.min(1,dt*12)):0;if(S.A.Climb)S.A.Climb.setEffectiveWeight(cl);
+ S.A.Idle.setEffectiveWeight(wI*(1-cl));S.A.Walk.setEffectiveWeight(wW*(1-cl));S.A.Run.setEffectiveWeight(wR*(1-cl));S.mx.update(u.dying?0:dt);
  if(!g.visible||u.dying)return;
  /* الأعداء البعاد: بلا IK لتخفيف الحمل */
  if(g!==P&&dd(g.position,P.position)>38)return;
  /* وضعيات من الكود فوق حركة المشي: جلوس، مشي محني، قفز، انبطاح */
- {const B=S.b,cr=u.cr||0,cw=u.cw||0,pr=u.pr||0,ar=u.air||0,hipA=(1.5*cr+.7*cw+1.0*ar)*(1-pr),kneeA=(2.2*cr+1.15*cw+1.6*ar)*(1-pr);
+ {const B=S.b,cr=u.cr||0,cw=u.cw||0,pr=u.pr||0,ar=u.air||0,ac=ar*(1-(S.cw||0)),hipA=(1.5*cr+.7*cw+1.0*ac)*(1-pr),kneeA=(2.2*cr+1.15*cw+1.6*ac)*(1-pr);
   if(pr>0)S.rest.forEach((q,b)=>b.quaternion.slerp(q,pr*.92));
   const X=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LX.copy(LEGAX).applyQuaternion(c):LEGAX}; /* محور الجندي بمحاور هالشخصية */
   for(const [a,b,c] of [[B.lul,B.ll,B.lft],[B.rul,B.rl,B.rft]]){addRot(a,X(a),SG.hip*hipA);addRot(b,X(b),SG.knee*kneeA);addRot(c,X(c),SG.foot*(kneeA-hipA)*.8)}
   if(pr>0){addRot(B.sp1,X(B.sp1),SG.spine*.45*pr);addRot(B.sp,X(B.sp),SG.spine*.35*pr)}}
  g.updateMatrixWorld(true);
- if(g===P&&u.climb&&u.climb.t/u.climb.dur<.86){const b=S.b;[[b.la,b.lf,b.lh,1,0],[b.ra,b.rf,b.rh,-1,1]].forEach(([s,e,h,side,i])=>{if(!s)return;
+ if(g===P&&u.climb&&u.climb.t/u.climb.dur<.86&&!((S.cw||0)>.5)){const b=S.b;[[b.la,b.lf,b.lh,1,0],[b.ra,b.rf,b.rh,-1,1]].forEach(([s,e,h,side,i])=>{if(!s)return;
    s.getWorldPosition(_Pl);_Pl.add(g.localToWorld(_v1.set(side*.5,-.6,-.5)).sub(g.position));ik2(s,e,h,u.climb.hands[i].clone(),_Pl.clone())});return}
  const q=u.guns[u.w],gp=S.grip[u.w],b=S.b;if(!q||!gp||!q.visible)return;
  /* الإيد الخلفية على المقبض حسب الجهة اللي فيها السلاح */

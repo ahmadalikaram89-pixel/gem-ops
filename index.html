@@ -5348,7 +5348,7 @@ function climbSpot(){if(state!=='play'||P.userData.climb||P.position.y>.01||P.us
  return best}
 function startClimb(c){const o=c.o,u=P.userData,p=P.position,fort=!!o.fort,h=o.h||(fort?FH:2.6),th=c.ax?o.hx:o.hz,mid=c.ax?o.x:o.z;
  P.rotation.y=c.ax?Math.atan2(-c.sd,0):Math.atan2(0,-c.sd);
- const a=mid+c.sd*(th+.38),b=mid-c.sd*(th+BODY+.15),edge=mid+c.sd*th,lx=Math.cos(P.rotation.y),lz=-Math.sin(P.rotation.y),L=c.ax?p.z:p.x;
+ const a=mid+c.sd*(th+.5),b=mid-c.sd*(th+BODY+.15),edge=mid+c.sd*th,lx=Math.cos(P.rotation.y),lz=-Math.sin(P.rotation.y),L=c.ax?p.z:p.x;
  /* مكان الإيدين عحافة الجدار: الشمال (+x المحلي) واليمين */
  const hand=k=>c.ax?new THREE.Vector3(edge+lx*k*.27,h+.03,L+lz*k*.27):new THREE.Vector3(L+lx*k*.27,h+.03,edge+lz*k*.27);
  u.climb={t:0,dur:fort?CLIMB_FORT:CLIMB_T,h,ax:c.ax,a,b,step:0,hands:[hand(1),hand(-1)]};
@@ -5365,6 +5365,15 @@ function climbUpdate(dt){const u=P.userData,c=u.climb,p=P.position;if(c.mode==='
  if(k>=1){p.y=0;u.climb=null;u.gun.visible=true;push(p,BODY);SND.land();hud()}}
 let climbHint=false;function climbUI(){const on=!!climbSpot(),el=$('bJump').querySelector('small');if(el&&el.textContent!==(on?'تسلّق':'قفز'))el.textContent=on?'تسلّق':'قفز';
  if(on&&!climbHint){climbHint=true;toast('🧗 اضغط «تسلّق» لتطلع عالجدار')}}
+/* رفع السلاح حوالين المسكة الخلفية (مش حوالين أوله)، لحتى ما ينزل الأخمص بالأرض */
+const _tq=new THREE.Quaternion(),_tp=new THREE.Vector3(),_tr=new THREE.Vector3(),_tx=new THREE.Vector3(1,0,0),_tx2=new THREE.Vector3();
+function tuckGun(u){const g=u.gun;if(!u.gunBase)u.gunBase=g.position.clone();const q=u.guns[u.w],gp=u.sol&&u.sol.grip[u.w];
+ _tp.set(0,0,0);if(q){_tp.copy(q.position);if(gp)_tp.add(_tr.copy(gp[0]).applyQuaternion(q.quaternion))}
+ const a=-(u.tuck||0)*[.95,.95,0][u.w]; /* القاذف طويل وعالكتف: ما منرفعه، بس منقرّبه لجسمه */g.rotation.x=a;_tq.setFromAxisAngle(_tx,a);g.position.copy(u.gunBase).add(_tp).sub(_tr.copy(_tp).applyQuaternion(_tq));/* وبيقرّبه لجسمه (لورا بالعالم، مش بإطار الجسم يلي بيميل وقت الجلوس)، والقاذف بيرفعه شوي */
+ const t=u.tuck||0;if(t>.001&&g.parent){g.parent.updateMatrixWorld();
+  /* الأب معكوس (scale -1)، فمنحوّل الإزاحة نقطتين بنقطتين بدل الدوران */
+  g.parent.getWorldPosition(_tp);_tr.copy(_tp).add(_tx2.set(-Math.sin(P.rotation.y)*.38*t,(u.w===2?.42:0)*t,-Math.cos(P.rotation.y)*.38*t));
+  g.parent.worldToLocal(_tp);g.parent.worldToLocal(_tr);g.position.add(_tr.sub(_tp))}}
 function climbAnim(dt){const u=P.userData,c=u.climb,p=P.position,S=u.sol,set=v=>{if(c.ax)p.x=v;else p.z=v};c.t+=dt;
  if(c.ph==='up'){set(c.a);p.y=Math.min(c.pre,p.y+CLIMB_RISE*c.sp.up*dt);if((c.step-=dt)<=0){SND.step();c.step=.32/c.sp.up}
   if(p.y>=c.pre){c.ph='top';if(S){S.A.ClimbTop.reset();S.A.ClimbTop.time=CT0;S.A.ClimbTop.timeScale=c.sp.top;S.A.ClimbTop.play()}}}
@@ -5485,7 +5494,7 @@ function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=
  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=!foe;if(foe)o.material=foeMat(o.material,u.tint)}});
  const keep=new Set();u.gun.traverse(o=>keep.add(o));keep.add(u.flash);
  g.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false});u.body.add(m); /* الجندي جوا جسم الشخصية، فبيلحق الجلوس والانبطاح والقفز */
- if(!u.gunShift){u.gunShift=1;u.gun.position.z-=.3;u.gun.position.y+=.05;u.flash.position.z-=.3;u.flash.position.y+=.05}
+ if(!u.gunShift){u.gunShift=1;if(u.gunBase){u.gun.position.copy(u.gunBase);u.gunBase.z-=.3;u.gunBase.y+=.05}u.gun.position.z-=.3;u.gun.position.y+=.05;u.flash.position.z-=.3;u.flash.position.y+=.05}
  const cc=ch?charFor(ch,m):null,mx=new THREE.AnimationMixer(m),A={};(cc?cc.base:SRC.anims).forEach(c=>A[c.name]=mx.clipAction(c));
  for(const k in CLIPS){const a=mx.clipAction(cc?cc.extra[k]:CLIPS[k]);if(DEATHS.includes(k)||k==='ClimbTop'||k==='ClimbDown'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}A[k]=a}
  ['Idle','Walk','Run'].forEach(n=>{A[n].play();A[n].time=Math.random()*A[n].getClip().duration;A[n].setEffectiveWeight(n==='Idle'?1:0)});
@@ -5598,6 +5607,10 @@ function update(dt){
  const aiming=shotT<.35;
  if(aiming&&tg){const ax=tg.x-P.position.x,az=tg.z-P.position.z,l=Math.hypot(ax,az)||1;fx=ax/l;fz=az/l}else if(moving){const l=Math.hypot(hx,hz)||1;fx=hx/l;fz=hz/l}
  if(!P.userData.climb)turn(P,Math.atan2(fx,fz),aiming?40:14,dt);
+ /* لما يكون وجهه لازق بجدار: بيرفع السبطانة لفوق بدل ما تفوت جوّا الحيط (الإيدين بتلحق السلاح) */
+ {const u=P.userData,fx0=Math.sin(P.rotation.y),fz0=Math.cos(P.rotation.y);let gap=1.2;
+  for(let s=.3;s<1.2;s+=.08){const x=P.position.x+fx0*s,z=P.position.z+fz0*s;if(cov.some(o=>!o.low&&inside(o,x,z,0))){gap=s;break}}
+  const want=u.climb?0:Math.min(1,Math.max(0,(1.1-gap)/.45));u.tuck=(u.tuck||0)+(want-(u.tuck||0))*Math.min(1,dt*10);tuckGun(u)}
  cd-=dt;if(firing&&cd<=0){const w=W[wi];const high=aiming&&te&&te.wc?te:null;shoot(P.position,fx,fz,true,w.d*dmgM(),w.s,high?high.wc:aiming&&xt?xt.skip:null,high?high.g.position.y/Math.max(1,dd(high.g.position,P.position))*34:aiming&&xt?xt.vy:0);cd=w.r;P.userData.ft=.05;SND.shot(wi,1)}
  anim(P,dt,covered);if(P.userData.step)SND.step();
  crateT-=dt;if(!baseDown&&crateT<=0&&crates.length<2){let x,z,i=0;do{x=rnd(-30,30);z=rnd(-10,30)}while(!free(x,z,1.2)&&++i<60);

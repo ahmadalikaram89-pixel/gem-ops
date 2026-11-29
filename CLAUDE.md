@@ -1,0 +1,17 @@
+# Gem Ops — notes for Claude
+
+## Workflow rules (from the owner)
+- Reply in Arabic (Levantine dialect), the way the owner writes.
+- **After every merge into `main`**: wait until the Vercel production deployment for that merge commit is `READY`
+  (Vercel project `gem-ops`), then give the owner the game link: **https://gem-ops.vercel.app**
+  If the deployment failed, say so and show why instead of sending the link.
+- Merge only when the owner asks («ادمج»). Before that, push to the working branch and show screenshots of visual changes.
+
+## Project facts
+- Static three.js (r128) game; almost everything is in `index.html`. Deployed by Vercel from `main`.
+- `soldier.glb` = enemies and the level-1 player; `chars/*.glb` = one fighter per level (`CHARS` in `index.html`).
+- `anims.json` = extra clips (Death, Dying, Climb, ClimbTop, ClimbDown), stored in the **soldier's** skeleton frame.
+  Fighters get every clip through the world-space retarget in `charFor()`; never copy raw local rotations between skeletons.
+- Mixamo FBX clips use the fighters' bone axes, not the soldier's: convert them to the soldier frame before adding to `anims.json`.
+- The three.js CDN is blocked in the cloud sandbox; for headless testing, serve `three@0.128.0` from npm and route
+  `cdnjs.cloudflare.com` to it.

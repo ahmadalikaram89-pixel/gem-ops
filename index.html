@@ -4300,6 +4300,9 @@ const cov=[]; /* السواتر: دائرة {x,z,r} أو مستطيل {x,z,hx,hz
 /* أيقونات مرسومة بدل الرموز */
 const ico=n=>'<svg class="ic" direction="ltr"><use href="#i-'+n+'"/></svg>',WIC=['pistol','rifle','launcher'],HC={};
 function put(id,h){if(HC[id]!==h){HC[id]=h;$(id).innerHTML=h}}
+/* كتابة عالـDOM بس إذا تغيرت القيمة: الكتابة كل فريم بتجبر المتصفح يعيد الحساب */
+function txt(id,s){const el=$(id);if(el.textContent!==s)el.textContent=s}
+function sty(id,k,v){const st=$(id).style;if(st[k]!==v)st[k]=v}
 
 /* ===== الصوت (مولّد بالكود) ===== */
 let AC=null,master=null,noiseBuf=null,engine=null,muted=false;
@@ -4382,11 +4385,28 @@ function engineStop(){if(engine){engine.src.forEach(s=>s.stop());engine.g.discon
 /* ===== المشهد ===== */
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c6d4);scene.fog=new THREE.Fog(0xa9c6d4,60,135);
 const cam=new THREE.PerspectiveCamera(55,1,.1,300);
-const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('wrap').appendChild(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('wrap').appendChild(R.domElement);
+/* دقة متكيّفة: منبلش بدقة معقولة، وإذا الفريمات بطيئة منخفّض الدقة، وإذا في مجال منرجّعها.
+   على الموبايل الدقة ×3 بتكلّف 9 أضعاف البكسلات وما بينفرق كتير على شاشة صغيرة، فسقفها 1.5 */
+const COARSE=matchMedia('(pointer:coarse)').matches,Q={max:Math.min(devicePixelRatio||1,COARSE?1.5:2),min:.75,pr:0,ft:16.7,t:0,prev:0,up:0,ok:0,locked:false,shadowOff:false};
+Q.pr=Q.cap=Q.max;R.setPixelRatio(Q.pr);
+/* متوسط زمن الفريم كل ثانيتين */
+function quality(ms){if(ms>250||document.hidden)return;Q.t+=ms;Q.n=(Q.n||0)+1;if(Q.t<2000)return;Q.ft=Q.t/Q.n;Q.t=Q.n=0;
+ /* إذا نزّلنا الدقة وما تحسن شي، يعني الجهاز مقفول على 30 فريم أو البطء مش من الرسم: منرجّعها ومنوقف */
+ if(Q.prev){const was=Q.prev;Q.prev=0;if(Q.ft>was.ft*.92){Q.locked=true;setPR(was.pr);return}}
+ if(Q.ft>21&&!Q.locked){Q.ok=0;
+  /* إذا رفعنا الدقة وبطّأت، هاد سقف هالجهاز */
+  if(Q.up){Q.cap=Q.pr-.25;Q.up=0}
+  if(Q.pr>Q.min){Q.prev={ft:Q.ft,pr:Q.pr};setPR(Math.max(Q.min,Q.pr-.25))}
+  else if(!Q.shadowOff&&Q.ft>28){Q.shadowOff=true;sun.castShadow=false;R.shadowMap.enabled=false;scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)})}}
+ else{Q.up=0;if(Q.ft<18&&Q.pr<Q.cap&&++Q.ok>=3){Q.ok=0;Q.up=1;setPR(Math.min(Q.cap,Q.pr+.25))}}}
+function setPR(v){Q.pr=v;R.setPixelRatio(v);R.setSize(innerWidth,innerHeight)}
 function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',rs);addEventListener('orientationchange',()=>setTimeout(rs,350));rs();
 const hemi=new THREE.HemisphereLight(0xdbeaff,0x3d4a2a,.75);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff0d0,.85);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+/* عالموبايل منحدّث خريطة الظل كل فريمين: الظل بيتأخر فريم واحد بس ما بينلاحظ */
+R.shadowMap.autoUpdate=false;let FR=0;
 Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:90});sun.shadow.bias=-.001;scene.add(sun,sun.target);
 
 function tex(size,paint,rx,ry){const c=document.createElement('canvas');c.width=c.height=size;paint(c.getContext('2d'),size);
@@ -4915,7 +4935,7 @@ function sight(a,b,skip){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){
 
 /* ===== الرصاص والأعداء والغنائم ===== */
 const bg=new THREE.CylinderGeometry(.05,.05,.7,6);bg.rotateX(Math.PI/2);const bmP=new THREE.MeshBasicMaterial({color:0xffe066}),bmE=new THREE.MeshBasicMaterial({color:0xff6a3a});
-function spark(x,y,z,color,n,sp,life,size){const m=new THREE.MeshBasicMaterial({color});for(let i=0;i<n;i++){const o=new THREE.Mesh(geo('p',()=>new THREE.BoxGeometry(.12,.12,.12)),m);o.position.set(x,y,z);o.scale.setScalar(size||1);scene.add(o);fxs.push({m:o,vx:rnd(-sp,sp),vy:rnd(0,sp),vz:rnd(-sp,sp),t:rnd(life*.5,life)})}}
+const SPM={};function spark(x,y,z,color,n,sp,life,size){const m=SPM[color]||(SPM[color]=new THREE.MeshBasicMaterial({color}));for(let i=0;i<n;i++){const o=new THREE.Mesh(geo('p',()=>new THREE.BoxGeometry(.12,.12,.12)),m);o.position.set(x,y,z);o.scale.setScalar(size||1);scene.add(o);fxs.push({m:o,vx:rnd(-sp,sp),vy:rnd(0,sp),vz:rnd(-sp,sp),t:rnd(life*.5,life)})}}
 function blocked(b,x,z){for(const o of cov){if(o===b.skip||!inside(o,x,z,.05))continue;
   if(o.low&&b.vy&&b.m.position.y>1.8)continue;
   if(b.vy&&b.m.position.y>FH+.15&&o!==BASE_COV)continue; /* رصاص الأبراج ولها بيمر فوق السور */ /* الرصاص من السور وإليه يمر فوق الساتر المنخفض */
@@ -4955,7 +4975,7 @@ function breachUpdate(dt){const b=breach;if(!b)return;b.t-=dt;b.tick-=dt;b.f.vis
  else if(!b.active){b.active=true;b.t=10;openGate(false);toast('📻 الأعداء طالعين من السور!')}
  else{scene.remove(b.m);breach=null;toast('⚠️ انتبهوا للخدعة!')}}
 function breachUI(){const on=state==='play'&&!gate.open&&!breach,bomb=on&&dd(P.position,{x:0,z:GZ+1})<=4.5,lu=on&&dd(P.position,GP)<=28&&!inFort(P.position);
- $('gbomb').style.display=bomb?'block':'none';$('lure').style.display=lu?'block':'none';$('breach').style.display=bomb||lu?'flex':'none'}
+ sty('gbomb','display',bomb?'block':'none');sty('lure','display',lu?'block':'none');sty('breach','display',bomb||lu?'flex':'none')}
 function enemyAI(dt){const lr=breach&&breach.active?breach.m.position:null;
  for(const e of en){const p=e.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz)||1;e.cd-=dt;
   const fire=sp=>{shoot(p,dx,dz,false,1,.1,e.wc,e.wc?(1.35-p.y-1.35)/d*34:0);if(e.w===2)bul[bul.length-1].m.scale.set(3,3,1.2);e.cd=sp+Math.random();e.g.userData.ft=.06;SND.shot(e.w,near(p)*.6)};
@@ -5381,7 +5401,12 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r
 const _real=new Set();
 function solUpd(dt){if(!SRC)return;{const u=P.userData,c=curCh(),want=c?c.i:-1;if(u.sol&&!u.dying&&u.sol.ch!==want)unreal(P);if(!c)loadChar(wantChar())}realify(P);for(const e of en)realify(e.g);
  _real.clear();_real.add(P);for(const e of en)_real.add(e.g);for(const e of dead)_real.add(e.g);for(const g of _real)solOne(g,dt)}
-function effects(dt){solUpd(dt);if(++suvN%45===0){stoneUV();natureTex()}
+/* القطع الصغيرة كتير (براغي، حجار، دواير عالأرض) ظلها ما بيبين بس بتكلّف رسمة زيادة بممر الظل */
+const _ps=new THREE.Vector3();
+function pruneShadows(){scene.traverse(o=>{if(!o.isMesh||o.userData.sp||o.isSkinnedMesh)return;o.userData.sp=1;if(!o.castShadow)return;const g=o.geometry;
+ if(g.type==='CircleGeometry'||g.type==='PlaneGeometry'){o.castShadow=false;return}
+ if(!g.boundingSphere)g.computeBoundingSphere();o.getWorldScale(_ps);if(g.boundingSphere.radius*Math.max(_ps.x,_ps.y,_ps.z)<.3)o.castShadow=false})}
+function effects(dt){solUpd(dt);if(++suvN%45===0){stoneUV();natureTex();pruneShadows()}
  for(let i=fxs.length-1;i>=0;i--){const q=fxs[i],p=q.m.position;q.t-=dt;q.vy-=9*dt;p.x+=q.vx*dt;p.y=Math.max(.05,p.y+q.vy*dt);p.z+=q.vz*dt;if(q.t<=0){scene.remove(q.m);fxs.splice(i,1)}}
  deathUpdate(dt);
  const cs=Math.cos(camYaw),sn=Math.sin(camYaw);
@@ -5404,11 +5429,11 @@ function update(dt){
   if(T>1.1){if(UNL)mission++;UNL=false;startMission()}return}
  if(state==='fall'){vfall=Math.min(17,vfall+16*dt);P.position.y-=vfall*dt;P.rotation.x=.75+Math.sin(P.position.y*.35)*.12;P.rotation.z=Math.sin(P.position.y*.22)*.25;anim(P,dt,false);
   windT-=dt;if(windT<=0){SND.wind();windT=.45}
-  $('jump').style.display='flex';if(P.position.y<=14)openChute();orbit(P.position.x,P.position.y,P.position.z-1,camDist*.75,clamp(camPitch+.2,.4,1.35),camYaw);return}
+  sty('jump','display','flex');if(P.position.y<=14)openChute();orbit(P.position.x,P.position.y,P.position.z-1,camDist*.75,clamp(camPitch+.2,.4,1.35),camYaw);return}
  if(state==='drop'){
   if(!jumped){
    if(plane.position.x>=30)jump();
-   else{const far=cam.aspect<1?1.55:1;$('jump').style.display=plane.position.x>=-30?'flex':'none';
+   else{const far=cam.aspect<1?1.55:1;sty('jump','display',plane.position.x>=-30?'flex':'none');
     orbit(plane.position.x,24,22,34*far*camDist/CAM0.dist,clamp(.2+camPitch-CAM0.pitch,-.15,1.2),.49+camYaw);return}}
   T+=dt;P.position.y=Math.max(0,P.position.y-(P.position.y>24?11:6.5)*dt);P.rotation.z=Math.sin(T*2)*.08;anim(P,dt,false);
   chute.position.copy(P.position);chute.rotation.z=P.rotation.z;
@@ -5463,14 +5488,14 @@ function update(dt){
  if(base.hp<=0&&!baseDown){baseDown=true;openGate(true);boomT=0;SND.boom();toast('💥 تم تدمير القاعدة!')}
  if(baseDown){if(boomT<1.8){boomT+=dt;base.scale.y=Math.max(.03,1-boomT*.8);if(Math.random()<dt*14)spark(rnd(-5,5),rnd(1,4),-30+rnd(-5,5),Math.random()<.5?0xff8822:0x444444,12,7,1.1,rnd(1,4));
    if(boomT>=1.8){scene.remove(base);const i=cov.indexOf(BASE_COV);if(i>=0)cov.splice(i,1)}}
-  $('on').textContent=en.length?'⚔️ اقضِ على الأعداء المتبقين: '+en.length+(leftCamps()?' · 🏕️ مخازن: '+leftCamps():''):leftCamps()?'🏕️ دمّر مخازن الذخيرة الباقية: '+leftCamps():'✅ المنطقة آمنة'}
- else{$('on').textContent=gate.open?(en.length?'🎯 '+NAMES[(mission-1)%3]:'🎯 ادخل من الباب وأطلق النار على القاعدة لتدمرها'):'🏰 اخترق السور: فجّر الباب أو ألهِ الحراس';if(leftCamps())$('on').textContent+=' · 🏕️ '+leftCamps();$('bf').style.width=Math.max(0,base.hp/base.max*100)+'%'}
- if(baseDown)$('bf').style.width='0%';
+  txt('on',en.length?'⚔️ اقضِ على الأعداء المتبقين: '+en.length+(leftCamps()?' · 🏕️ مخازن: '+leftCamps():''):leftCamps()?'🏕️ دمّر مخازن الذخيرة الباقية: '+leftCamps():'✅ المنطقة آمنة')}
+ else{txt('on',(gate.open?(en.length?'🎯 '+NAMES[(mission-1)%3]:'🎯 ادخل من الباب وأطلق النار على القاعدة لتدمرها'):'🏰 اخترق السور: فجّر الباب أو ألهِ الحراس')+(leftCamps()?' · 🏕️ '+leftCamps():''));sty('bf','width',Math.max(0,base.hp/base.max*100)+'%')}
+ if(baseDown)sty('bf','width','0%');
  if(hp<=0){hp=0;covered=false;lose()}else if(baseDown&&boomT>=1.8&&!en.length&&!leftCamps()){startHunt();follow();return}
  hud();breachUI();follow();
 }
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;update(dt);R.render(scene,cam)}
+function loop(now){requestAnimationFrame(loop);quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;update(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;R.render(scene,cam)}
 hud();follow();
 show('Gem Ops','أنزلتك الطائرة خلف خطوط العدو.\nتحرّك بالجويستيك (أو WASD)\nاسحب على الشاشة لتدوير الكاميرا، وبإصبعين للتقريب.\nالنار بالزر 🔫 (أو Space)، والتصويب تلقائي.\nقف بجانب ساتر بدون إطلاق نار لتختبئ 🛡️\nاجمع صناديق الذخيرة للأسلحة وبدّل بينها بزر ⇄ (أو Q)، اخترق سور المقر (فجّر الباب أو ألهِ الحراس) ودمّر القاعدة!\n🩸 أكياس الدم بتزيد صحتك\nبعدها ابحث عن الجوهرة 💎',HAS&&(CUR>1||KILLS>0)?'▶️ كمّل من المرحلة '+CUR:'ابدأ الإنزال ✈️',startMission);
 mission=CUR;if(HAS&&(CUR>1||KILLS>0))$('ob2').style.display='block';loadSoldier();

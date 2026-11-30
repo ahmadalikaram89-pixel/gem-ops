@@ -54,6 +54,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:
 .card{max-height:100%;box-sizing:border-box}
 @media (max-height:780px){#hero{height:20vh}.card{padding:12px 16px;line-height:1.45;font-size:14px}.card h1{font-size:22px}}
 #jump.warn{background:#d9453b;color:#fff;animation:ipulse .5s ease-in-out infinite}
+#carB{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);display:none;padding:10px 24px;border:2px solid #fff;border-radius:30px;background:#2f6d3a;color:#fff;font-size:17px;font-weight:800;box-shadow:0 4px 14px #0008;touch-action:none;z-index:4}
 #jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 180px);display:none;align-items:center;gap:8px;white-space:nowrap;padding:16px 34px;border:3px solid #fff;border-radius:40px;background:var(--acc);color:#222;font-size:22px;font-weight:800;box-shadow:0 6px 18px #0008;touch-action:none}
 #stance{position:fixed;right:30px;bottom:calc(env(safe-area-inset-bottom,0px) + 142px);display:none;flex-direction:column;gap:8px}
 #stance button{width:56px;height:54px;border-radius:14px;border:2px solid #fff8;background:#000a;color:#fff;font-size:20px;line-height:1.1;padding:0;touch-action:none}
@@ -195,7 +196,7 @@ html,body{background:#0e1711}
 <div id="stance"><button id="bJump" aria-label="قفز"><svg class="ic" direction="ltr"><use href="#i-jump"/></svg><small>قفز</small></button><button id="bCr" aria-label="جلوس"><svg class="ic" direction="ltr"><use href="#i-crouch"/></svg><small>جلوس</small></button><button id="bPr" aria-label="انبطاح"><svg class="ic" direction="ltr"><use href="#i-prone"/></svg><small>انبطاح</small></button></div>
 <button id="savebtn" aria-label="حفظ اللعبة">💾</button><button id="mute" aria-label="الصوت"><svg class="ic" direction="ltr"><use href="#i-sound"/></svg></button>
 <div id="tools"><button data-t="uv" aria-label="نظارة فوق البنفسجية"><svg class="ic" direction="ltr"><use href="#i-uv"/></svg></button><button data-t="pick" aria-label="معول"><svg class="ic" direction="ltr"><use href="#i-pick"/></svg></button><button data-t="bomb" aria-label="قنبلة"><svg class="ic" direction="ltr"><use href="#i-bomb"/></svg></button><button data-t="hand" aria-label="إزالة الركام"><svg class="ic" direction="ltr"><use href="#i-hand"/></svg></button><button data-t="key" aria-label="مفتاح"><svg class="ic" direction="ltr"><use href="#i-key"/></svg></button><button data-t="axe" aria-label="فأس"><svg class="ic" direction="ltr"><use href="#i-axe"/></svg></button></div>
-<button id="jump">🪂 إنزال</button>
+<button id="jump">🪂 إنزال</button><button id="carB">🚙 اركب</button>
 <div id="breach"><button id="gbomb">💣 فجّر الباب</button><button id="lure">📻 إلهاء الحراس</button></div>
 <div id="intro"><div class="ibg"></div>
 <div class="ititle">GEM OPS<small>عمليات الجوهرة</small></div>
@@ -4403,7 +4404,8 @@ const GOALS=[{t:'دمّر القاعدة ولاقي الجوهرة 💎',n:1,v:(
  {t:'اقتل 5 أعداء بالقاذف 🚀',n:5,v:()=>MS.k[4]||0},
  {t:'اقتل 8 أعداء بالمسدس 🔫',n:8,v:()=>MS.k[0]||0},
  {t:'اقتل الزعيم وخلّص بأقل من 5 دقايق 👑',n:1,v:()=>MS.won&&MS.boss&&MS.t<300?1:0},
- {t:'اطلع لسطح العمارة وجيب الجوهرة 🏢',n:12,v:()=>MS.won?12:(MS.floor||0)}];
+ {t:'اطلع لسطح العمارة وجيب الجوهرة 🏢',n:12,v:()=>MS.won?12:(MS.floor||0)},
+ {t:'ادعس 6 أعداء بالجيب 🚙',n:6,v:()=>MS.run||0}];
 const goal=n=>GOALS[Math.min(n,GOALS.length)-1];
 function reqRows(n){const g=goal(n),need=typeof g.n==='function'?g.n():g.n,have=Math.min(need,g.v());return[[have>=need,'🎯 '+g.t,have,need]]}
 const reqOk=n=>reqRows(n).every(r=>r[0]);
@@ -5287,7 +5289,7 @@ function prepareHunt(){
   mark(place(sigil(2.4),k.x,.09,k.z));mark(cyl(.45,.45,.18,glow,k.x,1.1,k.z,hg));
   clue='الجوهرة مخبأة بجذع شجرة بالمنطقة '+where(H.p)+'.\nعلامتها السرية بتبين بالنظارة 🕶️ بس.\nاقطع الشجرة بالفأس 🪓'}
  H.clue=clue}
-function startHunt(){state='brief';P.userData.st=0;openGate(true);if(breach){scene.remove(breach.m);breach=null}breachUI();fb=false;covered=false;shotT=9;useCd=.6;P.userData.ft=0;
+function startHunt(){carOut(true);state='brief';P.userData.st=0;openGate(true);if(breach){scene.remove(breach.m);breach=null}breachUI();fb=false;covered=false;shotT=9;useCd=.6;P.userData.ft=0;
  for(const b of bul)scene.remove(b.m);for(const c of crates)scene.remove(c.m);bul.length=crates.length=0;
  prepareHunt();$('on').textContent='💎 '+H.clue.split('\n')[0];$('bf').style.width='0%';toolUI();hud();SND.pick();
  show('💎 مهمة الجوهرة',H.clue,'ابدأ البحث',()=>{state='hunt';hide()})}
@@ -5354,7 +5356,9 @@ const LV=[
  {f:'الدب المحارب',th:'mountain',camps:4,tur:4,mines:16,boss:1,start:2,news:'🐻 الدب نازل عالجبال\n💣 ألغام أكتر\n☠️ زعيم مدرّع'},
  {f:'الذئب الرمادي',th:'city',camps:4,tur:4,mines:16,boss:1,start:2,news:'🐺 الذئب بيصطاد بالمدينة\n🗼 أبراج بكل زاوية\n☠️ زعيم مدرّع'},
  {f:'ملك الأسود',th:'colony',camps:4,tur:4,mines:18,boss:1,start:2,news:'🦁 المرحلة الملكية بالصحرا\n💣 أكتر ألغام\n☠️ الزعيم الأخير'},
- {f:'صيّاد الأبراج',th:'tower',tower:1,camps:0,tur:0,mines:0,boss:0,start:2,news:'🏢 عمارة مهجورة من 12 طابق\n🪜 نظّف كل طابق لتنفتح الدرج\n☠️ الزعيم والجوهرة عالسطح\n💾 نقاط حفظ بالطابق 5 و 9'}];
+ {f:'صيّاد الأبراج',th:'tower',tower:1,camps:0,tur:0,mines:0,boss:0,start:2,news:'🏢 عمارة مهجورة من 12 طابق\n🪜 نظّف كل طابق لتنفتح الدرج\n☠️ الزعيم والجوهرة عالسطح\n💾 نقاط حفظ بالطابق 5 و 9'},
+ /* المراحل 15+: قدرات جديدة (سيارة، ...)، وكل قدرة بتضل بالمراحل اللي بعدها */
+ {f:'سائق الجيب',th:'colony',camps:4,tur:4,mines:16,boss:1,start:2,news:'🚙 قدرة جديدة: جيب عسكري!\n🕹️ وجّه الجويستيك للمكان اللي بدك تروح عليه\n💥 ادعس الأعداء، والجيب بيحميك من نص الطلقات\n💣 انتبه: الألغام بتضرب الجيب'}];
 const lvl=m=>{m=m||mission;const L=LV[Math.min(m,LV.length)-1];return L.tower&&m>LV.length?LV[LV.length-2]:L};
 const CAMP_SPOTS=[[-34,-32],[32,-30],[-38,12],[34,14]],TOWERS=[[-13,GZ],[13,GZ],[-13,-43],[13,-43]];
 let camps=[],turrets=[],mines=[];
@@ -5506,12 +5510,59 @@ function makeHeli(){const g=new THREE.Group(),O=0x3f4a2f;bx(3.4,1.5,1.6,O,0,0,0,
 function towerWin(dt){const t=TW;if(!t.heli||t.done)return;t.ht+=dt;const h=t.heli,e=Math.min(1,t.ht/3);h.userData.ro.rotation.y+=dt*30;
  h.position.set(t.pad.x,24-(24-2.1)*(1-(1-e)*(1-e)),TWZ+t.pad.z-40*(1-e));
  if(t.ht>3.6){t.done=true;H={time:MS.t,marks:[],found:true};win()}}
+/* ===== الجيب العسكري (المرحلة 15 وبعدها): بتركبه، بتوجّه الجويستيك للمكان اللي بدك تروح عليه، بتدعس الأعداء وبتطخ وإنت سايق ===== */
+let CAR=null;
+function jeepModel(){const g=new THREE.Group(),Mb=new THREE.MeshLambertMaterial({map:camoTex}),Md=lam(0x2b2f22),Mk=lam(0x161616),Mt=new THREE.MeshLambertMaterial({map:tireTex}),body=new THREE.Group();g.add(body);
+ const B=(w,h,d,m,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;(p||body).add(o);return o};
+ B(1.9,.55,3.7,Mb,0,.75,0);B(1.85,.3,1.3,Mb,0,1.15,1.15);B(1.95,.12,.2,Md,0,.62,1.95);B(1.95,.12,.2,Md,0,.62,-1.9);
+ [-.55,.55].forEach(x=>B(.45,.12,.08,lam(0xffe9a8),x,.95,1.86));
+ B(1.7,.5,.06,lam(0x1a242a),0,1.35,.45).rotation.x=-.35;B(1.8,.06,.06,Md,0,1.6,.38);
+ [-.9,.9].forEach(x=>{B(.07,1,.07,Mk,x,1.45,-.35);B(.07,1,.07,Mk,x,1.45,-1.3)});B(1.87,.07,.07,Mk,0,1.95,-.35);B(1.87,.07,.07,Mk,0,1.95,-1.3);B(.07,.07,1,Mk,-.9,1.95,-.82);B(.07,.07,1,Mk,.9,1.95,-.82);
+ B(.62,.5,.62,Md,.45,1.15,-.25);B(.62,.5,.62,Md,-.45,1.15,-.25); /* كراسي */
+ const sp=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,14),Mt);sp.rotation.x=Math.PI/2;sp.position.set(0,.95,-2.0);body.add(sp);
+ /* رشاش عالقوس */
+ B(.12,.12,1.1,Mk,0,2.12,-.3);B(.25,.22,.4,Mk,0,2.08,-.85);B(.08,.4,.08,Mk,0,1.98,-.75);
+ const wh=[];for(const [x,z] of [[-.98,1.2],[.98,1.2],[-.98,-1.2],[.98,-1.2]]){const w=new THREE.Group();w.position.set(x,.42,z);g.add(w);const t=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.32,14),Mt);t.rotation.z=Math.PI/2;t.castShadow=true;w.add(t);
+  const hb=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.34,8),Md);hb.rotation.z=Math.PI/2;w.add(hb);wh.push(w)}
+ g.userData={body,wh};return g}
+function spawnCar(){const m=jeepModel();let x=0,z=26;for(let i=0;i<60;i++){const a=rnd(-14,14),b=rnd(20,30);if(free(a,b,2.4)&&!cov.some(o=>inside(o,a,b,2))){x=a;z=b;break}}
+ m.position.set(x,0,z);m.rotation.y=Math.PI;scene.add(m);CAR={m,on:false,v:0,h:Math.PI,hp:120,st:0,rev:0}}
+function carClear(){if(CAR){scene.remove(CAR.m);if(CAR.on)engineStop()}CAR=null;sty('carB','display','none')}
+const nearCar=()=>CAR&&!CAR.dead&&dd(P.position,CAR.m.position)<3.4&&P.position.y<.1&&!P.userData.climb;
+function carUI(){const on=state==='play'&&CAR&&!CAR.dead&&(CAR.on||nearCar());sty('carB','display',on?'block':'none');if(on)txt('carB',CAR.on?'🚶 انزل':'🚙 اركب')}
+function carIn(){if(state!=='play'||!nearCar()||CAR.on)return;CAR.on=true;P.userData.st=1;setScope(false);engineStart();engineVol(.08);SND.step();
+ if(!carIn.hint){carIn.hint=1;toast('🕹️ وجّه الجويستيك للمكان اللي بدك تروح عليه · ادعس الأعداء 💥')}}
+function carOut(quiet){if(!CAR||!CAR.on)return;CAR.on=false;engineStop();const c=CAR.m.position,h=CAR.h;
+ for(const [ox,oz] of [[1.9,0],[-1.9,0],[0,-3],[0,3],[2.6,2],[-2.6,-2]]){const x=c.x+Math.cos(h)*ox+Math.sin(h)*oz,z=c.z-Math.sin(h)*ox+Math.cos(h)*oz;if(!cov.some(o=>inside(o,x,z,BODY))){P.position.set(x,0,z);break}}
+ P.position.y=0;pjv=0;P.userData.st=0;if(!quiet)SND.step();hud()}
+$('carB').addEventListener('pointerdown',e=>{e.preventDefault();CAR&&CAR.on?carOut():carIn()});
+const _cp={x:0,y:0,z:0};
+function carDrive(dt,mx,mz){const c=CAR,m=c.m,cc=Math.cos(camYaw),sn=Math.sin(camYaw),wx=mx*cc+mz*sn,wz=mz*cc-mx*sn,l=Math.min(1,Math.hypot(wx,wz));
+ if(c.rev>0){c.rev-=dt;c.v+=(-5-c.v)*Math.min(1,dt*4)}
+ else if(l>.15){const want=Math.atan2(wx,wz),d=Math.atan2(Math.sin(want-c.h),Math.cos(want-c.h));c.h+=clamp(d*2.2,-1,1)*2.3*dt*Math.min(1,Math.abs(c.v)/3+.25);
+  const tv=16*l*(Math.abs(d)>1.6?.45:1);c.v+=(tv-c.v)*Math.min(1,dt*(tv<c.v?2.5:1.3))}
+ else c.v*=Math.max(0,1-dt*2.2);
+ const ox=m.position.x,oz=m.position.z;_cp.x=ox+Math.sin(c.h)*c.v*dt;_cp.y=0;_cp.z=oz+Math.cos(c.h)*c.v*dt;push(_cp,1.45);
+ const moved=Math.hypot(_cp.x-ox,_cp.z-oz),want=Math.abs(c.v)*dt;
+ if(want>.02&&moved<want*.45){c.st+=dt;c.v*=.85;if(c.st>.35&&c.rev<=0){c.rev=.7;c.st=0}}else c.st=0;
+ m.position.x=_cp.x;m.position.z=_cp.z;m.rotation.y=c.h;
+ const U=m.userData;U.wh.forEach(w=>w.rotation.x+=c.v*dt/.42);
+ U.body.rotation.x=clamp(-(c.v-(c.pv||0))/dt*.004,-.06,.06);U.body.position.y=Math.sin(performance.now()/70)*.012*Math.min(1,Math.abs(c.v)/6);c.pv=c.v;
+ engineVol(.07+Math.min(.22,Math.abs(c.v)*.014));
+ /* المقاتل قاعد ورا الشوفير، وبيطخ وبيلف لحالو */
+ P.position.set(m.position.x-Math.sin(c.h)*.35,.62,m.position.z-Math.cos(c.h)*.35);
+ /* الدعس */
+ if(Math.abs(c.v)>4.5)for(const e of en){if(e.hp>0&&!e.wc&&e.g.position.y<.5&&dd(e.g.position,m.position)<2){e.hp=0;e.lw=null;MS.run=(MS.run||0)+1;c.v*=.8;SND.flesh(1);spark(e.g.position.x,1,e.g.position.z,0x8a1c14,14,4,.5);shakeT=Math.max(shakeT,.2);
+   const r=reqRows(mission)[0];if(goal(mission).t.includes('🚙')&&!r[0])toast('💥 '+Math.min(r[2],r[3])+'/'+r[3]+' · '+goal(mission).t)}}
+ /* الألغام بتضرب الجيب */
+ for(let i=mines.length-1;i>=0;i--){const q=mines[i];if(Math.hypot(m.position.x-q.x,m.position.z-q.z)<1.7){boomAt(q.x,.4,q.z,true);c.hp-=55;c.v*=.3;scene.remove(q.g);mines.splice(i,1);toast('💣 الجيب داس على لغم!')}}
+ if(c.hp<=0){c.dead=true;boomAt(m.position.x,1,m.position.z,true);carOut(true);hp-=25*armM();SND.hurt();scene.remove(m);toast('🔥 الجيب انفجر! −25');hud()}}
 /* ===== المهمات ===== */
 function startMission(){
  P.userData.dying=false;P.visible=true;if(P.userData.climb){P.userData.climb=null;P.userData.gun.visible=true}P.rotation.order='XYZ';
  en.forEach(e=>{if(e.laser)scene.remove(e.laser)});[...en.map(e=>e.g),...dead.filter(e=>e.g!==P).map(e=>e.g),...[bul,coins,crates,fxs,meds].flatMap(a=>a.map(o=>o.m))].forEach(o=>scene.remove(o));
  en.length=dead.length=bul.length=coins.length=crates.length=fxs.length=meds.length=0;if(breach){scene.remove(breach.m);breach=null}if(base)scene.remove(base);if(plane){scene.remove(plane);plane=null;engineStop()}if(chute)scene.remove(chute);if(hole){scene.remove(hole.m);hole=null}clearSky();P.rotation.x=P.rotation.z=0;
- resetHunt();closeGate();twClear();TW=null;if(!isTower())TWCP=0;
+ resetHunt();closeGate();twClear();TW=null;carClear();if(!isTower())TWCP=0;
  base=new THREE.Group();
  bx(9,4,9,M_conc,0,2,0,base);bx(10,.5,10,0x5a3028,0,4.25,0,base);bx(2,2.6,.2,0x1d1d1d,0,1.3,4.55,base);
  [-2.8,2.8].forEach(x=>bx(1.4,.6,.2,0x15242e,x,2.4,4.55,base));
@@ -5524,7 +5575,7 @@ function startMission(){
  /* عدد محدد لكل مرحلة: 8 ثم +3، منهم 4 حراس على السور */
  if(!isTower()){total=Math.min(14,8+2*(mission-1)); /* سقف لعدد الأعداء جوا القلعة لحتى ما يتقل عالموبايل */{const rest=total-4,out=Math.floor(rest/2);for(let i=0;i<4;i++)spawnEnemy('guard',i);for(let i=0;i<out;i++)spawnEnemy(fieldKind(i));for(let i=0;i<rest-out;i++)spawnEnemy('yard',i)}
  medBag(14,-5)} /* كيس دم واحد بس بالخريطة */
- setupLevel();{const o=OWN(),nw=o.find(i=>W[i].lv===mission);wi=nw!==undefined?nw:o[o.length-1];fitGuns(P)}loadChar(wantChar());save();
+ setupLevel();if(mission>=15&&!isTower())spawnCar();{const o=OWN(),nw=o.find(i=>W[i].lv===mission);wi=nw!==undefined?nw:o[o.length-1];fitGuns(P)}loadChar(wantChar());save();
  setTimeout(()=>{if(state==='play'||state==='fall'||state==='drop'){const nw=W.find(w=>w.lv===mission);toast((nw&&mission>1?'🔫 سلاح جديد: '+nw.n+(nw.zoom?' (زر 🔭 للسكوب)':'')+'  ·  ':'')+'🎯 '+goal(mission).t)}},mission===1?4500:3200);
  $('on').textContent='المهمة '+mission+': '+NAMES[(mission-1)%3];$('bf').style.width='100%';hide();hud();if(mission===1)toast('✈️ اضغط «إنزال» لتقفز');else if(isTower())startTower();else{startFall();toast('المرحلة '+mission+' · '+THEMES[themeOf(mission)].n+': '+lvl().f)}
 }
@@ -5548,7 +5599,7 @@ function startFall(){P.visible=true;P.position.set(rnd(-18,18),58,22);vfall=4;wi
  $('jump').textContent='🪂 افتح المظلة';toast('🕳️ عم تسقط! افتح المظلة')}
 function openChute(){if(state!=='fall')return;if(P.position.y<1.5){toast('⚠️ متأخر! ما في وقت للمظلة');return}state='drop';jumped=true;T=0;$('jump').style.display='none';$('jump').classList.remove('warn');P.rotation.x=P.rotation.z=0;
  chute=makeChute();chute.position.copy(P.position);scene.add(chute);SND.chute()}
-function lose(){state='over';fb=false;covered=false;{const u=P.userData;u.climb=null;u.st=0;u.pr=u.cw=0;u.body.rotation.x=0;u.body.position.z=0}kill(P,true);SND.lose();setTimeout(()=>{if(state==='over'){show('❌ فشلت المهمة','سقط المقاتل. قوّي حالك من المتجر وجرّب مرة تانية.','إعادة المحاولة',startMission);save();offerShop(false)}},P.userData.sol&&P.userData.sol.D?Math.min(3300,P.userData.sol.D.getClip().duration*800):1400)}
+function lose(){carOut(true);sty('carB','display','none');state='over';fb=false;covered=false;{const u=P.userData;u.climb=null;u.st=0;u.pr=u.cw=0;u.body.rotation.x=0;u.body.position.z=0}kill(P,true);SND.lose();setTimeout(()=>{if(state==='over'){show('❌ فشلت المهمة','سقط المقاتل. قوّي حالك من المتجر وجرّب مرة تانية.','إعادة المحاولة',startMission);save();offerShop(false)}},P.userData.sol&&P.userData.sol.D?Math.min(3300,P.userData.sol.D.getClip().duration*800):1400)}
 
 /* ===== التحكم ===== */
 addEventListener('keydown',e=>{K[e.key.toLowerCase()]=true;if(e.key===' ')e.preventDefault()});addEventListener('keyup',e=>{K[e.key.toLowerCase()]=false});
@@ -5941,9 +5992,10 @@ function update(dt){
  let mx=jx+((K.d||K.arrowright)?1:0)-((K.a||K.arrowleft)?1:0),mz=jy+((K.s||K.arrowdown)?1:0)-((K.w||K.arrowup)?1:0);const ml=Math.hypot(mx,mz);
  if(ml>1){mx/=ml;mz/=ml}
  if(P.userData.climb){climbUpdate(dt);mx=mz=0}
+ if(CAR&&CAR.on){carDrive(dt,mx,mz);mx=mz=0}
  /* الحركة بالنسبة لاتجاه الكاميرا */
  {const c=Math.cos(camYaw),s=Math.sin(camYaw),a=mx,b=mz;mx=a*c+b*s;mz=b*c-a*s}const ox=P.position.x,oz=P.position.z,sp=[7,3.6,1.8][P.userData.st||0];P.position.x+=mx*sp*dt;P.position.z+=mz*sp*dt;
- if(!P.userData.climb){if(state==='play'&&(P.position.y>0||pjv>0)){pjv-=24*dt;P.position.y=Math.max(0,P.position.y+pjv*dt);if(!P.position.y)pjv=0}push(P.position,BODY)}
+ if(!P.userData.climb&&!(CAR&&CAR.on)){if(state==='play'&&(P.position.y>0||pjv>0)){pjv-=24*dt;P.position.y=Math.max(0,P.position.y+pjv*dt);if(!P.position.y)pjv=0}push(P.position,BODY)}
  /* عند الانزلاق على حاجز يلتفت الجسم نحو اتجاه الحركة الفعلي */
  let hx=P.position.x-ox,hz=P.position.z-oz;if(Math.hypot(hx,hz)<dt){hx=mx;hz=mz}
  const moving=!P.userData.climb&&ml>.15;
@@ -5981,7 +6033,8 @@ function update(dt){
     if(!hit)for(const c of camps)if(!c.down&&Math.abs(p.x-c.x)<1.3&&Math.abs(p.z-c.z+.35)<1.1&&p.y<2.4){c.hp-=b.d*3;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,6,3,.35);break}
     if(!hit)for(const t of turrets)if(!t.down&&dd(p,t)<1.1&&p.y>3.6){t.hp-=b.d;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,6,3,.35);break}
     if(!hit)for(let mi=mines.length-1;mi>=0;mi--){const m=mines[mi];if(Math.hypot(p.x-m.x,p.z-m.z)<.5){hit=true;boomAt(m.x,.3,m.z,false);if(Math.hypot(P.position.x-m.x,P.position.z-m.z)<3){hp-=20*armM();SND.hurt()}scene.remove(m.g);mines.splice(mi,1);break}}}
-   else if(dd(p,P.position)<(covered?.5:.7)&&Math.random()>[0,.3,.6][P.userData.st||0]){hp-=(b.pd||6)*armM();hit=true;SND.hurt();spark(p.x,1.2,p.z,0x8a1c14,5,2,.35)}
+   else if(dd(p,P.position)<(covered?.5:.7)&&Math.random()>[0,.3,.6][P.userData.st||0]){hp-=(b.pd||6)*armM()*(CAR&&CAR.on?.5:1);hit=true;SND.hurt();spark(p.x,1.2,p.z,0x8a1c14,5,2,.35)}
+   if(!hit&&!b.team&&CAR&&!CAR.dead&&p.y<2.2&&dd(p,CAR.m.position)<1.5){CAR.hp-=.8;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,4,2,.25)}
    if(!hit&&blocked(b,p.x,p.z)){hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xd8c9a0,6,2.5,.3)}}
   if(hit){scene.remove(b.m);bul.splice(i,1)}}
  for(let i=en.length-1;i>=0;i--)if(en[i].hp<=0){onKill(en[i]);if(en[i].laser)scene.remove(en[i].laser);const q=en[i].g.position,y=q.y;if(y>1)push(q,.8);if(Math.random()<.07)medBag(q.x,q.z);else drop(q,Math.random()<.15?1:0);kill(en[i].g);en.splice(i,1)}
@@ -6000,7 +6053,7 @@ function update(dt){
  if(hp<=0){hp=0;covered=false;lose()}else if(baseDown&&boomT>=1.8&&!en.length&&!leftCamps()){startHunt();follow();return}
  if(TW)towerUpdate(dt);
  if(hole&&UNL)txt('on','🔓 المرحلة '+(mission+1)+' مفتوحة: ادخل الحفرة 🕳️ وقت ما بدك');if(intoHole())return;
- hud();breachUI();climbUI();follow();
+ hud();breachUI();climbUI();carUI();follow();
 }
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;update(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;const pv=P.visible,hb=[];if(SCOPE){P.visible=false;for(const b of bul)if(b.team&&b.m.visible){b.m.visible=false;hb.push(b.m)}}

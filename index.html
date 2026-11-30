@@ -53,6 +53,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:
 #credit{display:block;margin-top:8px;font-size:10px;opacity:.6}
 .card{max-height:100%;box-sizing:border-box}
 @media (max-height:780px){#hero{height:20vh}.card{padding:12px 16px;line-height:1.45;font-size:14px}.card h1{font-size:22px}}
+#jump.warn{background:#d9453b;color:#fff;animation:ipulse .5s ease-in-out infinite}
 #jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 180px);display:none;align-items:center;gap:8px;white-space:nowrap;padding:16px 34px;border:3px solid #fff;border-radius:40px;background:var(--acc);color:#222;font-size:22px;font-weight:800;box-shadow:0 6px 18px #0008;touch-action:none}
 #stance{position:fixed;right:30px;bottom:calc(env(safe-area-inset-bottom,0px) + 142px);display:none;flex-direction:column;gap:8px}
 #stance button{width:56px;height:54px;border-radius:14px;border:2px solid #fff8;background:#000a;color:#fff;font-size:20px;line-height:1.1;padding:0;touch-action:none}
@@ -5412,7 +5413,7 @@ function startMission(){
  base.position.set(0,0,-30);base.hp=base.max=60+30*mission;scene.add(base);
  hp=MAXHP();wi=0;setScope(false);MS={k:{},rush:0,snipFar:0,stealth:0,boss:0,t:0,minHp:1,won:false};cd=0;shotT=9;covered=false;P.userData.st=0;P.userData.gun.visible=true;pjv=0;P.position.set(0,24,22);P.rotation.y=Math.PI;P.visible=false;fx=0;fz=-1;state='drop';T=0;spawnT=2;crateT=6;
  jumped=false;camYaw=CAM0.yaw;camPitch=CAM0.pitch;camDist=CAM0.dist;
- chute=null;if(mission===1){plane=makePlane();plane.position.set(-48,25,22);scene.add(plane);engineStart();$('jump').textContent='🪂 إنزال'}
+ chute=null;if(mission===1){plane=makePlane();plane.position.set(-48,55,22);scene.add(plane);engineStart();$('jump').textContent='🪂 إنزال'}
  /* عدد محدد لكل مرحلة: 8 ثم +3، منهم 4 حراس على السور */
  total=Math.min(14,8+2*(mission-1)); /* سقف لعدد الأعداء جوا القلعة لحتى ما يتقل عالموبايل */{const rest=total-4,out=Math.floor(rest/2);for(let i=0;i<4;i++)spawnEnemy('guard',i);for(let i=0;i<out;i++)spawnEnemy(fieldKind(i));for(let i=0;i<rest-out;i++)spawnEnemy('yard',i)}
  medBag(14,-5); /* كيس دم واحد بس بالخريطة */
@@ -5434,11 +5435,11 @@ function openPortal(live){if(live!==true){hide();state='portal'}if(hole){toolUI(
  m.position.set(q.x,0,q.z);scene.add(m);hole={m,glow,beam,t:0};
  $('on').textContent='🕳️ ارمِ حالك بالحفرة للمرحلة التالية';$('bf').style.width='0%';toolUI();toast('🕳️ ظهرت حفرة قريبة منك')}
 function clearSky(){sky.forEach(o=>scene.remove(o));sky.length=0}
-function startFall(){P.visible=true;P.position.set(rnd(-18,18),58,22);vfall=4;windT=0;state='fall';
+function startFall(){P.visible=true;P.position.set(rnd(-18,18),58,22);vfall=4;windT=0;state='fall';toast('🪂 افتح المظلة قبل ما توصل للأرض!');
  const M=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,depthWrite:false});
  for(let i=0;i<26;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(rnd(.8,2.2),8,6),M),a=rnd(0,6.28),r=rnd(5,16);c.position.set(P.position.x+Math.sin(a)*r,rnd(14,52),22+Math.cos(a)*r*.7-5);c.scale.y=.45;scene.add(c);sky.push(c)}
  $('jump').textContent='🪂 افتح المظلة';toast('🕳️ عم تسقط! افتح المظلة')}
-function openChute(){if(state!=='fall')return;state='drop';jumped=true;T=0;$('jump').style.display='none';P.rotation.x=P.rotation.z=0;
+function openChute(){if(state!=='fall')return;if(P.position.y<1.5){toast('⚠️ متأخر! ما في وقت للمظلة');return}state='drop';jumped=true;T=0;$('jump').style.display='none';$('jump').classList.remove('warn');P.rotation.x=P.rotation.z=0;
  chute=makeChute();chute.position.copy(P.position);scene.add(chute);SND.chute()}
 function lose(){state='over';fb=false;covered=false;{const u=P.userData;u.climb=null;u.st=0;u.pr=u.cw=0;u.body.rotation.x=0;u.body.position.z=0}kill(P,true);SND.lose();setTimeout(()=>{if(state==='over'){show('❌ فشلت المهمة','سقط المقاتل. قوّي حالك من المتجر وجرّب مرة تانية.','إعادة المحاولة',startMission);save();renderShop()}},P.userData.sol&&P.userData.sol.D?Math.min(3300,P.userData.sol.D.getClip().duration*800):1400)}
 
@@ -5552,8 +5553,12 @@ const CAM0={yaw:0,pitch:.82,dist:21.2};let camYaw=CAM0.yaw,camPitch=CAM0.pitch,c
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function orbit(x,y,z,d,pitch,yaw){const h=Math.cos(pitch)*d;cam.position.set(x+Math.sin(yaw)*h,y+Math.sin(pitch)*d,z+Math.cos(yaw)*h);cam.lookAt(x,y,z)}
 function follow(){if(SCOPE&&state==='play')return scopeCam();orbit(P.position.x-Math.sin(camYaw)*1.5,P.position.y+.5,P.position.z-Math.cos(camYaw)*1.5,camDist*(cam.aspect>1.3&&innerHeight<600?.72:1),camPitch,camYaw)}
-function jump(){if(state==='fall')return openChute();if(state!=='drop'||jumped||!plane||plane.position.x<-30)return;jumped=true;T=0;$('jump').style.display='none';
- P.position.set(clamp(plane.position.x,-30,30),24,22);P.visible=true;chute=makeChute();chute.position.copy(P.position);scene.add(chute);SND.chute()}
+function jump(){if(state==='fall')return openChute();if(state!=='drop'||jumped||!plane||plane.position.x<-30)return;jumped=true;T=0;
+ P.position.set(clamp(plane.position.x,-30,30),plane.position.y-1,22);P.visible=true;vfall=2;windT=0;state='fall';SND.wind();toast('🪂 افتح المظلة قبل ما توصل للأرض!')}
+/* توجيه بالجويستيك وقت السقوط والمظلة (ما بتقدر تنزل جوّا القلعة) */
+function steer(sp,dt){let mx=jx+((K.d||K.arrowright)?1:0)-((K.a||K.arrowleft)?1:0),mz=jy+((K.s||K.arrowdown)?1:0)-((K.w||K.arrowup)?1:0);const l=Math.hypot(mx,mz);if(l<.15)return;
+ if(l>1){mx/=l;mz/=l}const c=Math.cos(camYaw),s=Math.sin(camYaw),a=mx,b=mz;mx=a*c+b*s;mz=b*c-a*s;const p=P.position,nx=clamp(p.x+mx*sp*dt,-40,40),nz=clamp(p.z+mz*sp*dt,-40,40);
+ if(!inFort({x:nx,z:nz})){p.x=nx;p.z=nz}turn(P,Math.atan2(mx,mz),4,dt)}
 /* ===== الموت: الركب بتنطوي، وقعة لورا بعكس الطلقة، نطة خفيفة، بعدين رمشة وغيمة ===== */
 function kill(g,keep){const u=g.userData,p=g.position;if(u.wear)u.wear.g.visible=false;
  g.rotation.order='YXZ';if(g!==P)g.rotation.y=Math.atan2(P.position.x-p.x,P.position.z-p.z)+rnd(-.3,.3);g.rotation.x=g.rotation.z=0;
@@ -5757,13 +5762,16 @@ function update(dt){
   if(T>1.1){if(UNL)mission++;UNL=false;startMission()}return}
  if(state==='fall'){vfall=Math.min(17,vfall+16*dt);P.position.y-=vfall*dt;P.rotation.x=.75+Math.sin(P.position.y*.35)*.12;P.rotation.z=Math.sin(P.position.y*.22)*.25;anim(P,dt,false);
   windT-=dt;if(windT<=0){SND.wind();windT=.45}
-  sty('jump','display','flex');if(P.position.y<=14)openChute();orbit(P.position.x,P.position.y,P.position.z-1,camDist*.75,clamp(camPitch+.2,.4,1.35),camYaw);return}
+  steer(3,dt);sty('jump','display','flex');{const h=Math.max(0,Math.ceil(P.position.y));txt('jump','🪂 افتح المظلة · '+h+'م');$('jump').classList.toggle('warn',h<12)}
+  if(P.position.y<=0){P.position.y=0;state='play';P.rotation.x=P.rotation.z=0;clearSky();push(P.position,BODY);sty('jump','display','none');$('jump').classList.remove('warn');
+   hp=Math.max(1,hp-Math.round(MAXHP()/2));shakeT=.7;SND.land();SND.hurt();spark(P.position.x,.2,P.position.z,0x9a8458,40,6,1);toast('💥 ما فتحت المظلة! وقعت وخسرت نص صحتك');hud();follow();return}
+  orbit(P.position.x,P.position.y,P.position.z-1,camDist*.75,clamp(camPitch+.2,.4,1.35),camYaw);return}
  if(state==='drop'){
   if(!jumped){
    if(plane.position.x>=30)jump();
    else{const far=cam.aspect<1?1.55:1;sty('jump','display',plane.position.x>=-30?'flex':'none');
-    orbit(plane.position.x,24,22,34*far*camDist/CAM0.dist,clamp(.2+camPitch-CAM0.pitch,-.15,1.2),.49+camYaw);return}}
-  T+=dt;P.position.y=Math.max(0,P.position.y-(P.position.y>24?11:6.5)*dt);P.rotation.z=Math.sin(T*2)*.08;anim(P,dt,false);
+    orbit(plane.position.x,plane.position.y-1,22,34*far*camDist/CAM0.dist,clamp(.2+camPitch-CAM0.pitch,-.15,1.2),.49+camYaw);return}}
+  T+=dt;P.position.y=Math.max(0,P.position.y-(P.position.y>24?11:6.5)*dt);steer(4.5,dt);P.rotation.z=Math.sin(T*2)*.08;anim(P,dt,false);
   chute.position.copy(P.position);chute.rotation.z=P.rotation.z;
   if(P.position.y<=0){state='play';P.rotation.z=0;clearSky();push(P.position,BODY);scene.remove(chute);chute=null;SND.land();spark(P.position.x,.2,P.position.z,0x9a8458,18,3,.7);toast('🎯 '+NAMES[(mission-1)%3])}
   follow();return}

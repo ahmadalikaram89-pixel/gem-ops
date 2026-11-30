@@ -4331,11 +4331,19 @@ let mission=1,cash=0,gold=0,state='menu',jumped=false,T=0,hp=100,wi=0,wmax=0,cd=
 const en=[],bul=[],coins=[],crates=[],fxs=[],dead=[];
 /* ===== الترقيات: بتنشترى بين المهمات وبتنحفظ مع المصاري والدهب ===== */
 const U={hp:0,dmg:0,arm:0,start:0};
+/* ===== الخزانة: ملابس وإكسسوارات بالذهب. بتنشرى مرة وحدة وبتنلبس على كل المقاتلين. قطعة وحدة بكل خانة =====
+   tint = لون اللبس (بيضرب بألوان الموديل)، arm = تخفيف الضرر، hp = صحة زيادة */
+const WARD=[{id:'o0',slot:'outfit',n:'👕 اللبس الأصلي',c:0},{id:'o1',slot:'outfit',n:'🌿 مموّه أخضر',c:15,tint:0x8fb070},{id:'o2',slot:'outfit',n:'🏜️ صحراوي',c:15,tint:0xf2d6a0},
+ {id:'o3',slot:'outfit',n:'🖤 أسود عمليات',c:20,tint:0x4a4c52},{id:'o4',slot:'outfit',n:'✨ ذهبي',c:60,tint:0xffd25a,glow:0x2a1d00},
+ {id:'h1',slot:'head',n:'🪖 خوذة عسكرية',c:25,arm:.08,t:'−8% من الضرر'},{id:'h2',slot:'head',n:'🧢 طاقية',c:10},{id:'h3',slot:'head',n:'🎖️ بيريه',c:12},
+ {id:'e1',slot:'eyes',n:'🕶️ نظارة شمس',c:10},{id:'b1',slot:'back',n:'🎒 شنطة ضهر',c:30,hp:15,t:'+15 صحة'},{id:'v1',slot:'body',n:'🦺 سترة واقية',c:35,arm:.1,t:'−10% من الضرر'}];
+let WR={own:['o0'],eq:{outfit:'o0'}};
+const wearOn=()=>Object.values(WR.eq).map(id=>WARD.find(w=>w.id===id)).filter(Boolean),wearArm=()=>wearOn().reduce((a,w)=>a+(w.arm||0),0),wearHp=()=>wearOn().reduce((a,w)=>a+(w.hp||0),0);
 /* ===== شروط فتح المرحلة الجاية: بتضل تلعب نفس المرحلة لحتى تجمع (من أول اللعبة) عدد جواهر ومصاري وأسلحة وقتلى ===== */
 let TOP=1,CUR=1,LG=0,KILLS=0,EARN=0,LC=0,UNL=false,HAS=false;
-try{const sv=JSON.parse(localStorage.getItem('mk_save'));if(sv){cash=sv.cash|0;gold=sv.gold|0;Object.assign(U,sv.U);TOP=Math.max(1,sv.top|0);CUR=Math.min(TOP,Math.max(1,sv.cur|0||TOP));HAS=true;LG=sv.gems|0;KILLS=sv.kills|0;EARN=sv.earn|0}}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem('mk_save'));if(sv){cash=sv.cash|0;gold=sv.gold|0;Object.assign(U,sv.U);if(sv.wr&&sv.wr.own){WR={own:[...new Set(['o0',...sv.wr.own])],eq:Object.assign({outfit:'o0'},sv.wr.eq)}}TOP=Math.max(1,sv.top|0);CUR=Math.min(TOP,Math.max(1,sv.cur|0||TOP));HAS=true;LG=sv.gems|0;KILLS=sv.kills|0;EARN=sv.earn|0}}catch(e){}
 LC=cash;
-function save(){try{localStorage.setItem('mk_save',JSON.stringify({cash,gold,U,top:TOP,gems:typeof gems==='number'?gems:LG,kills:KILLS,earn:EARN,cur:mission}))}catch(e){}}
+function save(){try{localStorage.setItem('mk_save',JSON.stringify({cash,gold,U,wr:WR,top:TOP,gems:typeof gems==='number'?gems:LG,kills:KILLS,earn:EARN,cur:mission}))}catch(e){}}
 /* شرط كل مرحلة لتنفتح يلي بعدها (بدل معادلة الجواهر والمصاري والقتلى). MS = إحصاءات المهمة الحالية */
 let MS={k:{},rush:0,snipFar:0,stealth:0,boss:0,t:0,minHp:1,won:false};
 const GOALS=[{t:'دمّر القاعدة ولاقي الجوهرة 💎',n:1,v:()=>MS.won?1:0},
@@ -4351,14 +4359,21 @@ const goal=n=>GOALS[Math.min(n,GOALS.length)-1];
 function reqRows(n){const g=goal(n),need=typeof g.n==='function'?g.n():g.n,have=Math.min(need,g.v());return[[have>=need,'🎯 '+g.t,have,need]]}
 const reqOk=n=>reqRows(n).every(r=>r[0]);
 const reqTxt=n=>reqRows(n).map(([o,t,h,w])=>(o?'✅ ':'❌ ')+t+(w>1?' ('+Math.min(h,w)+' من '+w+')':'')).join('\n');
-const MAXHP=()=>100+20*U.hp,dmgM=()=>1+.2*U.dmg,armM=()=>1-.1*U.arm;
+const MAXHP=()=>100+20*U.hp+wearHp(),dmgM=()=>1+.2*U.dmg,armM=()=>(1-.1*U.arm)*(1-wearArm());
 const UPS=[{k:'hp',n:'❤️ صحة أكتر',t:()=>'+20 صحة',c:l=>150*(l+1),max:5,cur:'cash'},
  {k:'dmg',n:'💥 طلقة أقوى',t:()=>'+20% ضرر',c:l=>200*(l+1),max:5,cur:'cash'},
  {k:'arm',n:'🛡️ درع',t:()=>'−10% من الضرر عليك',c:l=>150*(l+1),max:5,cur:'cash'}];
 function renderShop(){const el=$('shop');
  el.innerHTML='<div class="sh">🛒 المتجر: '+ico('cash')+' '+cash+' &nbsp; '+ico('coin')+' '+gold+'</div>'+UPS.map(u=>{const l=U[u.k],mx=l>=u.max,c=mx?0:u.c(l),have=u.cur==='cash'?cash:gold;
   return '<div class="it"><div>'+u.n+' <span class="lv">'+'★'.repeat(l)+'☆'.repeat(u.max-l)+'</span><small>'+u.t(l)+'</small></div><button data-k="'+u.k+'"'+(mx||have<c?' disabled':'')+'>'+(mx?'✔ الأقصى':c+' '+ico(u.cur==='cash'?'cash':'coin'))+'</button></div>'}).join('');
+ el.innerHTML+='<div class="sh">👕 الخزانة (بالذهب '+ico('coin')+')</div>'+WARD.map(w=>{const own=WR.own.includes(w.id),on=WR.eq[w.slot]===w.id;
+   return '<div class="it"><div>'+w.n+'<small>'+(w.t||'شكل بس')+'</small></div><button data-w="'+w.id+'"'+(!own&&gold<w.c||on&&w.slot==='outfit'?' disabled':'')+'>'+(on?'✔ لابسه':own?'البس':w.c+' '+ico('coin'))+'</button></div>'}).join('');
  el.style.display='block'}
+/* شرا/لبس/شلح من الخزانة */
+function wardrobeClick(id){const w=WARD.find(x=>x.id===id);if(!w)return;
+ if(!WR.own.includes(id)){if(gold<w.c)return;gold-=w.c;WR.own.push(id);WR.eq[w.slot]=id;SND.pick()}
+ else if(WR.eq[w.slot]===id){if(w.slot!=='outfit')delete WR.eq[w.slot]}else WR.eq[w.slot]=id;
+ hp=Math.min(hp,MAXHP());save();hud();renderShop()}
 const cov=[]; /* السواتر: دائرة {x,z,r} أو مستطيل {x,z,hx,hz}، و low = ساتر منخفض */
 
 /* أيقونات مرسومة بدل الرموز */
@@ -5112,7 +5127,7 @@ function drop(p,k){const m=new THREE.Group();if(k){cyl(.3,.3,.08,M_gold,0,0,0,m,
 /* ===== الواجهة ===== */
 function show(t,p,b,f){$('breach').style.display='none';$('shop').style.display='none';$('hero').style.display=$('credit').style.display=state==='menu'?'block':'none';$('jump').style.display='none';$('ot').textContent=t;$('op').textContent=p;$('ob').textContent=b;cb=f;$('ov').style.display='flex'}
 function hide(){$('ov').style.display='none'}
-$('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const u=UPS.find(u=>u.k===b.dataset.k),c=u.c(U[u.k]);
+$('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.w){wardrobeClick(b.dataset.w);return}const u=UPS.find(u=>u.k===b.dataset.k),c=u.c(U[u.k]);
  if(U[u.k]>=u.max)return;if(u.cur==='cash'){if(cash<c)return;cash-=c;LC=cash}else{if(gold<c)return;gold-=c}U[u.k]++;save();SND.pick();hud();renderShop()});
 $('ob').onclick=()=>{initAudio();$('ob2').style.display='none';cb&&cb()};
 $('ob2').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
@@ -5478,7 +5493,7 @@ function follow(){if(SCOPE&&state==='play')return scopeCam();orbit(P.position.x-
 function jump(){if(state==='fall')return openChute();if(state!=='drop'||jumped||!plane||plane.position.x<-30)return;jumped=true;T=0;$('jump').style.display='none';
  P.position.set(clamp(plane.position.x,-30,30),24,22);P.visible=true;chute=makeChute();chute.position.copy(P.position);scene.add(chute);SND.chute()}
 /* ===== الموت: الركب بتنطوي، وقعة لورا بعكس الطلقة، نطة خفيفة، بعدين رمشة وغيمة ===== */
-function kill(g,keep){const u=g.userData,p=g.position;
+function kill(g,keep){const u=g.userData,p=g.position;if(u.wear)u.wear.g.visible=false;
  g.rotation.order='YXZ';if(g!==P)g.rotation.y=Math.atan2(P.position.x-p.x,P.position.z-p.z)+rnd(-.3,.3);g.rotation.x=g.rotation.z=0;
  u.dying=true;u.ft=0;u.flash.visible=false;SND.die(g);if(g!==P)KILLS++;const an=pickDeath(g);if(an){g.rotation.y+=0;u.gun.visible=false;u.body.position.set(0,0,0);u.body.rotation.set(0,0,0)}
  dead.push({g,t:0,y:p.y,vy:0,side:rnd(-.25,.25),lift:g===P?.3:.45,keep,an,dur:an?u.sol.D.getClip().duration:0})}
@@ -5551,9 +5566,34 @@ function localBox(q){q.updateMatrixWorld(true);const inv=new THREE.Matrix4().cop
 /* مسكة الإيدين عالسلاح: من صندوقه (الخلفية عالمقبض، والقدامية تحت السبطانة) */
 function gripOf(u,q,i){const bb=localBox(q),len=bb.max.z-bb.min.z,cx=(bb.min.x+bb.max.x)/2,cy=bb.min.y+(bb.max.y-bb.min.y)*.45,gf=q.userData.gf||(i===0?[.3,.36]:[.22,.62]);
  return[new THREE.Vector3(cx,cy,bb.min.z+len*gf[0]),i===0?new THREE.Vector3(cx+.06*u.hand*-1,cy-.03,bb.min.z+len*gf[1]):new THREE.Vector3(cx,cy-.02,bb.min.z+len*gf[1])]}
+/* الإكسسوارات بتنحط بجسم المقاتل (body)، وبتلحق عظمة الراس والضهر كل فريم، وحجمها من قياس راسه وكتافه */
+const _wa=new THREE.Vector3(),_wb=new THREE.Vector3();
+const wearKey=()=>JSON.stringify(WR.eq);
+function wearMat(c){return new THREE.MeshPhongMaterial({color:c,flatShading:true,shininess:20,specular:0x222222})}
+function buildWear(u,S){const g=new THREE.Group(),head=new THREE.Group(),torso=new THREE.Group();g.add(head,torso);u.body.add(g);
+ const B=n=>S.m.getObjectByName('mixamorig'+n),hd=B('Head'),top=B('HeadTop_End'),la=B('LeftArm'),ra=B('RightArm'),sp=B('Spine2')||B('Spine1');
+ S.m.updateMatrixWorld(true);const hh=hd&&top?hd.getWorldPosition(_wa).distanceTo(top.getWorldPosition(_wb)):.26,sw=la&&ra?la.getWorldPosition(_wa).distanceTo(ra.getWorldPosition(_wb)):.42;
+ const M=(geo,c,x,y,z,par)=>{const o=new THREE.Mesh(geo,wearMat(c));o.position.set(x,y,z);o.castShadow=true;(par||head).add(o);return o},r=hh*.62;
+ for(const w of wearOn()){
+  if(w.id==='h1'){const o=M(new THREE.SphereGeometry(r,12,8,0,Math.PI*2,0,Math.PI*.55),0x4f5b32,0,hh*.08,0);o.scale.set(1.05,.9,1.12);M(new THREE.TorusGeometry(r*1.02,r*.07,4,16),0x3c4526,0,hh*.08,0).rotation.x=Math.PI/2}
+  if(w.id==='h2'){M(new THREE.SphereGeometry(r*.95,12,8,0,Math.PI*2,0,Math.PI*.5),0x9c2f2a,0,hh*.12,0).scale.set(1,.75,1.05);M(new THREE.BoxGeometry(r*1.3,r*.08,r*.9),0x9c2f2a,0,hh*.13,r*.95)}
+  if(w.id==='h3'){const o=M(new THREE.SphereGeometry(r*.95,12,8),0x6b1d2b,r*.1,hh*.32,0);o.scale.set(1.08,.3,1.05);o.rotation.z=-.25}
+  if(w.id==='e1'){const z=r*.86,y=-hh*.08;[-1,1].forEach(k=>M(new THREE.BoxGeometry(r*.5,r*.26,r*.06),0x111111,k*r*.33,y,z));M(new THREE.BoxGeometry(r*1.4,r*.05,r*.05),0x222222,0,y+r*.08,z)}
+  if(w.id==='b1'){M(new THREE.BoxGeometry(sw*.55,sw*.7,sw*.28),0x5a5a3a,0,-sw*.12,-sw*.36,torso);M(new THREE.BoxGeometry(sw*.57,sw*.18,sw*.3),0x46462c,0,sw*.2,-sw*.36,torso)}
+  if(w.id==='v1'){const o=M(new THREE.CylinderGeometry(sw*.38,sw*.36,sw*.72,8,1,true),0x3d4630,0,-sw*.18,0,torso);o.scale.z=.72;o.material.side=THREE.DoubleSide}}
+ /* لون اللبس: بيضرب بألوان المقاتل (أخف من اللون الصافي لحتى ما يضيع الموديل) */
+ const ot=WARD.find(w=>w.id===WR.eq.outfit)||WARD[0],tc=new THREE.Color(ot.tint||0xffffff);
+ S.m.traverse(o=>{if(!o.isMesh||o.material===GHOSTM||o.userData.ghost)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(mt=>{if(!mt.color)return;
+  if(!mt.userData.c0)mt.userData.c0=mt.color.clone();mt.color.copy(mt.userData.c0).lerp(mt.userData.c0.clone().multiply(tc),.8);if(mt.emissive)mt.emissive.setHex(ot.glow||0)})});
+ return {g,head,torso,sol:S,key:wearKey(),hh,hd,top,sp}}
+function wearUpdate(u){const S=u.sol;if(!S)return;let W=u.wear;
+ if(!W||W.sol!==S||W.key!==wearKey()){if(W&&W.g.parent)W.g.parent.remove(W.g);W=u.wear=buildWear(u,S)}
+ W.g.visible=!u.dying;if(!W.hd)return;
+ W.hd.getWorldPosition(_wa);if(W.top)W.top.getWorldPosition(_wb);else _wb.copy(_wa).y+=W.hh;_wa.add(_wb).multiplyScalar(.5);u.body.worldToLocal(_wa);W.head.position.copy(_wa);
+ if(W.sp){W.sp.getWorldPosition(_wa);u.body.worldToLocal(_wa);W.torso.position.copy(_wa)}}
 function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=!foe?curCh():null,src=ch||SRC;
  const m=THREE.SkeletonUtils.clone(src.scene);m.scale.setScalar(src.scale);m.rotation.y=Math.PI;
- m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=!foe;if(foe)o.material=foeMat(o.material,u.tint)}});
+ m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=!foe;if(foe)o.material=foeMat(o.material,u.tint);else o.material=Array.isArray(o.material)?o.material.map(x=>x.clone()):o.material.clone()}});
  const keep=new Set();u.gun.traverse(o=>keep.add(o));keep.add(u.flash);
  g.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false});u.body.add(m); /* الجندي جوا جسم الشخصية، فبيلحق الجلوس والانبطاح والقفز */
  if(!u.gunShift){u.gunShift=1;if(u.gunBase){u.gun.position.copy(u.gunBase);u.gunBase.z-=.3;u.gunBase.y+=.05}u.gun.position.z-=.3;u.gun.position.y+=.05;u.flash.position.z-=.3;u.flash.position.y+=.05}
@@ -5596,7 +5636,7 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r
   const X=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LX.copy(LEGAX).applyQuaternion(c):LEGAX}; /* محور الجندي بمحاور هالشخصية */
   for(const [a,b,c] of [[B.lul,B.ll,B.lft],[B.rul,B.rl,B.rft]]){addRot(a,X(a),SG.hip*hipA);addRot(b,X(b),SG.knee*kneeA);addRot(c,X(c),SG.foot*(kneeA-hipA)*.8)}
   if(pr>0){addRot(B.sp1,X(B.sp1),SG.spine*.45*pr);addRot(B.sp,X(B.sp),SG.spine*.35*pr)}}
- g.updateMatrixWorld(true);
+ g.updateMatrixWorld(true);if(g===P)wearUpdate(u);
  if(g===P&&u.climb&&u.climb.mode!=='anim'&&u.climb.t/u.climb.dur<.86&&!((S.cw||0)>.5)){const b=S.b;[[b.la,b.lf,b.lh,1,0],[b.ra,b.rf,b.rh,-1,1]].forEach(([s,e,h,side,i])=>{if(!s)return;
    s.getWorldPosition(_Pl);_Pl.add(g.localToWorld(_v1.set(side*.5,-.6,-.5)).sub(g.position));ik2(s,e,h,u.climb.hands[i].clone(),_Pl.clone())});return}
  const q=u.guns[u.w],gp=S.grip[u.w],b=S.b;if(!q||!gp||!q.visible)return;
@@ -5711,7 +5751,7 @@ function loop(now){requestAnimationFrame(loop);quality(now-last);const dt=Math.m
  R.render(scene,cam);P.visible=pv;for(const m of hb)m.visible=true} /* بالسكوب: جسمك ورصاصك ما بيبيّنوا لحتى ما يغطّوا الشوفة */
 hud();follow();
 show('Gem Ops','أنزلتك الطائرة خلف خطوط العدو.\nتحرّك بالجويستيك (أو WASD)\nاسحب على الشاشة لتدوير الكاميرا، وبإصبعين للتقريب.\nالنار بالزر 🔫 (أو Space)، والتصويب تلقائي.\nقف بجانب ساتر بدون إطلاق نار لتختبئ 🛡️\nاجمع صناديق الذخيرة للأسلحة وبدّل بينها بزر ⇄ (أو Q)، اخترق سور المقر (فجّر الباب أو ألهِ الحراس) ودمّر القاعدة!\n🩸 أكياس الدم بتزيد صحتك\nبعدها ابحث عن الجوهرة 💎',HAS&&(CUR>1||KILLS>0)?'▶️ كمّل من المرحلة '+CUR:'ابدأ الإنزال ✈️',startMission);
-mission=CUR;if(HAS&&(CUR>1||KILLS>0))$('ob2').style.display='block';loadSoldier();loadGuns();
+mission=CUR;if(HAS&&(CUR>1||KILLS>0)){$('ob2').style.display='block';renderShop()}loadSoldier();loadGuns();
 requestAnimationFrame(loop);
 </script>
 </body>

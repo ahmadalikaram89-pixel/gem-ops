@@ -4477,17 +4477,27 @@ const fb3=(w,h,d,c,x,y,z,p)=>bx(w,h,d,fm(c),x,y,z,p);
 const fc=(a,b,h,c,x,y,z,p,s)=>cyl(a,b,h,fm(c),x,y,z,p,s||8);
 function limb(a,b,r1,r2,c,par){const v=new THREE.Vector3().subVectors(b,a),len=v.length(),o=mesh(geo('l'+[r1,r2,len],()=>new THREE.CylinderGeometry(r2,r1,len,7)),fm(c),0,0,0,par);o.position.copy(a).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize())}
 /* الأسلحة: 0 مسدس، 1 بندقية (M4 للمقاتل، AK للعدو)، 2 قاذف RPG */
-/* ===== أسلحة حقيقية (Quaternius، رخصة CC0) بدل المكعبات. لحد ما يتحمّل الملف منضل عالمكعبات ===== */
+/* ===== أسلحة حقيقية (Quaternius، رخصة CC0) بدل المكعبات. لحد ما يتحمّل كل ملف منضل عالمكعبات =====
+   كل موديل بالملف طوله عـX والسبطانة لـ+X. منقلبه لـ+Z، ومنحط آخره (الأخمص) ومحور سبطانته بنقطة ثابتة لكل خانة،
+   وبطول محدد، لحتى تضل مسكة الإيدين وضو الطلقة بمحلّهن. gf = وين المسكتين (نسبة من الطول، من الخلف) */
+const GSLOT={0:{x:.2,y:.66,z:.6},1:{x:.11,y:.54,z:-.1}};
+const GSPEC={m4:{f:'m4',slot:1,L:1.68,gf:[.34,.63]},ak:{f:'rifle',slot:1,L:1.68,gf:[.29,.64]},awp:{f:'sniper',slot:1,L:2.0,gf:[.3,.58]},
+ sawn:{f:'shotgun',slot:1,L:1.3,gf:[.15,.66]},rev:{f:'revolver',slot:0,L:.5,gf:[.12,.17]}};
 const GUNM={};
-function loadGuns(){fetch('guns/rifle.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
+function loadGuns(){for(const k in GSPEC){const sp=GSPEC[k];fetch('guns/'+sp.f+'.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
   m.traverse(o=>{if(o.isMesh){const c=o.material.color.clone().convertLinearToSRGB();o.material=new THREE.MeshPhongMaterial({color:c,shininess:35,specular:0x2a2a2a});o.castShadow=true}});
-  /* بالملف: طول البندقية عـX والسبطانة لـ+X (الأخمص عند -1.6، محور السبطانة عـy=.69، طولها 5.4).
-     عنا: السبطانة لـ+Z، الأخمص عند z=-.1، والمحور عـy=.54، وبنفس طول البندقية القديمة (1.68) لحتى تضل مسكة الإيدين بمحلها */
-  const s=.31,w=new THREE.Group();m.rotation.y=-Math.PI/2;m.scale.setScalar(s);m.position.set(.11,.54-.69*s,-.1+1.6*s);w.add(m);GUNM.rifle=w;swapGuns()},e=>console.warn('gun',e))).catch(e=>console.warn('gun',e))}
-function swapGuns(){if(!GUNM.rifle)return;for(const g of [P,...en.map(e=>e.g),...dead.map(d=>d.g)]){const u=g&&g.userData;if(!u||!u.guns)continue;const q=u.guns[1];
-  if(!q.userData.real){q.userData.real=1;q.userData.gf=[.29,.64];for(const c of [...q.children])q.remove(c);q.add(GUNM.rifle.clone())}if(u.sol)u.sol.grip[1]=gripOf(u,q,1)}}
+  /* الطول ومحور السبطانة من نقاط الموديل نفسه: المحور = نص النقاط القريبة من فم السبطانة */
+  m.updateMatrixWorld(true);const v=new THREE.Vector3(),P3=[];m.traverse(o=>{if(o.isMesh){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++)P3.push(v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).clone())}});
+  let x0=1e9,x1=-1e9;for(const q of P3){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x)}const mz=P3.filter(q=>q.x>x1-(x1-x0)*.06);
+  let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const q of mz){y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z)}
+  const S=sp.L/(x1-x0),ay=(y0+y1)/2,az=(z0+z1)/2,a=GSLOT[sp.slot],w=new THREE.Group();
+  m.rotation.y=-Math.PI/2;m.scale.setScalar(S);m.position.set(a.x+az*S,a.y-ay*S,a.z-x0*S);w.add(m);GUNM[k]=w;swapGuns()},e=>console.warn('gun',k,e))).catch(e=>console.warn('gun',k,e))}}
+/* أي موديل لكل خانة: اللاعب M4، الأعداء AK، المقتحم شوتغن، القنّاص قنّاصة، والمسدس للكل Revolver */
+const gunKey=(g,i)=>i===0?'rev':i===1?(g===P?'m4':g.userData.kind==='rush'?'sawn':g.userData.kind==='snip'?'awp':'ak'):null;
+function fitGuns(g){const u=g&&g.userData;if(!u||!u.guns)return;for(const i of [0,1]){const k=gunKey(g,i),M=k&&GUNM[k],q=u.guns[i];if(!M||q.userData.real===k)continue;
+  q.userData.real=k;q.userData.gf=GSPEC[k].gf;for(const c of [...q.children])q.remove(c);q.add(M.clone());if(u.sol)u.sol.grip[i]=gripOf(u,q,i)}}
+function swapGuns(){for(const g of [P,...en.map(e=>e.g),...dead.map(d=>d.g)])fitGuns(g)}
 function weapon(i,foe){const q=new THREE.Group(),K0=0x222426,K1=0x34373b,WOOD=0x8a4f25,OL=0x5b6236,OL2=0x474d2b;
- if(i===1&&GUNM.rifle){q.add(GUNM.rifle.clone());q.userData.real=1;q.userData.gf=[.29,.64];return q} /* مقبض هالبندقية لقدّام أكتر من القديمة */
  const tube=(a,b,len,c,x,y,z,s)=>{const o=fc(a,b,len,c,x,y,z,q,s);o.rotation.x=Math.PI/2;return o};
  if(i===0){const x=.2,y=.66,z=.74;fb3(.095,.11,.38,K1,x,y,z+.1,q);fb3(.085,.06,.32,K0,x,y-.08,z+.1,q);fb3(.085,.23,.12,K0,x,y-.15,z-.02,q).rotation.x=.25;tube(.025,.025,.06,K0,x,y,z+.31);fb3(.02,.035,.03,K0,x,y+.07,z+.26,q);fb3(.07,.035,.03,K0,x,y+.07,z-.06,q)}
  if(i===1&&!foe){const x=.11,y=.53;
@@ -4999,13 +5009,13 @@ const POSTS=[[-6.5,GZ,'l'],[6.5,GZ,'r'],[-13,-24,'w'],[13,-24,'e']];
 /* أنواع الأعداء الجديدة بالساحة: مقتحم (رمادي غامق، سريع، رشقة من قريب) وقنّاص (أخضر، ثابت وبعيد، بيأشّر بليزر أحمر قبل ما يطخ) */
 const TINT={rush:0x4a4a52,snip:0x5f7a45};let SNIPHINT=0,RUSHHINT=0;
 const fieldKind=i=>mission>=2&&i===0?'snip':mission>=2&&i===1?'rush':mission>=4&&i===2?'rush':'field';
-function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);const e={g,w,kind:kind||'yard',hp:3+Math.floor(mission/2),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
+function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='rush'||kind==='snip'?1:kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);g.userData.kind=kind;const e={g,w,kind:kind||'yard',hp:3+Math.floor(mission/2),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
  if(kind==='guard'){const q=POSTS[slot];g.position.set(q[0],FH,q[1]);e.wc=FW[q[2]]}
  else if(kind==='field'||kind==='rush'){let x,z,i=0;do{x=rnd(-30,30);z=rnd(-12,2)}while(!free(x,z,.8)&&++i<80);g.position.set(x,0,z)}
  else if(kind==='snip'){let x,z,i=0;do{x=(Math.random()<.5?-1:1)*rnd(16,32);z=rnd(-15,-4)}while(!free(x,z,.8)&&++i<120);g.position.set(x,0,z)}
  else{const k=slot||0;g.position.set((k%2?1:-1)*(3+(k>>1)%4*2.2)+rnd(-.4,.4),0,-21.8-(k>>3)*1.6)}
  if(TINT[kind]){g.userData.tint=TINT[kind];if(kind==='rush')e.hp=Math.max(2,Math.round(e.hp*.7))}
- scene.add(g);en.push(e)}
+ scene.add(g);en.push(e);fitGuns(g)}
 /* أكياس الدم */
 const meds=[],M_blood=phong(0xb3121c,70,0x883333),M_white=new THREE.MeshBasicMaterial({color:0xffffff});
 function medBag(x,z){const m=new THREE.Group();bx(.5,.66,.2,M_blood,0,0,0,m);bx(.38,.1,.18,M_blood,0,-.37,0,m);bx(.2,.07,.08,0xd8d8d8,0,.37,0,m);

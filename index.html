@@ -5434,7 +5434,7 @@ function climbAnim(dt){const u=P.userData,c=u.climb,p=P.position,S=u.sol,set=v=>
   if(c.tt>=CT1){c.top=c.ax?p.x:p.z;const D=CLIPS.ClimbDown&&CLIPS.ClimbDown.root;
    if(S&&S.A.ClimbDown&&D){const end=D[D.length-1][1],y0=Math.max(0,c.h-HANG);
     /* الحركة كاملة من أولها، وطلعتها منضغطة لتناسب علو التدلّي لهالجدار */
-    Object.assign(c,{ph:'turn',dt0:0,D,dend:end,dsc:y0/((D[0][1]-end)||1),dt1:0,y0,r0y:P.rotation.y,hang:c.mid+c.dir*(c.th+.38)});
+    Object.assign(c,{ph:'turn',dt0:0,D,dend:end,dsc:y0/((D[0][1]-end)||1),dt1:0,y0,r0y:P.rotation.y,hang:c.mid+c.dir*(c.th+.55)});
     S.A.ClimbDown.reset();S.A.ClimbDown.time=c.dt1;S.A.ClimbDown.timeScale=0;S.A.ClimbDown.play()}
    else{c.ph='drop';c.dt0=0}}}
  else if(c.ph==='turn'){c.dt0+=dt;const e=Math.min(1,c.dt0/c.sp.turn),s=e*e*(3-2*e);P.rotation.y=c.r0y+Math.PI*s;

@@ -4477,7 +4477,17 @@ const fb3=(w,h,d,c,x,y,z,p)=>bx(w,h,d,fm(c),x,y,z,p);
 const fc=(a,b,h,c,x,y,z,p,s)=>cyl(a,b,h,fm(c),x,y,z,p,s||8);
 function limb(a,b,r1,r2,c,par){const v=new THREE.Vector3().subVectors(b,a),len=v.length(),o=mesh(geo('l'+[r1,r2,len],()=>new THREE.CylinderGeometry(r2,r1,len,7)),fm(c),0,0,0,par);o.position.copy(a).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize())}
 /* الأسلحة: 0 مسدس، 1 بندقية (M4 للمقاتل، AK للعدو)، 2 قاذف RPG */
+/* ===== أسلحة حقيقية (Quaternius، رخصة CC0) بدل المكعبات. لحد ما يتحمّل الملف منضل عالمكعبات ===== */
+const GUNM={};
+function loadGuns(){fetch('guns/rifle.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
+  m.traverse(o=>{if(o.isMesh){const c=o.material.color.clone().convertLinearToSRGB();o.material=new THREE.MeshPhongMaterial({color:c,shininess:35,specular:0x2a2a2a});o.castShadow=true}});
+  /* بالملف: طول البندقية عـX والسبطانة لـ+X (الأخمص عند -1.6، محور السبطانة عـy=.69، طولها 5.4).
+     عنا: السبطانة لـ+Z، الأخمص عند z=-.1، والمحور عـy=.54، وبنفس طول البندقية القديمة (1.68) لحتى تضل مسكة الإيدين بمحلها */
+  const s=.31,w=new THREE.Group();m.rotation.y=-Math.PI/2;m.scale.setScalar(s);m.position.set(.11,.54-.69*s,-.1+1.6*s);w.add(m);GUNM.rifle=w;swapGuns()},e=>console.warn('gun',e))).catch(e=>console.warn('gun',e))}
+function swapGuns(){if(!GUNM.rifle)return;for(const g of [P,...en.map(e=>e.g),...dead.map(d=>d.g)]){const u=g&&g.userData;if(!u||!u.guns)continue;const q=u.guns[1];
+  if(!q.userData.real){q.userData.real=1;q.userData.gf=[.29,.64];for(const c of [...q.children])q.remove(c);q.add(GUNM.rifle.clone())}if(u.sol)u.sol.grip[1]=gripOf(u,q,1)}}
 function weapon(i,foe){const q=new THREE.Group(),K0=0x222426,K1=0x34373b,WOOD=0x8a4f25,OL=0x5b6236,OL2=0x474d2b;
+ if(i===1&&GUNM.rifle){q.add(GUNM.rifle.clone());q.userData.real=1;q.userData.gf=[.29,.64];return q} /* مقبض هالبندقية لقدّام أكتر من القديمة */
  const tube=(a,b,len,c,x,y,z,s)=>{const o=fc(a,b,len,c,x,y,z,q,s);o.rotation.x=Math.PI/2;return o};
  if(i===0){const x=.2,y=.66,z=.74;fb3(.095,.11,.38,K1,x,y,z+.1,q);fb3(.085,.06,.32,K0,x,y-.08,z+.1,q);fb3(.085,.23,.12,K0,x,y-.15,z-.02,q).rotation.x=.25;tube(.025,.025,.06,K0,x,y,z+.31);fb3(.02,.035,.03,K0,x,y+.07,z+.26,q);fb3(.07,.035,.03,K0,x,y+.07,z-.06,q)}
  if(i===1&&!foe){const x=.11,y=.53;
@@ -5489,6 +5499,9 @@ function foeMat(t,col){col=col||0xb07468;if(Array.isArray(t))return t.map(x=>foe
 /* صندوق السلاح بإحداثياته هو، لنعرف وين مسكة الإيدين */
 function localBox(q){q.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(q.matrixWorld).invert(),bb=new THREE.Box3(),tmp=new THREE.Box3(),M=new THREE.Matrix4();
  q.traverse(o=>{if(o.isMesh){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();tmp.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,o.matrixWorld));bb.union(tmp)}});return bb}
+/* مسكة الإيدين عالسلاح: من صندوقه (الخلفية عالمقبض، والقدامية تحت السبطانة) */
+function gripOf(u,q,i){const bb=localBox(q),len=bb.max.z-bb.min.z,cx=(bb.min.x+bb.max.x)/2,cy=bb.min.y+(bb.max.y-bb.min.y)*.45,gf=q.userData.gf||(i===0?[.3,.36]:[.22,.62]);
+ return[new THREE.Vector3(cx,cy,bb.min.z+len*gf[0]),i===0?new THREE.Vector3(cx+.06*u.hand*-1,cy-.03,bb.min.z+len*gf[1]):new THREE.Vector3(cx,cy-.02,bb.min.z+len*gf[1])]}
 function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=!foe?curCh():null,src=ch||SRC;
  const m=THREE.SkeletonUtils.clone(src.scene);m.scale.setScalar(src.scale);m.rotation.y=Math.PI;
  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=!foe;if(foe)o.material=foeMat(o.material,u.tint)}});
@@ -5500,8 +5513,7 @@ function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=
  ['Idle','Walk','Run'].forEach(n=>{A[n].play();A[n].time=Math.random()*A[n].getClip().duration;A[n].setEffectiveWeight(n==='Idle'?1:0)});
  const bone=n=>m.getObjectByName('mixamorig'+n),b={ra:bone('RightArm'),rf:bone('RightForeArm'),rh:bone('RightHand'),la:bone('LeftArm'),lf:bone('LeftForeArm'),lh:bone('LeftHand'),sp:bone('Spine2'),sp1:bone('Spine1'),lul:bone('LeftUpLeg'),ll:bone('LeftLeg'),lft:bone('LeftFoot'),rul:bone('RightUpLeg'),rl:bone('RightLeg'),rft:bone('RightFoot')};
  const rest=new Map();for(const k of ['lul','ll','lft','rul','rl','rft'])if(b[k])rest.set(b[k],b[k].quaternion.clone());
- const grip=u.guns.map((q,i)=>{const bb=localBox(q),len=bb.max.z-bb.min.z,cx=(bb.min.x+bb.max.x)/2,cy=bb.min.y+(bb.max.y-bb.min.y)*.45;
-  return[new THREE.Vector3(cx,cy,bb.min.z+len*(i===0?.3:.22)),i===0?new THREE.Vector3(cx+.06*u.hand*-1,cy-.03,bb.min.z+len*.36):new THREE.Vector3(cx,cy-.02,bb.min.z+len*.62)]});
+ const grip=u.guns.map((q,i)=>gripOf(u,q,i));
  u.sol={m,mx,A,b,rest,grip,D:null,dead:false,df:0,ch:ch?ch.i:-1,ax:cc?cc.ax:null};
  /* ظل شفاف للاعب بيبين من ورا الحيطان، بدل ما الحيط يختفي */
  if(!foe){const gh=[];m.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.ghost){const c=o.clone();c.material=GHOSTM;c.renderOrder=999;c.frustumCulled=false;c.castShadow=false;c.receiveShadow=false;c.visible=false;c.userData.ghost=1;gh.push([o,c])}});gh.forEach(([o,c])=>o.parent.add(c));u.sol.ghost=gh.map(a=>a[1])}}
@@ -5648,7 +5660,7 @@ let last=performance.now();
 function loop(now){requestAnimationFrame(loop);quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;update(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;R.render(scene,cam)}
 hud();follow();
 show('Gem Ops','أنزلتك الطائرة خلف خطوط العدو.\nتحرّك بالجويستيك (أو WASD)\nاسحب على الشاشة لتدوير الكاميرا، وبإصبعين للتقريب.\nالنار بالزر 🔫 (أو Space)، والتصويب تلقائي.\nقف بجانب ساتر بدون إطلاق نار لتختبئ 🛡️\nاجمع صناديق الذخيرة للأسلحة وبدّل بينها بزر ⇄ (أو Q)، اخترق سور المقر (فجّر الباب أو ألهِ الحراس) ودمّر القاعدة!\n🩸 أكياس الدم بتزيد صحتك\nبعدها ابحث عن الجوهرة 💎',HAS&&(CUR>1||KILLS>0)?'▶️ كمّل من المرحلة '+CUR:'ابدأ الإنزال ✈️',startMission);
-mission=CUR;if(HAS&&(CUR>1||KILLS>0))$('ob2').style.display='block';loadSoldier();
+mission=CUR;if(HAS&&(CUR>1||KILLS>0))$('ob2').style.display='block';loadSoldier();loadGuns();
 requestAnimationFrame(loop);
 </script>
 </body>

@@ -5072,6 +5072,10 @@ function push(p,r){for(let k=0;k<2;k++)for(const o of cov){if(o.low&&p.y>.55)con
  p.x=Math.max(-45,Math.min(45,p.x));p.z=Math.max(-45,Math.min(45,p.z))}
 const inside=(o,x,z,pad)=>o.r?Math.hypot(x-o.x,z-o.z)<o.r+pad:Math.abs(x-o.x)<o.hx+pad&&Math.abs(z-o.z)<o.hz+pad;
 const nextTo=p=>cov.filter(o=>inside(o,p.x,p.z,1.25));
+/* هل الطلقة بتوصل؟ الساتر المنخفض بيوقفها إلا إذا كان حدّ المطلق (بيطخ من فوقه) */
+let LCT=0;
+function lowClear(a,b,over){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;
+ if(cov.some(o=>o.low&&!over.includes(o)&&inside(o,x,z,.05)))return false}return true}
 /* هل يوجد ساتر عالٍ بين نقطتين؟ */
 function sight(a,b,skip){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;if(cov.some(o=>o!==skip&&!o.low&&inside(o,x,z,.05)))return false}return true}
 
@@ -5766,7 +5770,11 @@ function update(dt){
   if(dd(P.position,hole.m.position)<1.5){state='dive';T=0;SND.chute()}return}
  const firing=!P.userData.climb&&(fb||K[' ']);shotT=firing?0:shotT+dt;
  const around=nextTo(P.position);covered=!moving&&shotT>.25&&around.length>0&&!P.userData.climb;
- let tg=null,te=null,bd=W[wi].range||24;for(const e of en){const d=dd(e.g.position,P.position);if(d<bd&&sight(P.position,e.g.position,e.wc)){bd=d;te=e;tg=e.g.position}}
+ /* الهدف: أول شي العدو يلي الطلقة بتوصله فعلاً. يلي ورا أكياس رمل (والأكياس مش حدّك) بس إذا ما في غيره */
+ let tg=null,te=null,bd=W[wi].range||24,tb=null,bb=bd;{const ov=nextTo(P.position);
+  for(const e of en){const d=dd(e.g.position,P.position);if(d>=bd&&d>=bb||!sight(P.position,e.g.position,e.wc))continue;
+   if(e.wc||e.g.position.y>1||lowClear(P.position,e.g.position,ov)){if(d<bd){bd=d;te=e;tg=e.g.position}}else if(d<bb){bb=d;tb=e}}
+  if(!te&&tb){te=tb;tg=tb.g.position;if((fb||K[' '])&&!P.userData.climb&&(LCT-=dt)<=0){LCT=4;toast('🧱 العدو ورا ساتر، طلقاتك عم تعلق فيه · غيّر مكانك')}}}
  if(!tg&&gate.open&&base.hp>0&&dd(base.position,P.position)<30){const p=P.position,q={x:clamp(p.x,-4.9,4.9),z:clamp(p.z,-34.9,-25.1)};if(sight(p,q,BASE_COV))tg=base.position}
  let xt=null;if(!tg){xt=extraTarget();if(xt)tg=xt.pos}
  const aiming=shotT<.35;

@@ -5630,12 +5630,14 @@ function charFor(ch,m){if(ch.cl)return ch.cl;
  const f=c=>new THREE.AnimationClip(c.name,c.duration,c.tracks.map(tr).filter(Boolean));
  const ex={};for(const k in CLIPS)ex[k]=f(CLIPS[k]);return ch.cl={base:SRC.anims.map(f),extra:ex,ax}}
 function unreal(g){const u=g.userData;if(!u.sol)return;if(u.sol.m.parent)u.sol.m.parent.remove(u.sol.m);u.sol.mx.stopAllAction();u.sol=null}
+/* رقم نسخة الحركات: لازم يزيد مع كل تعديل على anims.json، لأن الجوال بيخزّنه يوم كامل */
+const ANIMS_V=2;
 function loadSoldier(){fetch('soldier.glb').then(r=>{if(!r.ok)throw new Error('model '+r.status);return r.arrayBuffer()}).then(buf=>{
  new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
   m.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(t=>{if(t.map){t.map.encoding=THREE.LinearEncoding;t.map.needsUpdate=true}t.metalness=0;t.roughness=.85;t.needsUpdate=true})}});
   m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);
   const go=()=>{SRC={scene:m,anims:gl.animations,scale:2.2/(bb.max.y-bb.min.y)}};
-  fetch('anims.json').then(r=>r.ok?r.json():{}).then(js=>{for(const k in js){CLIPS[k]=THREE.AnimationClip.parse(js[k]);if(js[k].root)CLIPS[k].root=js[k].root;if(/^(Death|Dying)/.test(k))DEATHS.push(k)}}).catch(e=>console.warn('anims',e)).finally(go)},e=>console.warn(e))}).catch(e=>console.warn('soldier',e))}
+  fetch('anims.json?v='+ANIMS_V).then(r=>r.ok?r.json():{}).then(js=>{for(const k in js){CLIPS[k]=THREE.AnimationClip.parse(js[k]);if(js[k].root)CLIPS[k].root=js[k].root;if(/^(Death|Dying)/.test(k))DEATHS.push(k)}}).catch(e=>console.warn('anims',e)).finally(go)},e=>console.warn(e))}).catch(e=>console.warn('soldier',e))}
 /* لون مختلف للأعداء لحتى ينعرفوا */
 function foeMat(t,col){col=col||0xb07468;if(Array.isArray(t))return t.map(x=>foeMat(x,col));let m=FOEMAT.get(t);if(!m)FOEMAT.set(t,m={});if(!m[col]){const c=t.clone();c.color.setHex(col);m[col]=c}return m[col]}
 /* صندوق السلاح بإحداثياته هو، لنعرف وين مسكة الإيدين */

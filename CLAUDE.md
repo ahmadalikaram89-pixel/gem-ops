@@ -12,6 +12,7 @@
 - `soldier.glb` = enemies and the level-1 player; `chars/*.glb` = one fighter per level (`CHARS` in `index.html`).
 - `anims.json` = extra clips (Death, Dying, Climb, ClimbTop, ClimbDown), stored in the **soldier's** skeleton frame.
   Fighters get every clip through the world-space retarget in `charFor()`; never copy raw local rotations between skeletons.
+- Whenever `anims.json` changes, bump `ANIMS_V` in `index.html` (phones cache the JSON for a day).
 - Mixamo FBX clips use the fighters' bone axes, not the soldier's: convert them to the soldier frame before adding to `anims.json`.
 - The three.js CDN is blocked in the cloud sandbox; for headless testing, serve `three@0.128.0` from npm and route
   `cdnjs.cloudflare.com` to it.

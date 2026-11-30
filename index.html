@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Gem Ops</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -6016,6 +6016,10 @@ function introMusic(on){clearInterval(imFade);if(on){if(muted)return;IMUS.volume
 $('intro').addEventListener('pointerdown',()=>{if(IMUS.paused)introMusic(true)});
 $('iplay').onclick=()=>{initAudio();introMusic(false);$('intro').style.display='none';startMission()};
 $('inew').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
+/* آيفون (Safari) ما بيحترم touch-action:none، فالقرصة بالإصبعين أو الدبل تاب بيكبّروا الصفحة كلها وبتطلع الأزرار والسكوب برّا الشاشة. منمنعهن هون */
+for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||e.scale&&e.scale!==1)e.preventDefault()},{passive:false});
+{let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<320&&!e.target.closest('.card,button,a,input'))e.preventDefault();lt=n},{passive:false})}
 $('shopT').onclick=()=>{SHO=!SHO;renderShop()};
 $('ishop').onclick=()=>{initAudio();$('intro').style.display='none';show('🛒 المتجر','اشتري ترقيات بالمصاري، وملابس وإكسسوارات بالذهب','⬅️ رجوع',()=>{hide();intro()});$('hero').style.display='none';offerShop(true)};
 intro();

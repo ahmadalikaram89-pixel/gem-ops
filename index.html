@@ -5358,8 +5358,8 @@ let shakeT=0;
 /* تحديث الأخطار كل فريم */
 function levelUpdate(dt){themeTick(dt);if(state==='play'){MS.t+=dt;MS.minHp=Math.min(MS.minHp,hp/MAXHP())}
  /* أول ما تكمّل الشروط بتنتقل للمرحلة الجاية فوراً، حتى لو بنص المعركة */
- if(state==='play'&&!UNL&&reqOk(mission)){UNL=true;TOP=Math.max(TOP,mission+1);fb=false;state='over';save();loadChar(mission%CHARS.length);SND.win();hud();
-  show('🔓 كمّلت الشروط!',reqTxt(mission)+'\n\n⬅️ المرحلة '+(mission+1)+': '+lvl(mission+1).f+'\n📍 '+THEMES[themeOf(mission+1)].n+'\n'+lvl(mission+1).news,'انتقل للمرحلة التالية 🕳️',openPortal);return}
+ if(state==='play'&&!UNL&&reqOk(mission)){UNL=true;TOP=Math.max(TOP,mission+1);save();loadChar(mission%CHARS.length);SND.win();hud();
+  openPortal(true);toast('🔓 كمّلت الشرط! المرحلة '+(mission+1)+' انفتحت · كمّل قتال واكسب، وادخل الحفرة وقت ما بدك 🕳️')}
  for(const c of camps){if(c.hp<=0&&!c.down){c.down=true;const i=cov.indexOf(c.dc);if(i>=0)cov.splice(i,1);boomAt(c.x,1,c.z,true);cash+=60;toast('🏕️ تم تدمير مخزن الذخيرة! +60 💵')}
   if(c.down&&c.bt<1.5){c.bt+=dt;c.dep.scale.y=Math.max(.05,1-c.bt*.7);if(Math.random()<dt*10)spark(c.x+rnd(-1,1),rnd(.5,1.5),c.z+rnd(-1,1),Math.random()<.5?0xff8822:0x333333,6,4,.9,rnd(1,2))}}
  for(const t of turrets){if(t.down)continue;if(t.hp<=0){t.down=true;boomAt(t.x,t.y+.5,t.z,false);t.head.visible=false;cash+=30;toast('🗼 سكّتت برج الرشاش! +30 💵');continue}
@@ -5403,9 +5403,11 @@ function win(){MS.won=true;const c=150*mission,g=3*mission,t=Math.round(H.time),
  show('✅ تمت المهمة '+mission,'💎 الجواهر: '+gems+'\nوقت البحث: '+t+' ثانية\nالمكافأة: +'+c+' 💵  +'+g+' 🪙\nمكافأة البحث: +'+bonus+' 🪙'+'\n\n🎯 شروط فتح المرحلة الجاية:\n'+reqTxt(mission)+(up?'\n\n🔓 انفتحت المرحلة '+(mission+1)+': '+lvl(mission+1).f+'\n📍 '+THEMES[themeOf(mission+1)].n+'\n'+lvl(mission+1).news:'\n\n🔒 لسا ما كملت الشروط.\nرح تعيد هالمرحلة بنفس المقاتل لحتى تكمّلها.'),up?'تابع للمرحلة التالية 🕳️':'عيد المرحلة 🔁',openPortal);save();renderShop()}
 /* ===== الانتقال بين المراحل: حفرة ثم سقوط من السماء وفتح المظلة ===== */
 let hole=null,sky=[],vfall=0,windT=0;
+const intoHole=()=>{if(!hole||!UNL||P.userData.climb||dd(P.position,hole.m.position)>=1.5)return false;setScope(false);state='dive';T=0;SND.chute();return true};
 function holeSpot(){const p=P.position;for(let r=5;r<30;r+=1)for(let k=0;k<16;k++){const a=k*Math.PI/8+Math.PI,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
   if(Math.abs(x)>38||Math.abs(z)>38||inFort({x,z})!==inFort(p))continue;const q={x,y:0,z};push(q,2);if(Math.hypot(q.x-x,q.z-z)<.01)return{x,z}}return{x:0,z:12}}
-function openPortal(){hide();state='portal';const q=holeSpot(),m=new THREE.Group(),flat=(r,h,c,y,o)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o>=1}));k.position.y=y;m.add(k);return k};
+/* live = الشرط كمل بنص المعركة: الحفرة بتطلع والقتال بيكمّل */
+function openPortal(live){if(live!==true){hide();state='portal'}if(hole){toolUI();toast('🕳️ الحفرة لسّا ناطرتك');return}const q=holeSpot(),m=new THREE.Group(),flat=(r,h,c,y,o)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o>=1}));k.position.y=y;m.add(k);return k};
  flat(1.6,.04,0x3a2a18,.03,1);flat(1.35,.04,0x060409,.06,1);const glow=flat(.75,.02,0x6b3fd0,.09,.7),beam=flat(1.05,7,0xa98bff,3.5,.16);
  for(let i=0;i<14;i++){const a=i*Math.PI/7;bx(rnd(.35,.6),rnd(.2,.4),rnd(.35,.55),0x6e6a60,Math.sin(a)*1.6,.12,Math.cos(a)*1.6,m).rotation.y=a+rnd(-.4,.4)}
  m.position.set(q.x,0,q.z);scene.add(m);hole={m,glow,beam,t:0};
@@ -5708,7 +5710,7 @@ function update(dt){
  if(plane){plane.position.x+=(state==='drop'&&!jumped?13:state==='drop'&&T<4?22:30)*dt;for(const p of plane.userData.props)p.rotation.x+=dt*35;
   engineVol(.28*Math.max(0,1-Math.abs(plane.position.x)/110));if(plane.position.x>120){scene.remove(plane);plane=null;engineStop()}}
  if(state==='menu'||state==='over'){if(!P.userData.dying)anim(P,dt,false);follow();return}
- if(hole){hole.t+=dt;hole.glow.scale.x=hole.glow.scale.z=1+Math.sin(hole.t*5)*.22;hole.beam.visible=state==='portal'}
+ if(hole){hole.t+=dt;hole.glow.scale.x=hole.glow.scale.z=1+Math.sin(hole.t*5)*.22;hole.beam.visible=state!=='dive'}
  if(state==='dive'){T+=dt;const h=hole.m.position;P.position.x+=(h.x-P.position.x)*Math.min(1,dt*9);P.position.z+=(h.z-P.position.z)*Math.min(1,dt*9);
   P.position.y=T<.3?Math.sin(T/.3*Math.PI)*1.2:-(T-.3)*5;P.rotation.y+=dt*11;anim(P,dt,false);orbit(h.x,.5,h.z-1.5,camDist*.8,camPitch,camYaw);
   if(T>1.1){if(UNL)mission++;UNL=false;startMission()}return}
@@ -5736,7 +5738,7 @@ function update(dt){
  /* عند الانزلاق على حاجز يلتفت الجسم نحو اتجاه الحركة الفعلي */
  let hx=P.position.x-ox,hz=P.position.z-oz;if(Math.hypot(hx,hz)<dt){hx=mx;hz=mz}
  const moving=!P.userData.climb&&ml>.15;
- if(state==='hunt'){if(moving){turn(P,Math.atan2(hx,hz),14,dt)}huntMove(dt,moving);hud();follow();return}
+ if(state==='hunt'){if(moving){turn(P,Math.atan2(hx,hz),14,dt)}huntMove(dt,moving);if(intoHole())return;hud();follow();return}
  if(state==='portal'){if(moving)turn(P,Math.atan2(hx,hz),14,dt);anim(P,dt,false);if(P.userData.step)SND.step();medUpdate(dt);hud();follow();
   if(dd(P.position,hole.m.position)<1.5){state='dive';T=0;SND.chute()}return}
  const firing=!P.userData.climb&&(fb||K[' ']);shotT=firing?0:shotT+dt;
@@ -5783,6 +5785,7 @@ function update(dt){
  else{txt('on',(gate.open?(en.length?'🎯 '+NAMES[(mission-1)%3]:'🎯 ادخل من الباب وأطلق النار على القاعدة لتدمرها'):'🏰 اخترق السور: فجّر الباب أو ألهِ الحراس')+(leftCamps()?' · 🏕️ '+leftCamps():''));sty('bf','width',Math.max(0,base.hp/base.max*100)+'%')}
  if(baseDown)sty('bf','width','0%');
  if(hp<=0){hp=0;covered=false;lose()}else if(baseDown&&boomT>=1.8&&!en.length&&!leftCamps()){startHunt();follow();return}
+ if(hole&&UNL)txt('on','🔓 المرحلة '+(mission+1)+' مفتوحة: ادخل الحفرة 🕳️ وقت ما بدك');if(intoHole())return;
  hud();breachUI();climbUI();follow();
 }
 let last=performance.now();

@@ -151,7 +151,7 @@ html,body{background:#0e1711}
 }
 /* ===== شاشة البداية: افتتاحية متل المسلسلات، الكلام بيطلع من تحت لفوق ===== */
 #intro{position:fixed;inset:0;z-index:60;display:none;overflow:hidden;color:#f3e3b5;font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
-#intro .ibg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,.35),rgba(0,0,0,.92) 72%)}
+#intro .ibg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.12),rgba(0,0,0,.55) 45%,rgba(0,0,0,.9) 80%)}
 #intro .ibg:before,#intro .ibg:after{content:'';position:absolute;left:0;right:0;height:7vh;background:#000}
 #intro .ibg:before{top:0}#intro .ibg:after{bottom:0}
 #intro .ititle{position:absolute;left:0;right:0;top:calc(7vh + 14px);text-align:center;font-weight:900;font-size:clamp(36px,10vw,68px);letter-spacing:.14em;color:#e8b923;text-shadow:0 0 18px #e8b92388,0 3px 0 #6b4f0a;animation:ititle 2.6s ease-out both}
@@ -170,7 +170,7 @@ html,body{background:#0e1711}
 #iplay{background:var(--acc);color:#222;font-size:20px;padding:14px 34px;box-shadow:0 0 22px #e8b92366}
 #inew,#ishop{background:#0009;color:#f3e3b5;border:1.5px solid #f3e3b588!important;font-size:15px;padding:9px 18px}
 @keyframes ifade{to{opacity:1}}
-#isnd{position:absolute;right:14px;top:calc(7vh + 10px);font-size:13px;font-weight:700;color:#f3e3b5;background:#0008;border:1px solid #f3e3b555;border-radius:20px;padding:5px 12px;animation:ipulse 1.6s ease-in-out infinite}
+#isnd{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;bottom:calc(env(safe-area-inset-bottom,0px) + 7vh + 130px);font-size:13px;font-weight:700;color:#f3e3b5;background:#0008;border:1px solid #f3e3b555;border-radius:20px;padding:5px 12px;animation:ipulse 1.6s ease-in-out infinite}
 @keyframes ipulse{50%{opacity:.45}}
 @media (orientation:landscape) and (max-height:520px){
 #intro .ititle{font-size:30px;top:calc(7vh + 6px)}#intro .ititle small{font-size:12px}
@@ -5707,11 +5707,31 @@ function effects(dt){solUpd(dt);if(++suvN%45===0){stoneUV();natureTex();pruneSha
  fortFade();
  sun.position.set(P.position.x+16,32,P.position.z+10);sun.target.position.set(P.position.x,0,P.position.z);
 }
+/* ===== مشهد شاشة البداية: المقاتل بيتمشّى بالساحة، بيوقف، بيدير وبيطخ رشقات، والكاميرا بتلف حواليه ===== */
+const DM={ph:'walk',t:0,tx:0,tz:21,cd:0,fx:0,fz:-1,run:false,init:false};
+function demoNext(){for(let i=0;i<60;i++){const x=rnd(-7,7),z=rnd(13,23);if(free(x,z,1)&&Math.hypot(x-P.position.x,z-P.position.z)>3){DM.tx=x;DM.tz=z;break}}DM.ph='walk';DM.run=Math.random()<.45}
+function demoTick(dt){const u=P.userData,p=P.position;
+ if(!DM.init){DM.init=true;P.visible=true;p.set(0,0,21);wi=3;fitGuns(P);camDist=9.5;camPitch=.42;DM.ct=0;demoNext()}
+ arm(P,1);
+ if(DM.ph==='walk'){const dx=DM.tx-p.x,dz=DM.tz-p.z,d=Math.hypot(dx,dz);
+  if(d<.3){DM.ph='fire';DM.t=rnd(1.3,2.2);const a=rnd(-Math.PI,Math.PI);DM.fx=Math.sin(a);DM.fz=Math.cos(a)}
+  else{const ox=p.x,oz=p.z,st=Math.min(d,(DM.run?5.5:2.6)*dt);p.x+=dx/d*st;p.z+=dz/d*st;push(p,BODY);turn(P,Math.atan2(dx,dz),10,dt);
+   if(Math.hypot(p.x-ox,p.z-oz)<st*.3)demoNext()}} /* علق بشي؟ منروح لمطرح تاني */
+ else{DM.t-=dt;DM.cd-=dt;const want=Math.atan2(DM.fx,DM.fz),df=Math.atan2(Math.sin(want-P.rotation.y),Math.cos(want-P.rotation.y));turn(P,want,12,dt);
+  if(DM.cd<=0&&Math.abs(df)<.25){shoot(p,DM.fx,DM.fz,true,1,.05,null,0);DM.cd=.12;u.ft=.05;SND.shot(1,.45)}
+  if(DM.t<=0)demoNext()}
+ anim(P,dt,false);
+ /* الرصاص (بالقايمة ما في أعداء): بيمشي وبيضرب بالحيطان وبيطلع شرار */
+ for(let i=bul.length-1;i>=0;i--){const b=bul[i],q=b.m.position;b.t-=dt;let hit=b.t<=0;const n=Math.ceil(34*dt/.25)||1;
+  for(let k=0;k<n&&!hit;k++){q.x+=b.vx*dt/n;q.z+=b.vz*dt/n;if(blocked(b,q.x,q.z)){hit=true;spark(q.x,q.y,q.z,0xd8c9a0,6,2.5,.3)}}
+  if(hit){scene.remove(b.m);bul.splice(i,1)}}
+ DM.ct+=dt;camYaw=CAM0.yaw+Math.sin(DM.ct*.18)*.75;follow()} /* الكاميرا بتتمايل يمين وشمال من جهة الطريق، لحتى ما تفوت بالشجر */
 function update(dt){
  effects(dt);
  birdT-=dt;if(birdT<=0){SND.bird();birdT=rnd(2.5,7)}
  if(plane){plane.position.x+=(state==='drop'&&!jumped?13:state==='drop'&&T<4?22:30)*dt;for(const p of plane.userData.props)p.rotation.x+=dt*35;
   engineVol(.28*Math.max(0,1-Math.abs(plane.position.x)/110));if(plane.position.x>120){scene.remove(plane);plane=null;engineStop()}}
+ if(state==='menu'&&$('intro').style.display==='block'){demoTick(dt);return}
  if(state==='menu'||state==='over'){if(!P.userData.dying)anim(P,dt,false);follow();return}
  if(hole){hole.t+=dt;hole.glow.scale.x=hole.glow.scale.z=1+Math.sin(hole.t*5)*.22;hole.beam.visible=state!=='dive'}
  if(state==='dive'){T+=dt;const h=hole.m.position;P.position.x+=(h.x-P.position.x)*Math.min(1,dt*9);P.position.z+=(h.z-P.position.z)*Math.min(1,dt*9);

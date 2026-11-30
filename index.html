@@ -4713,7 +4713,7 @@ function anim(g,dt,crouch){const u=g.userData,p=g.position,l=u.last||(u.last={x:
  u.arms.rotation.x+=((u.st===2?-1.05:tight?-1.35:0)-u.arms.rotation.x)*Math.min(1,dt*14);
  /* البندقية مائلة أمام الصدر أثناء الراحة، وموجهة للأمام أثناء إطلاق النار */
  u.hot=u.ft>0?1:Math.max(0,(u.hot||0)-dt);const ease=u.w===1&&!u.hot&&!tight&&u.gun.visible,q=Math.min(1,dt*(ease?6:30));
- u.arms.rotation.y+=((ease?.6*u.hand:0)-u.arms.rotation.y)*q;u.arms.position.z+=((ease?.3:.1)-u.arms.position.z)*q;
+ u.arms.rotation.y+=((ease?-.6*u.hand:0)-u.arms.rotation.y)*q; /* الفوهة لجوّا (قدام الصدر) مش لبرّا، لتوصلها الإيد القدامية */u.arms.position.z+=((ease?.3:.1)-u.arms.position.z)*q;
  u.ft-=dt;u.flash.visible=u.ft>0}
 const P=man(false,0);P.position.set(0,0,22);scene.add(P);
 
@@ -5710,7 +5710,29 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r
  /* الإيد الخلفية على المقبض حسب الجهة اللي فيها السلاح */
  const rear=u.hand<0?[b.ra,b.rf,b.rh,-1]:[b.la,b.lf,b.lh,1],front=u.hand<0?[b.la,b.lf,b.lh,1]:[b.ra,b.rf,b.rh,-1];
  [[0,rear],[1,front]].forEach(([k,[s,e,h,side]])=>{if(!s)return;const T=q.localToWorld(_G.copy(gp[k]));
-  s.getWorldPosition(_Pl);_Pl.add(g.localToWorld(_v1.set(side*.45,-.7,-.3)).sub(g.position));ik2(s,e,h,T.clone(),_Pl.clone())})}
+  s.getWorldPosition(_Pl);if(k===1)reach(S,s,e,h,T,q.localToWorld(_v2.copy(gp[0])));_Pl.add(g.localToWorld(_v1.set(side*.45,-.7,-.3)).sub(g.position));ik2(s,e,h,T.clone(),_Pl.clone());
+  if(g===P||dd(g.position,P.position)<16)grasp(g,S,h,q,k,side)})}
+/* إذا المسكة القدامية أبعد من طول الإيد، منقرّبها عالسبطانة باتجاه المقبض لحتى ما تنمط الإيد عالفاضي */
+function reach(S,s,e,h,T,T0){if(!S.al)S.al=s.getWorldPosition(_A).distanceTo(e.getWorldPosition(_B))+_B.distanceTo(h.getWorldPosition(_C));const R=S.al*.94;
+ s.getWorldPosition(_A);if(_A.distanceTo(T)<=R)return;_v1.subVectors(T0,T);const a=_v1.lengthSq(),_d=_v2.subVectors(T,_A),bq=2*_d.dot(_v1),c=_d.lengthSq()-R*R,D=bq*bq-4*a*c;
+ const t=D<0?.85:Math.min(.85,Math.max(0,(-bq-Math.sqrt(D))/(2*a)));T.addScaledVector(_v1,t)}
+/* الكف والأصابع: الأصابع بتلف حوالين السلاح، والإبهام لقدّام */
+const _gx=new THREE.Vector3(),_gy=new THREE.Vector3(),_gz=new THREE.Vector3(),_in=new THREE.Vector3(),_fd=new THREE.Vector3(),_hp=new THREE.Vector3(),_mp=new THREE.Vector3(),_tp2=new THREE.Vector3(),_pn=new THREE.Vector3(),_gq=new THREE.Quaternion();
+function rotW(b,ax,a){_q.setFromAxisAngle(ax,a);b.getWorldQuaternion(_q2);_q2.premultiply(_q);b.parent.getWorldQuaternion(_q);_q.invert();b.quaternion.copy(_q.multiply(_q2));b.updateMatrixWorld(true)}
+function grasp(g,S,h,q,k,side){const nm=h.name,F=n=>h.getObjectByName(nm+n),mid=F('Middle1'),th=F('Thumb1');if(!mid||!th)return;
+ q.getWorldQuaternion(_gq);_gx.set(1,0,0).applyQuaternion(_gq);_gy.set(0,1,0).applyQuaternion(_gq);_gz.set(0,0,1).applyQuaternion(_gq);
+ h.getWorldPosition(_hp);(S.b.sp||g).getWorldPosition(_in);_in.sub(_hp);_in.addScaledVector(_gz,-_in.dot(_gz)).normalize(); /* لجوّا: من السلاح لصدر المقاتل */
+ if(k===0)_fd.copy(_in).addScaledVector(_gy,-.35).addScaledVector(_gz,.25).normalize(); /* الخلفية: الأصابع بتلف المقبض لجوّا */
+ else _fd.copy(_in).multiplyScalar(-.7).addScaledVector(_gy,.75).normalize(); /* القدامية: الكف تحت السبطانة والأصابع طالعة من برّا */
+ aimBone(h,_hp,mid.getWorldPosition(_mp),_mp.copy(_hp).add(_fd));
+ /* لفّة حوالين محور الأصابع لحتى الإبهام يطلّع لقدّام */
+ th.getWorldPosition(_tp2).sub(_hp);_tp2.addScaledVector(_fd,-_tp2.dot(_fd));_v1.copy(_gz).addScaledVector(_fd,-_gz.dot(_fd));
+ if(_tp2.lengthSq()>1e-8&&_v1.lengthSq()>1e-8){_tp2.normalize();_v1.normalize();const an=Math.atan2(_pn.crossVectors(_tp2,_v1).dot(_fd),_tp2.dot(_v1));rotW(h,_fd,an)}
+ /* ثني الأصابع باتجاه الكف (الإيد اليمين عكس الشمال) */
+ mid.getWorldPosition(_mp);th.getWorldPosition(_tp2);_fd.subVectors(_mp,_hp).normalize();_tp2.sub(_hp);_pn.crossVectors(_fd,_tp2).normalize().multiplyScalar(side<0?-1:1);
+ for(const f of ['Index','Middle','Ring','Pinky'])for(let j=1;j<=3;j++){const b=F(f+j),c=F(f+(j+1));if(!b||!c)continue;b.getWorldPosition(_A);c.getWorldPosition(_B);_v1.subVectors(_B,_A).normalize();
+  _v2.crossVectors(_v1,_pn);if(_v2.lengthSq()<1e-8)continue;rotW(b,_v2.normalize(),[.9,1.1,.7][j-1])}
+ const t2=F('Thumb2'),t3=F('Thumb3');if(t2&&t3){t2.getWorldPosition(_A);t3.getWorldPosition(_B);_v1.subVectors(_B,_A).normalize();_v2.crossVectors(_v1,_pn);if(_v2.lengthSq()>1e-8)rotW(t2,_v2.normalize(),.4)}}
 const _real=new Set();
 function solUpd(dt){if(!SRC)return;{const u=P.userData,c=curCh(),want=c?c.i:-1;if(u.sol&&!u.dying&&u.sol.ch!==want)unreal(P);if(!c)loadChar(wantChar())}realify(P);for(const e of en)realify(e.g);
  _real.clear();_real.add(P);for(const e of en)_real.add(e.g);for(const e of dead)_real.add(e.g);for(const g of _real)solOne(g,dt)}

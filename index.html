@@ -5405,6 +5405,9 @@ function setupLevel(){clearLevel();applyTheme(themeOf(mission));const L=lvl();
  if(mission>LV.length){const extra=mission-LV.length;for(let i=0;i<extra*2;i++)spawnEnemy('field')}}
 function boomAt(x,y,z,big){SND.boom();shakeT=Math.max(shakeT||0,big?.5:.3);spark(x,y,z,0xff8822,big?26:16,big?9:6,1.1,rnd(1.5,3));spark(x,y,z,0x444444,12,4,1.4,rnd(1,2.5))}
 let shakeT=0;
+/* انفجار قذيفة القاذف: بيضرب كل الأعداء حوالين مكان الضربة */
+function rpgBlast(p){boomAt(p.x,Math.max(.6,p.y),p.z,true);for(const e of en)if(e.hp>0&&dd(e.g.position,p)<3.6){e.hp-=8*dmgM();e.lw=4;e.ld=dd(P.position,e.g.position)}
+ if(dd(P.position,p)<2.5){hp-=12*armM();SND.hurt()}}
 /* تحديث الأخطار كل فريم */
 function levelUpdate(dt){themeTick(dt);if(state==='play'){MS.t+=dt;MS.minHp=Math.min(MS.minHp,hp/MAXHP())}
  /* أول ما تكمّل الشروط بتنتقل للمرحلة الجاية فوراً، حتى لو بنص المعركة */
@@ -6052,13 +6055,14 @@ function update(dt){
  for(let i=bul.length-1;i>=0;i--){const b=bul[i],p=b.m.position;b.t-=dt;let hit=b.t<=0;const n=Math.ceil(34*dt/.25)||1;
   for(let k=0;k<n&&!hit;k++){p.x+=b.vx*dt/n;p.z+=b.vz*dt/n;p.y+=b.vy*dt/n;
    if(b.team){for(const e of en){if(e.hp>0&&(!e.wc||b.skip===e.wc)&&dd(p,e.g.position)<.8){e.hp-=b.d;e.lw=b.wi;e.ld=dd(P.position,e.g.position);hit=true;SND.flesh(near(p));spark(p.x,1.3,p.z,0x8a1c14,5,2,.35);break}}
-    if(!hit&&base.hp>0&&Math.abs(p.x-base.position.x)<4.6&&Math.abs(p.z-base.position.z)<4.6){base.hp-=b.d*3;hit=true;SND.wall(near(p));spark(p.x,1.35,p.z,0xffcc66,6,3,.35)}
-    if(!hit)for(const c of camps)if(!c.down&&Math.abs(p.x-c.x)<1.3&&Math.abs(p.z-c.z+.35)<1.1&&p.y<2.4){c.hp-=b.d*3;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,6,3,.35);break}
-    if(!hit)for(const t of turrets)if(!t.down&&dd(p,t)<1.1&&p.y>3.6){t.hp-=b.d;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,6,3,.35);break}
+    if(!hit&&base.hp>0&&Math.abs(p.x-base.position.x)<4.6&&Math.abs(p.z-base.position.z)<4.6){const rk=b.wi===4;base.hp-=rk?base.hp:b.d*3;hit=true;if(rk)toast('🚀 ضربة قاذف وحدة دمّرت القاعدة!');SND.wall(near(p));spark(p.x,1.35,p.z,0xffcc66,6,3,.35)}
+    if(!hit)for(const c of camps)if(!c.down&&Math.abs(p.x-c.x)<1.3&&Math.abs(p.z-c.z+.35)<1.1&&p.y<2.4){c.hp-=b.wi===4?c.hp:b.d*3;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,6,3,.35);break}
+    if(!hit)for(const t of turrets)if(!t.down&&dd(p,t)<1.1&&p.y>3.6){t.hp-=b.wi===4?t.hp:b.d;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,6,3,.35);break}
     if(!hit)for(let mi=mines.length-1;mi>=0;mi--){const m=mines[mi];if(Math.hypot(p.x-m.x,p.z-m.z)<.5){hit=true;boomAt(m.x,.3,m.z,false);if(Math.hypot(P.position.x-m.x,P.position.z-m.z)<3){hp-=20*armM();SND.hurt()}scene.remove(m.g);mines.splice(mi,1);break}}}
    else if(dd(p,P.position)<(covered?.5:.7)&&Math.random()>[0,.3,.6][P.userData.st||0]){hp-=(b.pd||6)*armM()*(CAR&&CAR.on?.5:1);hit=true;SND.hurt();spark(p.x,1.2,p.z,0x8a1c14,5,2,.35)}
    if(!hit&&!b.team&&CAR&&!CAR.dead&&p.y<2.8&&dd(p,CAR.m.position)<(CAR.truck?2.4:1.5)){CAR.hp-=.8;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,4,2,.25)}
    if(!hit&&blocked(b,p.x,p.z)){hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xd8c9a0,6,2.5,.3)}}
+  if(hit&&b.team&&b.wi===4)rpgBlast(p); /* قذيفة القاذف بتنفجر وين ما ضربت */
   if(hit){scene.remove(b.m);bul.splice(i,1)}}
  for(let i=en.length-1;i>=0;i--)if(en[i].hp<=0){onKill(en[i]);if(en[i].laser)scene.remove(en[i].laser);const q=en[i].g.position,y=q.y;if(y>1)push(q,.8);if(Math.random()<.07)medBag(q.x,q.z);else drop(q,Math.random()<.15?1:0);kill(en[i].g);en.splice(i,1)}
  medUpdate(dt);

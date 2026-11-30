@@ -4397,7 +4397,11 @@ const GOALS=[{t:'دمّر القاعدة ولاقي الجوهرة 💎',n:1,v:(
  {t:'اقتل 3 قنّاصين بالقنّاصة من أبعد من 25 متر',n:3,v:()=>MS.snipFar},
  {t:'اقتل 5 أعداء بالقنّاصة قبل ما يكتشفوك',n:5,v:()=>MS.stealth},
  {t:'خلّص المرحلة بأقل من 4 دقايق ⏱️',n:1,v:()=>MS.won&&MS.t<240?1:0},
- {t:'اقتل الزعيم بدون ما تنزل صحتك تحت النص',n:1,v:()=>MS.boss&&MS.minHp>=.5?1:0}];
+ {t:'اقتل الزعيم بدون ما تنزل صحتك تحت النص',n:1,v:()=>MS.boss&&MS.minHp>=.5?1:0},
+ {t:'اقتل 12 عدو بالبندقية M4',n:12,v:()=>MS.k[3]||0},
+ {t:'اقتل 5 أعداء بالقاذف 🚀',n:5,v:()=>MS.k[4]||0},
+ {t:'اقتل 8 أعداء بالمسدس 🔫',n:8,v:()=>MS.k[0]||0},
+ {t:'اقتل الزعيم وخلّص بأقل من 5 دقايق 👑',n:1,v:()=>MS.won&&MS.boss&&MS.t<300?1:0}];
 const goal=n=>GOALS[Math.min(n,GOALS.length)-1];
 function reqRows(n){const g=goal(n),need=typeof g.n==='function'?g.n():g.n,have=Math.min(need,g.v());return[[have>=need,'🎯 '+g.t,have,need]]}
 const reqOk=n=>reqRows(n).every(r=>r[0]);
@@ -5338,7 +5342,12 @@ const LV=[
  {f:'حارس الساحل',th:'coast',camps:2,tur:2,mines:8,boss:0,start:1,news:'🏖️ قلعة على شط البحر\n🌴 نخل وكثبان رمل\n🏕️ موقعين و🗼 برجين'},
  {f:'صياد الجبال',th:'mountain',camps:3,tur:2,mines:10,boss:0,start:2,news:'⛰️ بين الجبال التلجية\n🪨 صخور كبيرة تتخبى وراها\n🏕️ تلت مواقع'},
  {f:'مقاتل الشوارع',th:'city',camps:3,tur:4,mines:10,boss:1,start:2,news:'🏙️ حرب شوارع بالمدينة\n🏚️ بنايات مهدّمة وسيارات محروقة\n☠️ زعيم مدرّع'},
- {f:'قائد المستعمرة',th:'colony',camps:4,tur:4,mines:14,boss:1,start:2,news:'🏜️ مستعمرة بالصحرا\n🛰️ قباب ووحدات سكن وبرج اتصالات\n🏕️ أربع مواقع و☠️ زعيم'}];
+ {f:'قائد المستعمرة',th:'colony',camps:4,tur:4,mines:14,boss:1,start:2,news:'🏜️ مستعمرة بالصحرا\n🛰️ قباب ووحدات سكن وبرج اتصالات\n🏕️ أربع مواقع و☠️ زعيم'},
+ /* مراحل الحيوانات: المقاتل حيوان واقف على إجرين */
+ {f:'القط المقاتل',th:'forest',camps:4,tur:4,mines:14,boss:1,start:2,news:'🐱 بلّشت مراحل الحيوانات!\n🌲 رجعة عالغابة بس أصعب\n🏕️ أربع مواقع و☠️ زعيم'},
+ {f:'الدب المحارب',th:'mountain',camps:4,tur:4,mines:16,boss:1,start:2,news:'🐻 الدب نازل عالجبال\n💣 ألغام أكتر\n☠️ زعيم مدرّع'},
+ {f:'الذئب الرمادي',th:'city',camps:4,tur:4,mines:16,boss:1,start:2,news:'🐺 الذئب بيصطاد بالمدينة\n🗼 أبراج بكل زاوية\n☠️ زعيم مدرّع'},
+ {f:'ملك الأسود',th:'colony',camps:4,tur:4,mines:18,boss:1,start:2,news:'🦁 المرحلة الملكية بالصحرا\n💣 أكتر ألغام\n☠️ الزعيم الأخير'}];
 const lvl=m=>LV[Math.min(m||mission,LV.length)-1];
 const CAMP_SPOTS=[[-34,-32],[32,-30],[-38,12],[34,14]],TOWERS=[[-13,GZ],[13,GZ],[-13,-43],[13,-43]];
 let camps=[],turrets=[],mines=[];
@@ -5380,7 +5389,7 @@ let shakeT=0;
 /* تحديث الأخطار كل فريم */
 function levelUpdate(dt){themeTick(dt);if(state==='play'){MS.t+=dt;MS.minHp=Math.min(MS.minHp,hp/MAXHP())}
  /* أول ما تكمّل الشروط بتنتقل للمرحلة الجاية فوراً، حتى لو بنص المعركة */
- if(state==='play'&&!UNL&&reqOk(mission)){UNL=true;TOP=Math.max(TOP,mission+1);save();loadChar(mission%CHARS.length);SND.win();hud();
+ if(state==='play'&&!UNL&&reqOk(mission)){UNL=true;TOP=Math.max(TOP,mission+1);save();loadChar(chOf(mission+1));SND.win();hud();
   openPortal(true);toast('🔓 كمّلت الشرط! المرحلة '+(mission+1)+' انفتحت · كمّل قتال واكسب، وادخل الحفرة وقت ما بدك 🕳️')}
  for(const c of camps){if(c.hp<=0&&!c.down){c.down=true;const i=cov.indexOf(c.dc);if(i>=0)cov.splice(i,1);boomAt(c.x,1,c.z,true);cash+=60;toast('🏕️ تم تدمير مخزن الذخيرة! +60 💵')}
   if(c.down&&c.bt<1.5){c.bt+=dt;c.dep.scale.y=Math.max(.05,1-c.bt*.7);if(Math.random()<dt*10)spark(c.x+rnd(-1,1),rnd(.5,1.5),c.z+rnd(-1,1),Math.random()<.5?0xff8822:0x333333,6,4,.9,rnd(1,2))}}
@@ -5580,7 +5589,9 @@ function deathUpdate(dt){for(let i=dead.length-1;i>=0;i--){const e=dead[i],g=e.g
 let SRC=null;const CLIPS={},DEATHS=[],FOEMAT=new Map();
 /* ===== مقاتل خاص لكل مرحلة (شخصيات Mixamo من المستخدم)، بينفتح مع مرحلته ===== */
 const CHARS=[null,'c06','c35','ely','uriel','aj','pmm','surv','c19','c14']; /* null = الجندي الأصلي (نفس شكل الأعداء بس بلا لون أحمر) */let CCL=null;
-const wantChar=()=>(mission-1)%CHARS.length;
+/* المراحل 11-13: جسم مقاتل من عنا وراس حيوان مصمّم بالكود (بلا ملفات من برّا) */
+const BEAST={11:{k:'bear',c:2,fur:0x4b3020,muz:0xa77f58},12:{k:'wolf',c:6,r:.9,up:.1,fur:0x6f7178,muz:0xd8d2c6},13:{k:'lion',c:1,fur:0xc99440,muz:0xedd3a0,mane:0x7b4517}};
+const chOf=m=>BEAST[m]?BEAST[m].c:(m-1)%CHARS.length,wantChar=()=>chOf(mission),beastKey=()=>BEAST[mission]?BEAST[mission].k:'';
 /* مخزن الشخصيات: منحمّل شخصية المرحلة الجاية من بكّير (وقت شاشة الفوز والبحث)، ومنعيد المحاولة إذا فشل التحميل */
 const CHC={},CHL={};const curCh=()=>CHC[wantChar()]||null;
 function loadChar(i,tries){if(!CHARS[i]||CHC[i]||CHL[i])return;CHL[i]=1;tries=tries||0;
@@ -5589,7 +5600,7 @@ function loadChar(i,tries){if(!CHARS[i]||CHC[i]||CHL[i])return;CHL[i]=1;tries=tr
   m.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(t=>{if(t.map){t.map.encoding=THREE.LinearEncoding;t.map.needsUpdate=true}t.metalness=0;t.roughness=.85})}});
   m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);CHC[i]={scene:m,scale:2.2/(bb.max.y-bb.min.y),i};CHL[i]=0;
   /* منخلّي بالذاكرة بس الحالية والجاية */
-  const keep=[wantChar(),mission%CHARS.length];for(const k in CHC)if(!keep.includes(+k)&&+k!==i)delete CHC[k]},fail)).catch(fail)}
+  const keep=[wantChar(),chOf(mission+1)];for(const k in CHC)if(!keep.includes(+k)&&+k!==i)delete CHC[k]},fail)).catch(fail)}
 /* نقل حركات الجندي لشخصية تانية.
    عظام الشخصيات معمولة بمحاور غير محاور الجندي (مثلاً الفخذ عند الجندي مدوّر 180° حول X وعندهم حول Z)،
    فإذا نسخنا الدوران كما هو بتلتف العظمة حول حالها: الفخذ بيبرم والخصر بينعصر.
@@ -5650,14 +5661,40 @@ function buildWear(u,S){const g=new THREE.Group(),head=new THREE.Group(),torso=n
   if(w.id==='v1'){const o=M(new THREE.CylinderGeometry(sw*.38,sw*.36,sw*.72,8,1,true),0x3d4630,0,-sw*.18,0,torso);o.scale.z=.72;o.material.side=THREE.DoubleSide}}
  /* لون اللبس: بيضرب بألوان المقاتل (أخف من اللون الصافي لحتى ما يضيع الموديل) */
  const ot=WARD.find(w=>w.id===WR.eq.outfit)||WARD[0],tc=new THREE.Color(ot.tint||0xffffff);
- S.m.traverse(o=>{if(!o.isMesh||o.material===GHOSTM||o.userData.ghost)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(mt=>{if(!mt.color)return;
+ S.m.traverse(o=>{if(!o.isMesh||o.material===GHOSTM||o.userData.ghost||o.userData.bst)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(mt=>{if(!mt.color)return;
   if(!mt.userData.c0)mt.userData.c0=mt.color.clone();mt.color.copy(mt.userData.c0).lerp(mt.userData.c0.clone().multiply(tc),.8);if(mt.emissive)mt.emissive.setHex(ot.glow||0)})});
+ if(S.beast)head.scale.setScalar(1.3); /* فوق راس الحيوان (أكبر من راس الإنسان) */
  return {g,head,torso,sol:S,key:wearKey(),hh,hd,top,sp}}
 function wearUpdate(u){const S=u.sol;if(!S)return;let W=u.wear;
  if(!W||W.sol!==S||W.key!==wearKey()){if(W&&W.g.parent)W.g.parent.remove(W.g);W=u.wear=buildWear(u,S)}
  W.g.visible=!u.dying;if(!W.hd)return;
  W.hd.getWorldPosition(_wa);if(W.top)W.top.getWorldPosition(_wb);else _wb.copy(_wa).y+=W.hh;_wa.add(_wb).multiplyScalar(.5);u.body.worldToLocal(_wa);W.head.position.copy(_wa);
  if(W.sp){W.sp.getWorldPosition(_wa);u.body.worldToLocal(_wa);W.torso.position.copy(_wa)}}
+/* راس حيوان low-poly بيغطّي راس المقاتل، ملزوق بعظمة الراس فبيلحق الحركة، وكفوف عالإيدين */
+function buildBeast(u,m,cf){const B=n=>m.getObjectByName('mixamorig'+n),hd=B('Head'),top=B('HeadTop_End');if(!hd)return null;m.updateMatrixWorld(true);
+ const a=hd.getWorldPosition(new THREE.Vector3()),b=top?top.getWorldPosition(new THREE.Vector3()):a.clone().add(V(0,.3,0)),hh=a.distanceTo(b),r=hh*(cf.r||.8);
+ const G=new THREE.Group(),fur=wearMat(cf.fur),muz=wearMat(cf.muz),blk=wearMat(0x151515),
+  M=(geo,mt,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);if(sx)o.scale.set(sx,sy,sz);o.castShadow=true;o.userData.bst=1;G.add(o);return o},S=(k,w,h)=>new THREE.SphereGeometry(k,w||10,h||8);
+ M(S(r,12,10),fur,0,0,0,1,.95,1);
+ [-1,1].forEach(k=>M(S(r*.1,6,5),blk,k*r*.36,r*.16,r*.86)); /* العيون */
+ if(cf.k==='bear'){[-1,1].forEach(k=>{M(S(r*.3,8,6),fur,k*r*.66,r*.72,-r*.05,1,1,.6);M(S(r*.17,8,6),muz,k*r*.66,r*.72,r*.06,1,1,.4)});
+  M(S(r*.46),muz,0,-r*.28,r*.78,1,.78,1);M(S(r*.15,8,6),blk,0,-r*.14,r*1.2,1.2,.85,1)}
+ if(cf.k==='wolf'){[-1,1].forEach(k=>{const e=M(new THREE.ConeGeometry(r*.28,r*.75,4),fur,k*r*.48,r*.92,-r*.08);e.rotation.z=-k*.28;const i=M(new THREE.ConeGeometry(r*.15,r*.45,4),muz,k*r*.47,r*.86,r*.02);i.rotation.z=-k*.28});
+  const sn=M(new THREE.CylinderGeometry(r*.2,r*.4,r*.95,8),fur,0,-r*.22,r*.98);sn.rotation.x=Math.PI/2;const jw=M(new THREE.CylinderGeometry(r*.16,r*.34,r*.8,8),muz,0,-r*.42,r*.9);jw.rotation.x=Math.PI/2;
+  M(S(r*.13,8,6),blk,0,-r*.13,r*1.46,1.2,.9,1);[-1,1].forEach(k=>M(new THREE.ConeGeometry(r*.3,r*.6,5),muz,k*r*.78,-r*.35,r*.1).rotation.z=k*2.1)}
+ if(cf.k==='lion'){const mn=wearMat(cf.mane);M(S(r*1.5,12,10),mn,0,-r*.05,-r*.32,1,1,.62);
+  for(let i=0;i<12;i++){const t=i/12*Math.PI*2,c=M(new THREE.ConeGeometry(r*.3,r*.7,5),mn,Math.cos(t)*r*1.45,Math.sin(t)*r*1.4-r*.05,-r*.3);c.rotation.z=t-Math.PI/2}
+  [-1,1].forEach(k=>{M(S(r*.2,8,6),fur,k*r*.64,r*.74,0,1,1,.6);M(S(r*.27),muz,k*r*.19,-r*.34,r*.8,1,.85,1)});M(S(r*.17,8,6),wearMat(0x5a2e22),0,-r*.12,r*1.08,1.3,.8,1);M(S(r*.16),muz,0,-r*.6,r*.66)}
+ /* لزق الراس بعظمة الراس: الموضع بنص الراس، والاتجاه متل وجه المقاتل وقت وضعية الراحة */
+ const c=a.clone().add(b).multiplyScalar(.5);c.y+=hh*(cf.up||-.04);hd.add(G);G.position.copy(hd.worldToLocal(c));
+ const ws=new THREE.Vector3();hd.getWorldScale(ws);G.scale.setScalar(1/ws.x);G.userData.hd=hd;G.visible=false; /* الاتجاه بيتحدد بأول فريم متحرّك (beastFace) */
+ /* كفوف: كرة بلون الفرو على كل إيد */
+ for(const s of ['Left','Right']){const h=B(s+'Hand'),md=B(s+'HandMiddle1');if(!h||!md)continue;const hp=h.getWorldPosition(new THREE.Vector3()),mp=md.getWorldPosition(new THREE.Vector3()),L=hp.distanceTo(mp);
+  const pw=new THREE.Mesh(S(L*.95,8,6),fur);pw.userData.bst=1;pw.castShadow=true;h.add(pw);pw.position.copy(h.worldToLocal(hp.lerp(mp,.75)));h.getWorldScale(ws);pw.scale.setScalar(.8/ws.x)}
+ return G}
+/* بعد أول تحديث للحركة: وجه الحيوان لقدّام متل جسم المقاتل (وضعية الراحة بالملف ممكن تكون مقلوبة) */
+function beastFace(u,G){const hd=G.userData.hd,qb=new THREE.Quaternion(),qd=new THREE.Quaternion();u.body.updateMatrixWorld(true);hd.getWorldQuaternion(qb);u.body.getWorldQuaternion(qd);
+ G.quaternion.copy(qb.invert().multiply(qd));G.userData.ok=1;G.visible=true}
 function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=!foe?curCh():null,src=ch||SRC;
  const m=THREE.SkeletonUtils.clone(src.scene);m.scale.setScalar(src.scale);m.rotation.y=Math.PI;
  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=!foe;if(foe)o.material=foeMat(o.material,u.tint);else o.material=Array.isArray(o.material)?o.material.map(x=>x.clone()):o.material.clone()}});
@@ -5670,7 +5707,8 @@ function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=
  const bone=n=>m.getObjectByName('mixamorig'+n),b={ra:bone('RightArm'),rf:bone('RightForeArm'),rh:bone('RightHand'),la:bone('LeftArm'),lf:bone('LeftForeArm'),lh:bone('LeftHand'),sp:bone('Spine2'),sp1:bone('Spine1'),lul:bone('LeftUpLeg'),ll:bone('LeftLeg'),lft:bone('LeftFoot'),rul:bone('RightUpLeg'),rl:bone('RightLeg'),rft:bone('RightFoot')};
  const rest=new Map();for(const k of ['lul','ll','lft','rul','rl','rft'])if(b[k])rest.set(b[k],b[k].quaternion.clone());
  const grip=u.guns.map((q,i)=>gripOf(u,q,i));
- u.sol={m,mx,A,b,rest,grip,D:null,dead:false,df:0,ch:ch?ch.i:-1,ax:cc?cc.ax:null};
+ u.sol={m,mx,A,b,rest,grip,D:null,dead:false,df:0,ch:ch?ch.i:-1,ax:cc?cc.ax:null,bk:foe?'':beastKey()};
+ if(!foe&&BEAST[mission]){g.updateMatrixWorld(true);u.sol.beast=buildBeast(u,m,BEAST[mission])}
  /* ظل شفاف للاعب بيبين من ورا الحيطان، بدل ما الحيط يختفي */
  if(!foe){const gh=[];m.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.ghost){const c=o.clone();c.material=GHOSTM;c.renderOrder=999;c.frustumCulled=false;c.castShadow=false;c.receiveShadow=false;c.visible=false;c.userData.ghost=1;gh.push([o,c])}});gh.forEach(([o,c])=>o.parent.add(c));u.sol.ghost=gh.map(a=>a[1])}}
 const _q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_A=new THREE.Vector3(),_B=new THREE.Vector3(),_C=new THREE.Vector3(),_E=new THREE.Vector3(),_T=new THREE.Vector3(),_Pl=new THREE.Vector3(),_G=new THREE.Vector3();
@@ -5703,7 +5741,7 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r
   const X=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LX.copy(LEGAX).applyQuaternion(c):LEGAX}; /* محور الجندي بمحاور هالشخصية */
   for(const [a,b,c] of [[B.lul,B.ll,B.lft],[B.rul,B.rl,B.rft]]){addRot(a,X(a),SG.hip*hipA);addRot(b,X(b),SG.knee*kneeA);addRot(c,X(c),SG.foot*(kneeA-hipA)*.8)}
   if(pr>0){addRot(B.sp1,X(B.sp1),SG.spine*.45*pr);addRot(B.sp,X(B.sp),SG.spine*.35*pr)}}
- g.updateMatrixWorld(true);if(g===P)wearUpdate(u);
+ g.updateMatrixWorld(true);if(g===P){if(S.beast&&!S.beast.userData.ok)beastFace(u,S.beast);wearUpdate(u)}
  if(g===P&&u.climb&&u.climb.mode!=='anim'&&u.climb.t/u.climb.dur<.86&&!((S.cw||0)>.5)){const b=S.b;[[b.la,b.lf,b.lh,1,0],[b.ra,b.rf,b.rh,-1,1]].forEach(([s,e,h,side,i])=>{if(!s)return;
    s.getWorldPosition(_Pl);_Pl.add(g.localToWorld(_v1.set(side*.5,-.6,-.5)).sub(g.position));ik2(s,e,h,u.climb.hands[i].clone(),_Pl.clone())});return}
  const q=u.guns[u.w],gp=S.grip[u.w],b=S.b;if(!q||!gp||!q.visible)return;
@@ -5734,7 +5772,7 @@ function grasp(g,S,h,q,k,side){const nm=h.name,F=n=>h.getObjectByName(nm+n),mid=
   _v2.crossVectors(_v1,_pn);if(_v2.lengthSq()<1e-8)continue;rotW(b,_v2.normalize(),[.9,1.1,.7][j-1])}
  const t2=F('Thumb2'),t3=F('Thumb3');if(t2&&t3){t2.getWorldPosition(_A);t3.getWorldPosition(_B);_v1.subVectors(_B,_A).normalize();_v2.crossVectors(_v1,_pn);if(_v2.lengthSq()>1e-8)rotW(t2,_v2.normalize(),.4)}}
 const _real=new Set();
-function solUpd(dt){if(!SRC)return;{const u=P.userData,c=curCh(),want=c?c.i:-1;if(u.sol&&!u.dying&&u.sol.ch!==want)unreal(P);if(!c)loadChar(wantChar())}realify(P);for(const e of en)realify(e.g);
+function solUpd(dt){if(!SRC)return;{const u=P.userData,c=curCh(),want=c?c.i:-1;if(u.sol&&!u.dying&&(u.sol.ch!==want||u.sol.bk!==beastKey()))unreal(P);if(!c)loadChar(wantChar())}realify(P);for(const e of en)realify(e.g);
  _real.clear();_real.add(P);for(const e of en)_real.add(e.g);for(const e of dead)_real.add(e.g);for(const g of _real)solOne(g,dt)}
 /* القطع الصغيرة كتير (براغي، حجار، دواير عالأرض) ظلها ما بيبين بس بتكلّف رسمة زيادة بممر الظل */
 const _ps=new THREE.Vector3();

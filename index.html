@@ -170,6 +170,8 @@ html,body{background:#0e1711}
 #iplay{background:var(--acc);color:#222;font-size:20px;padding:14px 34px;box-shadow:0 0 22px #e8b92366}
 #inew,#ishop{background:#0009;color:#f3e3b5;border:1.5px solid #f3e3b588!important;font-size:15px;padding:9px 18px}
 @keyframes ifade{to{opacity:1}}
+#isnd{position:absolute;right:14px;top:calc(7vh + 10px);font-size:13px;font-weight:700;color:#f3e3b5;background:#0008;border:1px solid #f3e3b555;border-radius:20px;padding:5px 12px;animation:ipulse 1.6s ease-in-out infinite}
+@keyframes ipulse{50%{opacity:.45}}
 @media (orientation:landscape) and (max-height:520px){
 #intro .ititle{font-size:30px;top:calc(7vh + 6px)}#intro .ititle small{font-size:12px}
 #intro .icrawl{top:calc(7vh + 64px);bottom:calc(7vh + 66px)}#intro .itext{font-size:15px;left:18%;right:18%}
@@ -205,6 +207,7 @@ html,body{background:#0e1711}
 <p>🕹️ الجويستيك (أو WASD) للحركة<br>👆 اسحب لتدوّر الكاميرا، وبإصبعين للتقريب<br>🔫 زر النار (أو Space)، والتصويب تلقائي<br>🛡️ قف جنب ساتر بلا ما تطخ لتختبي<br>🧗 قرّب من جدار عالي واكبس «تسلّق»<br>🏰 فجّر الباب، ألهِ الحراس، أو تسلّق السور<br>⇄ بدّل السلاح (أو Q) · 🔭 سكوب القنّاصة (أو E)<br>🩸 أكياس الدم بتزيد صحتك</p>
 <h3>بالتوفيق يا بطل</h3>
 </div></div>
+<div id="isnd">🔊 اكبس عالشاشة للموسيقى</div>
 <div class="ibtns"><button id="iplay"></button><div><button id="inew">لعبة جديدة</button><button id="ishop">🛒 المتجر</button></div></div>
 </div>
 <div id="toast"></div>
@@ -5171,7 +5174,7 @@ $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 $('ob').onclick=()=>{initAudio();$('ob2').style.display='none';cb&&cb()};
 $('ob2').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
 $('savebtn').onclick=()=>{save();toast('💾 انحفظت اللعبة. لما ترجع بتكمّل من بداية المرحلة '+mission)};
-$('mute').onclick=()=>{muted=!muted;initAudio();if(master)master.gain.value=muted?0:.7;put('mute',ico(muted?'mute':'sound'));$('mute').blur()};
+$('mute').onclick=()=>{muted=!muted;initAudio();if(muted)IMUS.pause();else if($('intro').style.display==='block')introMusic(true);if(master)master.gain.value=muted?0:.7;put('mute',ico(muted?'mute':'sound'));$('mute').blur()};
 let tt;function toast(s){const t=$('toast');if(s.includes('<svg'))t.innerHTML=s;else t.textContent=s;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2000)}
 function hud(){if(cash>LC)EARN+=cash-LC;LC=cash;put('hp',ico('heart')+' '+Math.max(0,Math.ceil(hp)));put('cash',ico('cash')+' '+cash);put('gd',ico('coin')+' '+gold);const hunting=state==='hunt'||state==='brief';
  put('wp',hunting?ico('gem')+' '+gems+' | '+(uv?ico('uv')+' ':'')+ico(tool)+' '+TNAME[tool]:ico(W[wi].ic)+' '+W[wi].n+' | 👹 الأعداء: '+en.length+' من '+total);if(!hunting)put('fire',ico(W[wi].ic));
@@ -5795,7 +5798,12 @@ hud();follow();
 /* شاشة البداية */
 function intro(){const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';
  $('inew').style.display=cont?'':'none';$('ishop').style.display=HAS?'':'none';hide();$('intro').style.display='block'}
-$('iplay').onclick=()=>{initAudio();$('intro').style.display='none';startMission()};
+/* موسيقى المقدمة: المتصفح ما بيسمح بالصوت قبل أول لمسة، فبتبلّش مع أول كبسة عالشاشة، وبتطفى بالتدريج لما تبلّش اللعب */
+const IMUS=new Audio('sfx/intro.mp3');IMUS.loop=true;IMUS.preload='auto';IMUS.volume=.85;let imFade=null;
+function introMusic(on){clearInterval(imFade);if(on){if(muted)return;IMUS.volume=.85;IMUS.play().then(()=>{$('isnd').style.display='none'}).catch(()=>{});return}
+ if(IMUS.paused)return;imFade=setInterval(()=>{IMUS.volume=Math.max(0,IMUS.volume-.06);if(IMUS.volume<=0){clearInterval(imFade);IMUS.pause()}},80)}
+$('intro').addEventListener('pointerdown',()=>{if(IMUS.paused)introMusic(true)});
+$('iplay').onclick=()=>{initAudio();introMusic(false);$('intro').style.display='none';startMission()};
 $('inew').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
 $('ishop').onclick=()=>{initAudio();$('intro').style.display='none';show('🛒 المتجر','اشتري ترقيات بالمصاري، وملابس وإكسسوارات بالذهب','⬅️ رجوع',()=>{hide();intro()});$('hero').style.display='none';renderShop()};
 intro();

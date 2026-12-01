@@ -4717,14 +4717,14 @@ function anim(g,dt,crouch){const u=g.userData,p=g.position,l=u.last||(u.last={x:
   /* أخفض نقطة في الحذاء تحدد ارتفاع الجسم فوق الأرض */
   const t=hip+knee+ankle;low=Math.min(low,.95-Math.cos(spread)*(.48*Math.cos(hip)+.37*Math.cos(hip+knee))-.1*Math.cos(t)-Math.max(.27*Math.sin(t),-.11*Math.sin(t)))});
  air=Math.max(0,Math.sin(2*(u.ph-Math.PI*.75)))*.09*r*r*(1-side);
- u.body.position.y=mix(mix(-low+air,-.45,c),.3,u.pr);u.body.rotation.x=u.pr*Math.PI/2;u.body.position.z=-1.0*u.pr;
+ u.body.position.y=mix(mix(-low+air,-.45,c),u.sol?PRN.y:.3,u.pr);u.body.rotation.x=u.pr*Math.PI/2;u.body.position.z=-1.0*u.pr;
  u.up.rotation.x=mix(c*.28+r*.22*f+.3*u.cw,-.2,u.pr);u.up.rotation.y=Math.sin(u.ph)*.08*r*(1-side);u.up.rotation.z=-lat*r*.08;
  /* رفع البندقية عند الاقتراب من حاجز حتى لا تخترقه */
  const sx=Math.sin(g.rotation.y),sz=Math.cos(g.rotation.y),tight=!(p.y>1)&&[.75,1.05,1.4,1.65].some(m=>cov.some(o=>!o.low&&inside(o,p.x+sx*m,p.z+sz*m,.05)));
- u.arms.rotation.x+=((u.st===2?-1.05:tight?-1.35:0)-u.arms.rotation.x)*Math.min(1,dt*14);
+ u.arms.rotation.x+=((u.st===2?(u.sol?PRN.arm:-1.05):tight?-1.35:0)-u.arms.rotation.x)*Math.min(1,dt*14);
  /* البندقية مائلة أمام الصدر أثناء الراحة، وموجهة للأمام أثناء إطلاق النار */
  u.hot=u.ft>0?1:Math.max(0,(u.hot||0)-dt);const ease=u.w===1&&!u.hot&&!tight&&u.gun.visible,q=Math.min(1,dt*(ease?6:30));
- u.arms.rotation.y+=((ease?-.6*u.hand:0)-u.arms.rotation.y)*q; /* الفوهة لجوّا (قدام الصدر) مش لبرّا، لتوصلها الإيد القدامية */u.arms.position.z+=((ease?.3:.1)-u.arms.position.z)*q;
+ u.arms.rotation.y+=((ease?-.6*u.hand:0)-u.arms.rotation.y)*q; /* الفوهة لجوّا (قدام الصدر) مش لبرّا، لتوصلها الإيد القدامية */{const pz=u.st===2&&u.sol?PRN.az:ease?.3:.1;u.arms.position.z+=(pz-u.arms.position.z)*q}
  u.ft-=dt;u.flash.visible=u.ft>0}
 const P=man(false,0);P.position.set(0,0,22);scene.add(P);
 
@@ -5926,7 +5926,7 @@ function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=
  const cc=ch?charFor(ch,m):null,mx=new THREE.AnimationMixer(m),A={};(cc?cc.base:SRC.anims).forEach(c=>A[c.name]=mx.clipAction(c));
  for(const k in CLIPS){const a=mx.clipAction(cc?cc.extra[k]:CLIPS[k]);if(DEATHS.includes(k)||k==='ClimbTop'||k==='ClimbDown'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}A[k]=a}
  ['Idle','Walk','Run'].forEach(n=>{A[n].play();A[n].time=Math.random()*A[n].getClip().duration;A[n].setEffectiveWeight(n==='Idle'?1:0)});
- const bone=n=>m.getObjectByName('mixamorig'+n),b={ra:bone('RightArm'),rf:bone('RightForeArm'),rh:bone('RightHand'),la:bone('LeftArm'),lf:bone('LeftForeArm'),lh:bone('LeftHand'),sp:bone('Spine2'),sp1:bone('Spine1'),lul:bone('LeftUpLeg'),ll:bone('LeftLeg'),lft:bone('LeftFoot'),rul:bone('RightUpLeg'),rl:bone('RightLeg'),rft:bone('RightFoot')};
+ const bone=n=>m.getObjectByName('mixamorig'+n),b={ra:bone('RightArm'),rf:bone('RightForeArm'),rh:bone('RightHand'),la:bone('LeftArm'),lf:bone('LeftForeArm'),lh:bone('LeftHand'),sp:bone('Spine2'),sp1:bone('Spine1'),nk:bone('Neck'),hd:bone('Head'),lul:bone('LeftUpLeg'),ll:bone('LeftLeg'),lft:bone('LeftFoot'),rul:bone('RightUpLeg'),rl:bone('RightLeg'),rft:bone('RightFoot')};
  const rest=new Map();for(const k of ['lul','ll','lft','rul','rl','rft'])if(b[k])rest.set(b[k],b[k].quaternion.clone());
  const grip=u.guns.map((q,i)=>gripOf(u,q,i));
  u.sol={m,mx,A,b,rest,grip,D:null,dead:false,df:0,ch:ch?ch.i:-1,ax:cc?cc.ax:null,bk:foe?'':beastKey()};
@@ -5943,7 +5943,7 @@ function ik2(a,b,c,T,pole){a.getWorldPosition(_A);b.getWorldPosition(_B);c.getWo
  const x=(l1*l1-l2*l2+d*d)/(2*d),y=Math.sqrt(Math.max(0,l1*l1-x*x));_v2.subVectors(pole,_A);_v2.addScaledVector(n,-_v2.dot(n)).normalize();
  _E.copy(_A).addScaledVector(n,x).addScaledVector(_v2,y);_T.copy(_A).addScaledVector(n,d);
  aimBone(a,_A,_B,_E);b.getWorldPosition(_B);c.getWorldPosition(_C);aimBone(b,_B,_C,_T)}
-const LEGAX=new THREE.Vector3(1,0,0),_LX=new THREE.Vector3(),SG={hip:-1,knee:1,foot:-1,spine:1};
+const LEGAX=new THREE.Vector3(1,0,0),_LX=new THREE.Vector3(),LEGAZ=new THREE.Vector3(0,0,1),_LZ=new THREE.Vector3(),PRN={az:-.25,y:.12,arm:-1.45,sp:-.3,sp2:-.25,nk:-.5,hd:-.4,spread:.25,kh:.6,knee:1,ft:0} /* وضعية الانبطاح: جسم لاصق بالأرض، صدر وراس مرفوعين، السلاح قدّام الكتف، إجرين مفتوحين وركبة مطوية */,SG={hip:-1,knee:1,foot:-1,spine:1};
 function addRot(b,ax,a){if(!b||!a)return;_q.setFromAxisAngle(ax,a);b.quaternion.multiply(_q)}
 /* حركة موت عشوائية من ملفات Mixamo */
 function pickDeath(g){const S=g.userData.sol;if(!S||!DEATHS.length)return false;S.D=S.A[DEATHS[Math.floor(Math.random()*DEATHS.length)]];return true}
@@ -5960,9 +5960,12 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;const r
  /* وضعيات من الكود فوق حركة المشي: جلوس، مشي محني، قفز، انبطاح */
  {const B=S.b,cr=u.cr||0,cw=u.cw||0,pr=u.pr||0,ar=u.air||0,ac=ar*(1-(S.cw||0)),hipA=(1.5*cr+.7*cw+1.0*ac)*(1-pr),kneeA=(2.2*cr+1.15*cw+1.6*ac)*(1-pr);
   if(pr>0)S.rest.forEach((q,b)=>b.quaternion.slerp(q,pr*.92));
-  const X=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LX.copy(LEGAX).applyQuaternion(c):LEGAX}; /* محور الجندي بمحاور هالشخصية */
+  const X=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LX.copy(LEGAX).applyQuaternion(c):LEGAX}, /* محور الجندي بمحاور هالشخصية */
+   Z=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LZ.copy(LEGAZ).applyQuaternion(c):LEGAZ};
   for(const [a,b,c] of [[B.lul,B.ll,B.lft],[B.rul,B.rl,B.rft]]){addRot(a,X(a),SG.hip*hipA);addRot(b,X(b),SG.knee*kneeA);addRot(c,X(c),SG.foot*(kneeA-hipA)*.8)}
-  if(pr>0){addRot(B.sp1,X(B.sp1),SG.spine*.45*pr);addRot(B.sp,X(B.sp),SG.spine*.35*pr)}}
+  if(pr>0){addRot(B.sp1,X(B.sp1),PRN.sp*pr);addRot(B.sp,X(B.sp),PRN.sp2*pr);addRot(B.nk,X(B.nk),PRN.nk*pr);addRot(B.hd,X(B.hd),PRN.hd*pr);
+   /* الإجرين مفتوحين شوي، واليمين ركبتها مطوية لبرّا متل المنبطح الحقيقي */
+   addRot(B.lul,Z(B.lul),PRN.spread*pr);addRot(B.rul,Z(B.rul),-PRN.spread*1.4*pr);addRot(B.rul,X(B.rul),SG.hip*PRN.kh*pr);addRot(B.rl,X(B.rl),SG.knee*PRN.knee*pr);addRot(B.lft,X(B.lft),PRN.ft*pr);addRot(B.rft,X(B.rft),PRN.ft*pr)}}
  g.updateMatrixWorld(true);if(g===P){if(S.beast&&!S.beast.userData.ok)beastFace(u,S.beast);wearUpdate(u)}
  gunFit(g,S,u);
  if(g===P&&u.climb&&u.climb.mode!=='anim'&&u.climb.t/u.climb.dur<.86&&!((S.cw||0)>.5)){const b=S.b;[[b.la,b.lf,b.lh,1,0],[b.ra,b.rf,b.rh,-1,1]].forEach(([s,e,h,side,i])=>{if(!s)return;

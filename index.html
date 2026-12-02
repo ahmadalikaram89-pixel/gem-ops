@@ -6171,7 +6171,7 @@ hud();follow();
 function intro(){const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';
  $('inew').style.display=cont?'':'none';$('ishop').style.display=HAS?'':'none';hide();$('intro').style.display='block'}
 /* موسيقى المقدمة: المتصفح ما بيسمح بالصوت قبل أول لمسة، فبتبلّش مع أول كبسة عالشاشة، وبتطفى بالتدريج لما تبلّش اللعب */
-const IMUS=new Audio('sfx/intro.mp3');IMUS.loop=true;IMUS.preload='auto';IMUS.volume=.85;let imFade=null;
+const IMUS=new Audio('sfx/intro.mp3');IMUS.loop=true;IMUS.preload='none';IMUS.volume=.85;let imFade=null;
 function introMusic(on){clearInterval(imFade);if(on){if(muted)return;IMUS.volume=.85;IMUS.play().then(()=>{$('isnd').style.display='none'}).catch(()=>{});return}
  if(IMUS.paused)return;imFade=setInterval(()=>{IMUS.volume=Math.max(0,IMUS.volume-.06);if(IMUS.volume<=0){clearInterval(imFade);IMUS.pause()}},80)}
 $('intro').addEventListener('pointerdown',()=>{if(IMUS.paused)introMusic(true)});
@@ -6186,7 +6186,9 @@ $('ilang').textContent=LANG==='en'?'🌐 عربي':'🌐 English';
 $('ilang').onclick=()=>{try{localStorage.setItem('mk_lang',LANG==='en'?'ar':'en')}catch(e){}location.reload()};
 $('ishop').onclick=()=>{initAudio();$('intro').style.display='none';show('🛒 المتجر','اشتري ترقيات بالمصاري، وملابس وإكسسوارات بالذهب','⬅️ رجوع',()=>{hide();intro()});$('hero').style.display='none';offerShop(true)};
 intro();
-mission=CUR;loadSoldier();loadGuns();loadC17();
+mission=CUR;loadSoldier();
+/* ترتيب التحميل: الجندي والحركات أول (بيلزموا لشاشة البداية)، وبعدين الأسلحة وطيارة الإنزال والموسيقى */
+{const later=()=>{if(!SRC)return setTimeout(later,250);loadGuns();loadC17();if(IMUS.preload!=='auto'){IMUS.preload='auto';IMUS.load()}};later()}
 requestAnimationFrame(loop);
 </script>
 </body>

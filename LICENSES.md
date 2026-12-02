@@ -13,4 +13,4 @@ Code: © Ahmad Saadat. three.js r128 (MIT).
 | Animal heads, explosions, buildings, props | in `index.html` | made in code | own | ✅ |
 | Intro music | `sfx/intro.mp3` | ElevenLabs (generated, paid plan) | commercial use allowed | ✅ owner confirmed paid plan |
 | Sound effects | `sfx/*.mp3` (except intro) | ElevenLabs Sound Effects v2 (generated 2026-12-02, paid plan), replacing the first-version sounds of unknown origin | commercial use allowed | ✅ |
-| Terrain textures | `*.jpg`, `t/*.jpg` | likely ambientCG / Poly Haven | CC0 if so | ❓ owner to confirm source |
+| Terrain textures | `*.jpg`, `t/*.jpg` | licensed source provided by the owner | licensed | ✅ owner confirmed |

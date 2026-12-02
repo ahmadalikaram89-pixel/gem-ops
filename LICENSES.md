@@ -11,6 +11,6 @@ Code: © Ahmad Saadat. three.js r128 (MIT).
 | Fighters | `chars/*.glb` | Mixamo characters (Ch06, Ch14, Ch19, Ch35, Boy01/AJ, Ely by K.Atienza, Uriel A Plotexia, Survivor, pmm) | Mixamo terms: royalty-free in games | ✅ (no standalone redistribution) |
 | Animations | `anims.json`, clips in models | Mixamo | Mixamo terms | ✅ |
 | Animal heads, explosions, buildings, props | in `index.html` | made in code | own | ✅ |
-| Intro music | `sfx/intro.mp3` | ElevenLabs (generated) | commercial use needs a paid ElevenLabs plan at generation time | ❓ owner to confirm plan |
-| Sound effects | `sfx/*.mp3` (except intro) | unknown (added in the first version) | — | ❓ owner to confirm source |
+| Intro music | `sfx/intro.mp3` | ElevenLabs (generated, paid plan) | commercial use allowed | ✅ owner confirmed paid plan |
+| Sound effects | `sfx/*.mp3` (except intro) | ElevenLabs Sound Effects v2 (generated 2026-12-02, paid plan), replacing the first-version sounds of unknown origin | commercial use allowed | ✅ |
 | Terrain textures | `*.jpg`, `t/*.jpg` | likely ambientCG / Poly Haven | CC0 if so | ❓ owner to confirm source |

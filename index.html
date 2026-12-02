@@ -4821,6 +4821,7 @@ function fortFade(){if(!FORTM){FORTM=[];scene.traverse(o=>{if(o.isMesh&&o.materi
  if(M_fortF.map!==M_fort.map){M_fortF.map=M_fort.map;M_fortF.needsUpdate=true}
  const a=cam.position;_ft.set(P.position.x,P.position.y+1.1,P.position.z);const d=a.distanceTo(_ft);_fray.set(a,_ft.sub(a).normalize());
  let occ=false;for(const f of FORTM){if(f.o.material!==M_fort)f.o.material=M_fort;if(!occ&&f.o.parent&&_fray.intersectBox(f.b,_fv)&&a.distanceTo(_fv)<d-.4)occ=true}
+ {const B=THB[curTh];if(!occ&&B&&B.occ)for(const bb of B.occ)if(_fray.intersectBox(bb,_fv)&&a.distanceTo(_fv)<d-.4){occ=true;break}} /* بنايات المدينة: خيال المقاتل بيبيّن من وراها */
  const S=P.userData.sol;if(S&&S.ghost)S.ghost.forEach(g=>g.visible=occ&&P.visible&&!P.userData.dying)}
 const inFort=p=>Math.abs(p.x)<13&&p.z<GZ&&p.z>-43;
 function fortWall(x,z,w,d){const horiz=w>d,L=horiz?w:d,n=Math.max(1,Math.round(L/2.6)),s=L/n;
@@ -4923,9 +4924,16 @@ function peaks(list,texk,snow,tint){const gs=[];const ct=new THREE.Color(tint||0
 const ring=(n,r0,r1,f)=>{const out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2+rnd(-.12,.12),d=rnd(r0,r1);const p=[Math.sin(a)*d,Math.cos(a)*d];if(!f||f(p))out.push(p)}return out};
 const addCov=(B,c)=>{cov.push(c);B.cv.push(c);return c};
 
+/* صخور كبيرة صلبة بين مكان المعركة والأطراف: بتتخبّى وراها وبتلف حواليها */
+function outcrops(B,n,texk,tint,bad){const g=B.g,list=[],got=[];
+ for(let i=0,k=0;k<n&&i<600;i++){const a=rnd(0,TAU),d=rnd(48,76),x=Math.sin(a)*d,z=Math.cos(a)*d,r=rnd(3,6.5);
+  if(bad&&bad(x,z)||CAMP_SPOTS.some(([cx,cz])=>Math.hypot(x-cx,z-cz)<r+8)||Math.hypot(x,z-22)<r+6||got.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+3.5))continue;
+  got.push({x,z,r});list.push([x,z,r,rnd(3.5,8),10]);k++}
+ if(list.length)g.add(peaks(list,texk,false,tint));for(const o of got)addCov(B,{x:o.x,z:o.z,r:o.r*1.05})}
 const BUILD={
+forest(B){const g=B.g;outcrops(B,12,'rockface',0xb9b6aa)},
 /* ---------- قلعة الساحل: بحر، نخل، رمل، قارب، منارة، جروف ---------- */
-coast(B){const g=B.g;
+coast(B){const g=B.g;outcrops(B,10,'cliff',0xe8dcc0,(x,z)=>x>40||z>40);
  const seaT=tex(256,(c,s)=>{c.fillStyle='#2a6a88';c.fillRect(0,0,s,s);for(let i=0;i<500;i++){c.fillStyle=['#3b84a3','#246080','#4c97b3','#1f5672'][i%4];c.fillRect(Math.random()*s,Math.random()*s,8+Math.random()*30,1+Math.random()*2)}
   for(let i=0;i<160;i++){c.fillStyle='rgba(255,255,255,'+(Math.random()*.35)+')';c.fillRect(Math.random()*s,Math.random()*s,2+Math.random()*10,1)}},30,30);
  const seaM=new THREE.MeshPhongMaterial({map:seaT,color:0xcfe6ee,shininess:90,specular:0x6b8fa3,transparent:true,opacity:.95});
@@ -4970,7 +4978,7 @@ coast(B){const g=B.g;
    s.buffer=noiseBuf;s.loop=true;f.type='lowpass';f.frequency.value=520;g1.gain.value=.05;o.frequency.value=.12;og.gain.value=.035;o.connect(og);og.connect(g1.gain);s.connect(f);f.connect(g1);g1.connect(g2);g2.connect(master);s.start();o.start();g2.gain.value=curTh==='coast'?1:0;B.snd=g2}}},
 
 /* ---------- الجبال: قمم تلجية حوالين، صخور كبيرة، بقع تلج ---------- */
-mountain(B){const g=B.g;
+mountain(B){const g=B.g;outcrops(B,16,'rockface',0xd8d4c8);
  g.add(peaks(ring(18,150,205).map(([x,z])=>[x,z,rnd(32,55),rnd(45,85),11]),'rockface',true));
  g.add(peaks(ring(16,104,128).map(([x,z])=>[x,z,rnd(12,20),rnd(14,26),9]),'rockface',false,0xd8d4c8));
  const big=M_rock||new THREE.MeshLambertMaterial({map:ttex('rockface',1,1)});
@@ -4986,8 +4994,11 @@ city(B){const g=B.g;
  const roofM=lam(0x4a4a48);
  const box=(w,h,d)=>{const gg=new THREE.BoxGeometry(w,h,d),uv=gg.attributes.uv,dm=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let j=0;j<4;j++){const i=f*4+j;uv.setXY(i,uv.getX(i)*Math.max(1,Math.round(dm[f][0]/8)),uv.getY(i)*Math.max(1,Math.round(dm[f][1]/12)))}return gg};
  const per=[[],[],[],[]],roofs=[];
- for(let x=-140;x<=140;x+=14)for(let z=-140;z<=140;z+=14){if(Math.hypot(x,z)<96)continue;if(Math.random()<.15)continue;const w=rnd(8,12.5),d=rnd(8,12.5),h=12*Math.round(rnd(1,3.6));
-  const k=Math.floor(Math.random()*4),gg=box(w,h,d);gg.translate(x+rnd(-1,1),h/2,z+rnd(-1,1));per[k].push(gg);const rg=new THREE.BoxGeometry(w+.4,.5,d+.4);rg.translate(x,h+.25,z);roofs.push(rg)}
+ for(let x=-140;x<=140;x+=14)for(let z=-140;z<=140;z+=14){const rr=Math.hypot(x,z),near=rr<96;if(rr<52)continue;
+  /* البنايات القريبة صلبة وواطية شوي، وبيناتها شوارع لتتنقّل وتتخبّى */
+  if(near&&(Math.abs(x)<8||CAMP_SPOTS.some(([cx,cz])=>Math.hypot(x-cx,z-cz)<13)||Math.random()<.22))continue;if(!near&&Math.random()<.15)continue;
+  const w=rnd(8,10.5),d=rnd(8,10.5),h=near?3.6*Math.round(rnd(1,2.4)):12*Math.round(rnd(1,3.6)),ox=near?0:rnd(-1,1),oz=near?0:rnd(-1,1);
+  const k=Math.floor(Math.random()*4),gg=box(w,h,d);gg.translate(x+ox,h/2,z+oz);per[k].push(gg);if(near){addCov(B,{x:x+ox,z:z+oz,hx:w/2,hz:d/2});(B.occ=B.occ||[]).push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,h,z+d/2)))}const rg=new THREE.BoxGeometry(w+.4,.5,d+.4);rg.translate(x,h+.25,z);roofs.push(rg)}
  per.forEach((l,k)=>{if(l.length){const m=new THREE.Mesh(mergeG(l),mats[k]);m.receiveShadow=true;g.add(m)}});g.add(new THREE.Mesh(mergeG(roofs),roofM));
  /* بنايات مهدّمة جوا (تتخبى فيها) */
  const ruinM=mats[0];
@@ -5007,7 +5018,7 @@ city(B){const g=B.g;
  const lineM=new THREE.MeshBasicMaterial({color:0xe8e2c8});for(let z=-14;z<=28;z+=3){const m=new THREE.Mesh(geo('dash',()=>new THREE.PlaneGeometry(.15,1.4)),lineM);m.rotation.x=-Math.PI/2;m.position.set(0,.035,z);g.add(m)}},
 
 /* ---------- المستعمرة: قباب، وحدات سكن، ألواح شمسية، خزانات، برج اتصالات، هضاب حمرا ---------- */
-colony(B){const g=B.g;
+colony(B){const g=B.g;outcrops(B,12,'redwall',0xe0a27a);
  const white=new THREE.MeshPhongMaterial({color:0xe9e4da,shininess:40}),stripe=lam(0xc0562a),dark=lam(0x2b2e33),steel=new THREE.MeshPhongMaterial({color:0x9aa1a8,shininess:60});
  g.add(peaks(ring(18,110,160).map(([x,z])=>[x,z,rnd(14,26),rnd(10,24),8]),'redwall',false,0xe0a27a));
  /* قباب */

@@ -1,0 +1,16 @@
+# Gem Ops — asset licenses
+
+Code: © Ahmad Saadat. three.js r128 (MIT).
+
+| Asset | Files | Source | License | Status |
+|---|---|---|---|---|
+| Truck URAL-4320 | `vehicles/ural.glb` | zhe_kan — sketchfab.com/3d-models/ural-4320-soviet-army-truck-e3aadc206ef2413c90f350a3f4e8a5cd | CC BY 4.0 (credited in game) | ✅ verified (metadata in file) |
+| C-17 Globemaster III | `vehicles/c17.glb` | Muhamad Mirza Arrafi — sketchfab.com/3d-models/boeing-c-17b-globemaster-iii-2f58a20aa82f404889ff8870f14ddd67 | CC BY 4.0 (credited in game) | ✅ verified; ⚠️ carries "U.S. AIR FORCE" markings (trademark — consider removing for app stores) |
+| Guns | `guns/*.glb` | Quaternius (via Poly Pizza) | CC0 | ✅ |
+| Soldier (level 1 + enemies) | `soldier.glb` | Mixamo "Vanguard" (three.js example model) | Mixamo terms: royalty-free in games | ✅ (no standalone redistribution) |
+| Fighters | `chars/*.glb` | Mixamo characters (Ch06, Ch14, Ch19, Ch35, Boy01/AJ, Ely by K.Atienza, Uriel A Plotexia, Survivor, pmm) | Mixamo terms: royalty-free in games | ✅ (no standalone redistribution) |
+| Animations | `anims.json`, clips in models | Mixamo | Mixamo terms | ✅ |
+| Animal heads, explosions, buildings, props | in `index.html` | made in code | own | ✅ |
+| Intro music | `sfx/intro.mp3` | ElevenLabs (generated, paid plan) | commercial use allowed | ✅ owner confirmed paid plan |
+| Sound effects | `sfx/*.mp3` (except intro) | ElevenLabs Sound Effects v2 (generated 2026-12-02, paid plan), replacing the first-version sounds of unknown origin | commercial use allowed | ✅ |
+| Terrain textures | `*.jpg`, `t/*.jpg` | likely ambientCG / Poly Haven | CC0 if so | ❓ owner to confirm source |

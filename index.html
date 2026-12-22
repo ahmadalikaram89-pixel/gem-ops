@@ -5204,7 +5204,7 @@ const POSTS=[[-6.5,GZ,'l'],[6.5,GZ,'r'],[-13,-24,'w'],[13,-24,'e']];
 /* أنواع الأعداء الجديدة بالساحة: مقتحم (رمادي غامق، سريع، رشقة من قريب) وقنّاص (أخضر، ثابت وبعيد، بيأشّر بليزر أحمر قبل ما يطخ) */
 const TINT={rush:0x4a4a52,snip:0x5f7a45};let SNIPHINT=0,RUSHHINT=0;
 const fieldKind=i=>mission===3&&i>=1&&i<=3?'rush':mission===6&&i<=2?'snip':mission>=2&&i===0?'snip':mission>=2&&i===1?'rush':mission>=4&&i===2?'rush':'field';
-function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='rush'||kind==='snip'?1:kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);g.userData.kind=kind;const e={g,w,kind:kind||'yard',hp:3+Math.floor(mission/2),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
+function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='rush'||kind==='snip'?1:kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);g.userData.kind=kind;const e={g,w,kind:kind||'yard',hp:3+Math.floor(ML()/2),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
  if(kind==='guard'){const q=POSTS[slot];g.position.set(q[0],FH,q[1]);e.wc=FW[q[2]]}
  else if(kind==='field'||kind==='rush'){let x,z,i=0;do{x=rnd(-30,30);z=rnd(-12,2)}while(!free(x,z,.8)&&++i<80);g.position.set(x,0,z)}
  else if(kind==='snip'){let x,z,i=0;do{x=(Math.random()<.5?-1:1)*rnd(16,32);z=rnd(-15,-4)}while(!free(x,z,.8)&&++i<120);g.position.set(x,0,z)}
@@ -5256,7 +5256,7 @@ function enemyAI(dt){const lr=breach&&breach.active?breach.m.position:null;
   let gx=t.x,gz=t.z;
   if(cross){const out=inFort(p),lined=Math.abs(p.x)<1.5&&Math.abs(p.z-GZ)<3.6;gx=0;gz=GZ+(out===lined?3.4:-3.2)}
   const mx=gx-p.x,mz=gz-p.z,md=Math.hypot(mx,mz)||1;
-  if(fooled?cross||md>2.5:d>(rush?2.2:8)||!see){const s=(2.2+mission*.15)*(fooled?1.25:1)*(rush?1.75:1),ox=p.x,oz=p.z;let vx=mx/md,vz=mz/md;
+  if(fooled?cross||md>2.5:d>(rush?2.2:8)||!see){const s=(2.2+Math.min(ML(),28)*.15)*(fooled?1.25:1)*(rush?1.75:1),ox=p.x,oz=p.z;let vx=mx/md,vz=mz/md;
    if(e.stuck>0){e.stuck-=dt;const a=vx;vx=-vz*e.side+a*.2;vz=a*e.side+vz*.2}
    p.x+=vx*s*dt;p.z+=vz*s*dt;push(p,BODY);
    if(e.stuck<=0&&Math.hypot(p.x-ox,p.z-oz)<s*dt*.55){e.stuck=rnd(.8,1.8);e.side*=-1}}
@@ -5470,6 +5470,37 @@ const LV=[
  {f:'صقر الجو',th:'city',camps:4,tur:4,mines:10,boss:1,start:2,far:1,ehel:2,news:'✈️ قدرة جديدة: طيارة F-14!\n🚀 بتطير بسرعة وبتطلق صواريخ عالأهداف\n🚁 هليكوبترات عدو سودا بتلاحقك · 🪂 بتقفز بالمظلة وين ما بدك'},
  {f:'قائد الدبابة',th:'colony',camps:4,tur:4,mines:14,boss:1,start:2,news:'🛡️ قدرة جديدة: دبابة T-72!\n💥 مدفعها بيهد الأبراج والمخازن بضربة أو تنتين\n🔫 رصاص العدو ما بيأثّر فيها كتير، بس انتبه من الألغام'},
  {f:'قبطان البحر',th:'coast',camps:2,tur:2,mines:6,boss:1,start:2,naval:1,news:'🚤 قدرة جديدة: زورق سريع!\n🌊 سوق بالبحر وطخ وإنت سايق\n🚢 تلات زوارق عدو وبارجة حربية بتقصفك من البحر'}];
+/* ===== مولّد المراحل 21–100: 8 فصول جديدة، كل فصل 10 مراحل؛ المهمة والمركبات والصعوبة بتتغيّر من مرحلة لمرحلة، وآخر مرحلة بكل فصل زعيم ===== */
+const tl=(a,e)=>LANG==='en'?e:a;
+const CHAP={3:['الصحرا الحمرا','The Red Desert','colony'],4:['غابة الظلال','The Shadow Forest','forest'],5:['قمم التلج','The Snow Peaks','mountain'],6:['المدينة الكبيرة','The Big City','city'],
+ 7:['جزر النار','The Fire Islands','coast'],8:['القاعدة السرية','The Secret Base','colony'],9:['العاصفة','The Storm','mountain'],10:['المعركة الأخيرة','The Final Battle','city']};
+const chapOf=m=>Math.floor((m-1)/10)+1;
+(function(){const RK=[['عريف','Corporal'],['رقيب','Sergeant'],['ملازم','Lieutenant'],['نقيب','Captain'],['رائد','Major'],['مقدّم','Lt. Colonel'],['عقيد','Colonel'],['عميد','Brigadier'],['لواء','General'],['زعيم','Warlord']];
+ const TH=['forest','coast','mountain','city','colony'],TY=['depots','towers','kills','speed','boss','heli','depots','towers','nohit','final'];
+ const VS=['car','heli','tank','jet','car tank','heli jet','tank','car heli','jet tank','car heli jet tank'],VE={car:'🚙',heli:'🚁',jet:'✈️',tank:'🛡️',boat:'🚤'};
+ const kills=()=>Object.values(MS.k).reduce((a,b)=>a+b,0);
+ for(let m=21;m<=100;m++){const c=chapOf(m),i=(m-1)%10,d=(m-21)/79,C=CHAP[c];
+  const th=i%2===0||i===9?C[2]:TH[(m*2+c)%5];let ty=TY[i];if(th==='coast'&&(i===3||i===7))ty='naval';
+  let veh=VS[(i+c)%VS.length];if(ty==='naval')veh+=' boat';
+  const L={f:m===100?tl('بطل الأبطال','Hero of Heroes'):tl(RK[i][0]+' '+C[0],RK[i][1]+' of '+C[1]),th,camps:Math.min(4,2+(m+c)%3),tur:Math.min(4,2+Math.floor(d*2)+(i%2)),mines:8+Math.floor(d*12),
+   boss:['boss','nohit','final'].includes(ty)||i%3===0?1:0,start:2,extra:2+Math.floor(d*8)+(i===9?4:0),veh,gen:1};
+  if(ty==='heli')L.ehel=2;if(ty==='final')L.ehel=m===100?4:3;if(ty==='naval'){L.naval=1;L.camps=2}if(ty==='depots'&&i>=5)L.far=1;
+  let g;const K=15+Math.floor(d*20),T=Math.max(4,7-Math.floor(d*3));
+  if(ty==='depots')g={t:tl('دمّر كل مخازن الذخيرة 🏕️','Destroy every ammo depot 🏕️'),n:()=>Math.max(1,camps.length),v:()=>camps.filter(c=>c.down).length};
+  else if(ty==='towers')g={t:tl('دمّر كل الأبراج والمخازن 🛡️','Destroy every tower and depot 🛡️'),n:()=>Math.max(1,turrets.length+camps.length),v:()=>turrets.filter(t=>t.down).length+camps.filter(c=>c.down).length};
+  else if(ty==='kills')g={t:tl('اقتل '+K+' عدو 🎯','Kill '+K+' enemies 🎯'),n:K,v:kills};
+  else if(ty==='speed')g={t:tl('خلّص المرحلة بأقل من '+T+' دقايق ⏱️','Finish the level in under '+T+' minutes ⏱️'),n:1,v:()=>MS.won&&MS.t<T*60?1:0};
+  else if(ty==='boss')g={t:tl('اقتل الزعيم المدرّع ☠️','Kill the armored boss ☠️'),n:1,v:()=>MS.boss};
+  else if(ty==='nohit')g={t:tl('اقتل الزعيم بدون ما تنزل صحتك تحت النص','Kill the boss without dropping below half health'),n:1,v:()=>MS.boss&&MS.minHp>=.5?1:0};
+  else if(ty==='heli')g={t:tl('أسقط هليكوبترات العدو 🚁','Shoot down the enemy helicopters 🚁'),n:2,v:()=>Math.min(2,MS.ehk||0)};
+  else if(ty==='naval')g={t:tl('غرّق زوارق العدو التلاتة والبارجة 🚢','Sink the three enemy boats and the battleship 🚢'),n:4,v:()=>Math.min(3,MS.ribk||0)+(MS.ship?1:0)};
+  else {const h=L.ehel;g={t:tl('زعيم الفصل: اقتل الزعيم وأسقط '+h+' هليكوبترات ☠️🚁','Chapter boss: kill the boss and down '+h+' helicopters ☠️🚁'),n:1+h,v:()=>(MS.boss?1:0)+Math.min(h,MS.ehk||0)}}
+  const vs=veh.split(' ').map(k=>VE[k]).join(' ');
+  L.news=(i===0?tl('📖 الفصل '+c+': '+C[0]+'\n','📖 Chapter '+c+': '+C[1]+'\n'):'')+'🎯 '+g.t+'\n'+tl('🚘 المركبات: ','🚘 Vehicles: ')+vs+(L.ehel?tl('\n🚁 هليكوبترات عدو بالجو','\n🚁 Enemy helicopters overhead'):'')+(L.boss?tl('\n☠️ زعيم مدرّع','\n☠️ Armored boss'):'')+(m===100?tl('\n👑 المرحلة الأخيرة!','\n👑 The final level!'):'');
+  LV.push(L);GOALS[m-1]=g}})();
+/* الصعوبة: لحد المرحلة 20 متل ما هي، وبعدها بتطلع أبطأ (ما بيصير العدو أسرع من البرق بالمرحلة 100) */
+const ML=()=>mission<=20?mission:20+(mission-20)*.35;
+const vehOK=(k,min)=>!isTower()&&mission>=min&&(!lvl().gen||(lvl().veh||'').split(' ').includes(k));
 const lvl=m=>{m=m||mission;const L=LV[Math.min(m,LV.length)-1];return L.tower&&m>LV.length?LV[LV.length-2]:L};
 const CAMP_SPOTS=[[-34,-32],[32,-30],[-38,12],[34,14]],TOWERS=[[-13,GZ],[13,GZ],[-13,-43],[13,-43]];
 let camps=[],turrets=[],mines=[];
@@ -5514,12 +5545,12 @@ function buildCamp(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.ad
   const bxp=Math.sin(a)*4.2,bzp=Math.cos(a)*4.2;for(let r=0;r<2;r++){const m=mesh(bagG,r?0xa8946a:0x998660,bxp,.2+r*.3,bzp,g);m.scale.set(1,.38,.7);m.rotation.y=a+Math.PI/2}
   const o={x:x+bxp,z:z+bzp,r:.62,low:true};cov.push(o);cv.push(o)}
  const dc={x,z:z-.35,hx:1.1,hz:.95,low:false};cov.push(dc);cv.push(dc);
- const hpv=30+10*mission;return{g,dep,x,z,hp:hpv,max:hpv,cv,dc,hid,down:false,bt:0}}
+ const hpv=30+10*ML();return{g,dep,x,z,hp:hpv,max:hpv,cv,dc,hid,down:false,bt:0}}
 /* رشاش فوق برج السور: بيدور ويطلق عليك إذا شافك */
 function buildTurret(i){const [x,z]=TOWERS[i],g=new THREE.Group();g.position.set(x,4.7,z);scene.add(g);
  cyl(.55,.65,.4,M_black,0,.2,0,g,12);const head=new THREE.Group();head.position.y=.6;g.add(head);
  bx(.7,.45,.9,M_olive,0,0,0,head);bx(.9,.6,.08,M_steel,0,.05,.45,head);[-.12,.12].forEach(a=>cyl(.05,.05,1.1,M_black,a,0,.95,head,8).rotation.x=Math.PI/2);
- const tc=cov.find(o=>o.x===x&&o.z===z&&o.hx===1);const hpv=15+3*mission;return{g,head,x,z,y:4.7,hp:hpv,max:hpv,cd:rnd(1,2.5),tc,down:false}}
+ const tc=cov.find(o=>o.x===x&&o.z===z&&o.hx===1);const hpv=15+3*ML();return{g,head,x,z,y:4.7,hp:hpv,max:hpv,cd:rnd(1,2.5),tc,down:false}}
 function buildMine(){let x,z,i=0;do{x=rnd(-28,28);z=rnd(-14,28)}while((!free(x,z,1)||Math.hypot(x,z-22)<9)&&++i<80);
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cyl(.34,.38,.08,0x3a3d2c,0,.04,0,g,14);cyl(.12,.12,.06,M_black,0,.1,0,g,10);
  const l=mesh(geo('ml',()=>new THREE.SphereGeometry(.05,6,4)),M_red,0,.15,0,g);return{g,x,z,l,t:Math.random()*2}}
@@ -5531,8 +5562,9 @@ function setupLevel(){clearLevel();applyTheme(themeOf(mission));const L=lvl();
  for(let i=0;i<L.tur;i++)turrets.push(buildTurret(i));
  PIER=null;if(L.pier&&mission<=LV.length){const c=buildPier();camps.push(c);for(let k=0;k<2;k++){spawnEnemy('field');const e=en[en.length-1];e.g.position.set(rnd(PIER.x0+2,PIER.x1-2),0,rnd(PIER.z0+2,PIER.z1-4))}}
  for(let i=0;i<L.mines;i++)mines.push(buildMine());
- if(L.boss){spawnEnemy('yard',0);const e=en[en.length-1];e.boss=true;e.hp=50+10*mission;e.g.scale.setScalar(1.35);e.g.position.set(0,0,-24)}
- if(mission>LV.length){const extra=mission-LV.length;for(let i=0;i<extra*2;i++)spawnEnemy('field')}}
+ if(L.boss){spawnEnemy('yard',0);const e=en[en.length-1];e.boss=true;e.hp=50+10*ML();e.g.scale.setScalar(1.35);e.g.position.set(0,0,-24)}
+ if(L.extra)for(let i=0;i<L.extra;i++)spawnEnemy('field');
+ if(mission>LV.length){const extra=Math.min(10,mission-LV.length);for(let i=0;i<extra*2;i++)spawnEnemy('field')}}
 function boomAt(x,y,z,big){SND.boom();shakeT=Math.max(shakeT||0,big?.5:.3);blast3d(x,y,z,big?1.25:.85)}
 let shakeT=0;
 /* انفجار قذيفة القاذف: بيضرب كل الأعداء حوالين مكان الضربة */
@@ -5548,7 +5580,7 @@ function levelUpdate(dt){themeTick(dt);if(state==='play'){MS.t+=dt;MS.minHp=Math
  for(const t of turrets){if(t.down)continue;if(t.hp<=0){t.down=true;boomAt(t.x,t.y+.5,t.z,false);t.head.visible=false;cash+=30;toast('🗼 سكّتت برج الرشاش! +30 💵');continue}
   const dx=P.position.x-t.x,dz=P.position.z-t.z,d=Math.hypot(dx,dz);if(d>30||state!=='play')continue;
   const ang=Math.atan2(dx,dz);t.head.rotation.y+=((ang-t.head.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*5);
-  t.cd-=dt;if(t.cd<=0&&hiSight(t,P.position)){t.cd=Math.max(.7,1.4-mission*.08);const from={x:t.x+Math.sin(ang)*1.3,y:t.y-1.35,z:t.z+Math.cos(ang)*1.3};
+  t.cd-=dt;if(t.cd<=0&&hiSight(t,P.position)){t.cd=Math.max(.7,1.4-ML()*.08);const from={x:t.x+Math.sin(ang)*1.3,y:t.y-1.35,z:t.z+Math.cos(ang)*1.3};
    shoot(from,dx,dz,false,1,.05,t.tc,-(t.y-1.35)/Math.max(1,d)*34*.9);SND.shot(1,near(from)*.8)}}
  for(let i=mines.length-1;i>=0;i--){const m=mines[i];m.t+=dt;m.l.visible=(m.t%1.2)<.18;
   if(state==='play'&&P.position.y<.3&&Math.hypot(P.position.x-m.x,P.position.z-m.z)<1){hp-=45*armM();boomAt(m.x,.3,m.z,true);toast('💣 دست على لغم! −45');SND.hurt();scene.remove(m.g);mines.splice(i,1)}}}
@@ -5626,7 +5658,7 @@ function buildFloor(f){twClear();const t=TW,G=new THREE.Group();G.position.z=TWZ
  const n=roof?5:Math.min(7,3+Math.floor(f/2.5));
  const putE=e=>{for(let k=0;k<200;k++){const x=rnd(-14,14),z=rnd(-10.5,10.5);if(Math.hypot(x-ent.x,z-ent.z)<9||cov.some(o=>inside(o,x,z+TWZ,.8)))continue;e.g.position.set(x,0,z+TWZ);return}e.g.position.set(-ent.x*.5||8,0,TWZ)};
  for(let i=0;i<n;i++){spawnEnemy(roof?'field':i===0&&f>=3?'rush':i===1&&f%4===0?'snip':'field');putE(en[en.length-1])}
- if(roof){spawnEnemy('field');const e=en[en.length-1];e.boss=true;e.hp=50+10*mission;e.g.scale.setScalar(1.35);putE(e)}
+ if(roof){spawnEnemy('field');const e=en[en.length-1];e.boss=true;e.hp=50+10*ML();e.g.scale.setScalar(1.35);putE(e)}
  total=en.length;
  if(f>1)toast(roof?'🏙️ السطح! اقضِ على الزعيم والحراس':'🏢 الطابق '+f+' من '+TWF)}
 function startTower(){TW={f:0,objs:[],cv:[],open:false,fade:0,gem:null,heli:null,ht:0,done:false};const f0=TWCP&&TWCP.m===mission?TWCP.f:1;
@@ -5753,7 +5785,7 @@ let JETM=null,EHM=null,JET=null;const EH=[],MIS=[];
 function loadVeh(url,cb){fetch(url).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;glbLambert(m);m.updateMatrixWorld(true);cb(m)},e=>console.warn(url,e))).catch(e=>console.warn(url,e))}
 function fitVeh(m,len,rotY,axis){const w=new THREE.Group(),inner=new THREE.Group();w.add(inner);inner.add(m);inner.rotation.y=rotY;w.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(w);
  inner.scale.setScalar(len/bb.getSize(new THREE.Vector3())[axis||'x']);w.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(w);const c=bb.getCenter(new THREE.Vector3());inner.position.set(-c.x,-bb.min.y,-c.z);w.traverse(o=>{if(o.isMesh)o.castShadow=true});return w}
-function loadAir(){if(!JETM&&!loadAir.j){loadAir.j=1;loadVeh('vehicles/f14.glb',m=>{JETM=fitVeh(m,14,Math.PI);if(state!=='menu'&&mission>=18&&!isTower()&&!JET)spawnJet()})} /* مقدمة الطيارة على -x، منلفّها لتصير على +x */
+function loadAir(){if(!JETM&&!loadAir.j){loadAir.j=1;loadVeh('vehicles/f14.glb',m=>{JETM=fitVeh(m,14,Math.PI);if(state!=='menu'&&vehOK('jet',18)&&!JET)spawnJet()})} /* مقدمة الطيارة على -x، منلفّها لتصير على +x */
  if(!EHM&&!loadAir.h){loadAir.h=1;loadVeh('vehicles/cobra2.glb',m=>{const ms=[];m.traverse(o=>{if(o.isMesh&&/KEEP_/.test(o.name))ms.push(o)});if(ms.length){const bb=new THREE.Box3();ms.forEach(o=>bb.expandByObject(o));const p=new THREE.Group();p.name='ROT';bb.getCenter(p.position);m.add(p);m.updateMatrixWorld(true);ms.forEach(o=>p.attach(o))}
   EHM=fitVeh(m,10,Math.PI/2,'x');EH.forEach(h=>{if(!h.glb&&h.hp>0){const n=ehModel();n.position.copy(h.m.position);n.rotation.copy(h.m.rotation);scene.remove(h.m);scene.add(n);h.m=n;h.glb=1}})})}}
 const jetOn=()=>!!(JET&&JET.on);
@@ -5813,7 +5845,7 @@ function ehTick(dt){for(let i=EH.length-1;i>=0;i--){const h=EH[i],m=h.m;
 const nearEH=()=>{let b=null,bd=34;for(const h of EH){if(h.hp<=0)continue;const d=dd(h.m.position,P.position);if(d<bd){bd=d;b=h}}return b};
 /* ===== المرحلة 19 وبعدها: دبابة T-72 (Muhamad Mirza Arrafi، CC BY 4.0): بطيئة وقوية، مدفع بيهد الأبراج والمخازن، والرصاص ما بيأثّر فيها كتير ===== */
 let TANKM=null,TANK=null;const tankOn=()=>!!(TANK&&TANK.on);
-function loadTank(){if(TANKM||loadTank.l)return;loadTank.l=1;loadVeh('vehicles/t72.glb',m=>{TANKM=fitVeh(m,8.5,Math.PI,'z');if(state!=='menu'&&mission>=19&&!isTower()&&!TANK)spawnTank()})} /* مقدمة الدبابة على -z، منلفّها لتصير +z */
+function loadTank(){if(TANKM||loadTank.l)return;loadTank.l=1;loadVeh('vehicles/t72.glb',m=>{TANKM=fitVeh(m,8.5,Math.PI,'z');if(state!=='menu'&&vehOK('tank',19)&&!TANK)spawnTank()})} /* مقدمة الدبابة على -z، منلفّها لتصير +z */
 function spawnTank(){if(!TANKM)return;let x=-20,z=30;for(let i=0;i<150;i++){const a=rnd(-30,30),b=rnd(14,38);if(free(a,b,5)&&!cov.some(o=>inside(o,a,b,4.5))&&!(CAR&&dd(CAR.m.position,{x:a,z:b})<8)&&!(HELI&&dd(HELI.m.position,{x:a,z:b})<9)&&!(JET&&dd(JET.m.position,{x:a,z:b})<11)){x=a;z=b;break}}
  const m=TANKM.clone();m.position.set(x,0,z);m.rotation.y=Math.PI;scene.add(m);TANK={m,on:false,h:Math.PI,v:0,hp:420,cd:0,st:0,rev:0,dead:false}}
 function tankClear(){if(TANK){scene.remove(TANK.m);if(TANK.on){engineStop();P.visible=true}}TANK=null;sty('tankB','display','none')}
@@ -5903,14 +5935,14 @@ function startMission(){
  [-2.8,2.8].forEach(x=>bx(1.4,.6,.2,0x15242e,x,2.4,4.55,base));
  bx(2.2,7,2.2,M_conc,3,3.5,3,base);bx(3,1.2,3,0x4a5236,3,7.6,3,base);bx(3.4,.25,3.4,0x333a26,3,8.4,3,base);
  cyl(.07,.07,5,0x222222,-3.5,7,-3,base);bx(1.8,1,.06,0xa82822,-2.6,9,-3,base);
- base.position.set(0,0,-30);base.hp=base.max=60+30*mission;scene.add(base);
+ base.position.set(0,0,-30);base.hp=base.max=60+30*ML();scene.add(base);
  hp=MAXHP();wi=0;setScope(false);MS={k:{},rush:0,snipFar:0,stealth:0,boss:0,t:0,minHp:1,won:false};cd=0;shotT=9;covered=false;P.userData.st=0;P.userData.gun.visible=true;pjv=0;P.position.set(0,24,22);P.rotation.y=Math.PI;P.visible=false;fx=0;fz=-1;state='drop';T=0;spawnT=2;crateT=6;
  jumped=false;camYaw=CAM0.yaw;camPitch=CAM0.pitch;camDist=CAM0.dist;
  chute=null;if(!isTower()){plane=makePlane();plane.position.set(-48,55,22);scene.add(plane);engineStart();$('jump').textContent='🪂 إنزال'}
  /* عدد محدد لكل مرحلة: 8 ثم +3، منهم 4 حراس على السور */
  if(!isTower()){total=Math.min(14,8+2*(mission-1)); /* سقف لعدد الأعداء جوا القلعة لحتى ما يتقل عالموبايل */{const rest=total-4,out=Math.floor(rest/2);for(let i=0;i<4;i++)spawnEnemy('guard',i);for(let i=0;i<out;i++)spawnEnemy(fieldKind(i));for(let i=0;i<rest-out;i++)spawnEnemy('yard',i)}
  medBag(14,-5)} /* كيس دم واحد بس بالخريطة */
- setupLevel();if(mission>=13)loadHeli();if(mission>=15&&!isTower())spawnCar();if(mission>=17&&!isTower())spawnHeli();if(mission>=19&&!isTower()){loadTank();spawnTank()}if(lvl().naval&&mission<=LV.length){loadSea();seaSpawn()}if(mission>=18&&!isTower()){loadAir();spawnJet();const L=lvl();if(L.ehel)spawnEH(L.ehel)}{const o=OWN(),nw=o.find(i=>W[i].lv===mission);wi=nw!==undefined?nw:o[o.length-1];fitGuns(P)}loadChar(wantChar());save();
+ setupLevel();if(mission>=13)loadHeli();if(vehOK('car',15))spawnCar();if(vehOK('heli',17))spawnHeli();if(vehOK('tank',19)){loadTank();spawnTank()}if(lvl().naval&&mission<=LV.length){loadSea();seaSpawn()}if(!isTower()&&(vehOK('jet',18)||lvl().ehel)){loadAir();if(vehOK('jet',18))spawnJet();if(lvl().ehel)spawnEH(lvl().ehel)}{const o=OWN(),nw=o.find(i=>W[i].lv===mission);wi=nw!==undefined?nw:o[o.length-1];fitGuns(P)}loadChar(wantChar());save();
  setTimeout(()=>{if(state==='play'||state==='fall'||state==='drop'){const nw=W.find(w=>w.lv===mission);toast((nw&&mission>1?'🔫 سلاح جديد: '+nw.n+(nw.zoom?' (زر 🔭 للسكوب)':'')+'  ·  ':'')+'🎯 '+goal(mission).t)}},mission===1?4500:3200);
  $('on').textContent='المهمة '+mission+': '+NAMES[(mission-1)%3];$('bf').style.width='100%';hide();hud();if(isTower())startTower();else toast(mission===1?'✈️ اضغط «إنزال» لتقفز':'المرحلة '+mission+' · '+THEMES[themeOf(mission)].n+': '+lvl().f+' · ✈️ اضغط «إنزال»')
 }

@@ -14,6 +14,12 @@ Code: © Ahmad Saadat. three.js r128 (MIT).
 | Navy RIB boat | `vehicles/rib.glb` | PVE-visp — sketchfab.com/3d-models/navy-boat-v2-fe467c8f443d45d887d70937c7a63c20 | CC BY 4.0 (credited in game) | ✅ verified (simplified + WebP) |
 | Battleship Gamma | `vehicles/warship.glb` | -X-ScornGames — sketchfab.com/3d-models/battleship-gamma-0b691ec7ee314754941ae33eb8244c5b | CC BY 4.0 (credited in game) | ✅ verified (simplified + WebP) |
 | PBY Catalina | `vehicles/pby.glb` | manilov.ap — sketchfab.com/3d-models/pby-f6014246a64c40e99b70f6fc406afa4d | CC BY 4.0 (credited in game) | ✅ verified (simplified + WebP) |
+| Robot (X Bot) | `chars/robot.glb` | Mixamo (Adobe) — mixamo.com | Mixamo terms (free for games) | ✅ recoloured gold, simplified |
+| Sitting clips | `end.json` | Mixamo — Stand To Sit, Sitting Laughing, Sitting Talking | Mixamo terms | ✅ legs of Sitting Talking + upper body of Sitting Laughing |
+| UFO | `vehicles/ufo.glb` | sebslom — sketchfab.com/3d-models/ufo-75655f43c4fc4c56ab60746caf7119fe | CC BY 4.0 (credited in game) | ✅ verified (WebP) |
+| Alien (queen) | `vehicles/queen.glb` | ricocilliers — sketchfab.com/3d-models/alien-a2e12dc0f0e642809d189becdc991396 | CC BY 4.0 (credited in game) | ✅ verified (pedestal removed, simplified + WebP) |
+| Sci-fi building | `vehicles/scitower.glb` | Grarde — sketchfab.com/3d-models/sci-fi-building-638f8e41799b48af811244e0cb8e7111 | CC BY 4.0 (credited in game) | ✅ verified (simplified, quantized) |
+| Moon surface | `t/moon.jpg` | RenderX — sketchfab.com/3d-models/moon-26cc0b7878bb4d919b68e2be399db466 | CC BY 4.0 (credited in game) | ✅ texture crop, mirrored to tile |
 | Guns | `guns/*.glb` | Quaternius (via Poly Pizza) | CC0 | ✅ |
 | Soldier (level 1 + enemies) | `soldier.glb` | Mixamo "Vanguard" (three.js example model) | Mixamo terms: royalty-free in games | ✅ (no standalone redistribution) |
 | Fighters | `chars/*.glb` | Mixamo characters (Ch06, Ch14, Ch19, Ch35, Boy01/AJ, Ely by K.Atienza, Uriel A Plotexia, Survivor, pmm) | Mixamo terms: royalty-free in games | ✅ (no standalone redistribution) |

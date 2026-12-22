@@ -10,6 +10,10 @@ Code: © Ahmad Saadat. three.js r128 (MIT).
 | F-14 Tomcat | `vehicles/f14.glb` | Muhamad Mirza Arrafi — sketchfab (grumman_f-14_tomcat_fighter_jet) | CC BY 4.0 (credited in game) | ✅ verified (metadata in file) |
 | Black attack helicopter | `vehicles/cobra2.glb` | DevPoly3D — sketchfab.com/3d-models/copter-with-detail-5dcf02be61c44d6badfca44f71765958 | CC BY 4.0 (credited in game) | ✅ verified (metadata in file; simplified + WebP) |
 | T-72B3 tank | `vehicles/t72.glb` | Muhamad Mirza Arrafi — sketchfab.com/3d-models/t-72b3-main-battle-tank-dfe130dfce724c30958cec51f2bd86b7 | CC BY 4.0 (credited in game) | ✅ verified (metadata in file; simplified + WebP) |
+| Speedboat | `vehicles/speedboat.glb` | wallstreetgoat — sketchfab.com/3d-models/speedboat-racing-motor-boat-low-poly-b14f55c6133447b483a96730f3f61a24 | CC BY 4.0 (credited in game) | ✅ verified (metadata in file) |
+| Navy RIB boat | `vehicles/rib.glb` | PVE-visp — sketchfab.com/3d-models/navy-boat-v2-fe467c8f443d45d887d70937c7a63c20 | CC BY 4.0 (credited in game) | ✅ verified (simplified + WebP) |
+| Battleship Gamma | `vehicles/warship.glb` | -X-ScornGames — sketchfab.com/3d-models/battleship-gamma-0b691ec7ee314754941ae33eb8244c5b | CC BY 4.0 (credited in game) | ✅ verified (simplified + WebP) |
+| PBY Catalina | `vehicles/pby.glb` | manilov.ap — sketchfab.com/3d-models/pby-f6014246a64c40e99b70f6fc406afa4d | CC BY 4.0 (credited in game) | ✅ verified (simplified + WebP) |
 | Guns | `guns/*.glb` | Quaternius (via Poly Pizza) | CC0 | ✅ |
 | Soldier (level 1 + enemies) | `soldier.glb` | Mixamo "Vanguard" (three.js example model) | Mixamo terms: royalty-free in games | ✅ (no standalone redistribution) |
 | Fighters | `chars/*.glb` | Mixamo characters (Ch06, Ch14, Ch19, Ch35, Boy01/AJ, Ely by K.Atienza, Uriel A Plotexia, Survivor, pmm) | Mixamo terms: royalty-free in games | ✅ (no standalone redistribution) |

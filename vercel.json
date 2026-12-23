@@ -1,7 +1,7 @@
 {
   "headers": [
     {
-      "source": "/(chars|guns|sfx|t|icons|vehicles)/(.*)",
+      "source": "/(chars|guns|sfx|t|icons|vehicles|lib)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

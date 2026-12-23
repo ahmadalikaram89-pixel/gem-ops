@@ -187,6 +187,50 @@ html,body{background:#0e1711}
 #intro .icrawl{top:calc(7vh + 64px);bottom:calc(7vh + 66px)}#intro .itext{font-size:15px;left:18%;right:18%}
 #intro .ibtns{flex-direction:row;justify-content:center;bottom:calc(7vh + 10px)}#iplay{font-size:16px;padding:10px 24px}}
 body.cine>*:not(#wrap):not(#ov){visibility:hidden!important}
+/* ===== واجهة احترافية: زجاج داكن، أرقام مختصرة، أزرار بلا كتابة ===== */
+:root{--glass:rgba(12,16,22,.58);--line:rgba(255,255,255,.13)}
+#hud{left:56px;right:10px;gap:5px;text-shadow:none}
+#st{gap:5px;flex-wrap:nowrap;align-items:center}
+#st span{white-space:nowrap}
+#st span,#wp,#obj{background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 10px #0003;border-radius:10px;font-size:12px;padding:3px 9px;line-height:1.5}
+#st #lvb{background:var(--acc);color:#1b1b1b;border-color:transparent;font-weight:800}
+#st #hp{display:flex;align-items:center;gap:5px;min-width:96px}
+#st #hp b{min-width:22px;text-align:center}
+.hpb{display:block;flex:1;min-width:40px;height:6px;background:#ffffff1f;border-radius:4px;overflow:hidden}
+.hpb>i{display:block;height:100%;background:linear-gradient(90deg,#43d17a,#9be26b);border-radius:4px;transition:width .25s}
+.hpb.low>i{background:linear-gradient(90deg,#ef4b3f,#f39a3d)}
+#st #gd{margin-inline-start:auto}
+#wp{font-size:11px;padding:2px 8px}
+#obj{max-width:min(78%,320px);font-size:11.5px;padding:4px 10px 5px;font-weight:600}
+#bar{height:3px;background:#ffffff1a}
+#bf{background:var(--acc)}
+#cv{font-size:11px;padding:2px 8px;border-radius:8px}
+#gear{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 10px);width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:18px;padding:0;z-index:5}
+#gearP{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 54px);display:none;flex-direction:column;gap:6px;z-index:5}
+#gearP.open{display:flex}
+#gearP #mute,#gearP #savebtn{position:static;width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--glass);font-size:17px}
+#gearP #mute .ic{width:22px;height:22px}
+#stance{gap:7px;right:22px}
+#stance small{display:none}
+#stance button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#stance .ic{width:24px;height:24px;margin:0 auto}
+#stance button.on{background:var(--acc);border-color:var(--acc)}
+#scope{border:1px solid var(--line);background:var(--glass)}
+#swap{border:1px solid var(--line)}
+#fire{border:2px solid #ffffff66;box-shadow:0 4px 16px #0006}
+#joy{background:radial-gradient(circle,#00000018 0,#00000038 70%);border:2px solid #ffffff70}
+#kn{background:#ffffffcc;box-shadow:0 2px 8px #0005}
+#wname{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);width:70px;text-align:center;font-size:10px;font-weight:700;color:#fff;background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none;pointer-events:none}
+#toast{top:calc(env(safe-area-inset-top,0px) + 150px);left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:84%;font-size:14px;font-weight:700;line-height:1.45;padding:7px 16px;border-radius:14px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-shadow:none}
+#carB,#heliB,#jetB,#tankB,#boatB,#breach button{background:rgba(12,16,22,.78)!important;color:#fff!important;border:1.5px solid var(--acc)!important;border-radius:24px!important;padding:9px 20px!important;font-size:15px!important;font-weight:700!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 16px #0006!important}
+@media (orientation:landscape) and (max-height:600px){
+#hud{left:56px}
+#st #gd{margin-inline-start:0}
+#wp{top:40px}
+#obj{left:56px;top:48px}
+#toast{top:96px}
+#wname{right:28px;bottom:calc(env(safe-area-inset-bottom,0px) + 1px);width:60px}
+}
 </style>
 </head>
 <body><script>/* اللغة: العربي للأجهزة العربية، والإنكليزي لغيرها، وفيك تبدّل من شاشة البداية */
@@ -204,7 +248,7 @@ if(LANG==='en'){document.documentElement.lang='en'} /* الترتيب بيضل �
 <button id="fire" aria-label="إطلاق النار"><svg class="ic" direction="ltr"><use href="#i-pistol"/></svg></button>
 <button id="swap" aria-label="تبديل السلاح"></button><button id="scope" aria-label="سكوب">🔭</button>
 <div id="stance"><button id="bJump" aria-label="قفز"><svg class="ic" direction="ltr"><use href="#i-jump"/></svg><small>قفز</small></button><button id="bCr" aria-label="جلوس"><svg class="ic" direction="ltr"><use href="#i-crouch"/></svg><small>جلوس</small></button><button id="bPr" aria-label="انبطاح"><svg class="ic" direction="ltr"><use href="#i-prone"/></svg><small>انبطاح</small></button></div>
-<button id="savebtn" aria-label="حفظ اللعبة">💾</button><button id="mute" aria-label="الصوت"><svg class="ic" direction="ltr"><use href="#i-sound"/></svg></button>
+<button id="gear" aria-label="الإعدادات">⚙️</button><div id="gearP"><button id="savebtn" aria-label="حفظ اللعبة">💾</button><button id="mute" aria-label="الصوت"><svg class="ic" direction="ltr"><use href="#i-sound"/></svg></button></div><div id="wname"></div>
 <div id="tools"><button data-t="uv" aria-label="نظارة فوق البنفسجية"><svg class="ic" direction="ltr"><use href="#i-uv"/></svg></button><button data-t="pick" aria-label="معول"><svg class="ic" direction="ltr"><use href="#i-pick"/></svg></button><button data-t="bomb" aria-label="قنبلة"><svg class="ic" direction="ltr"><use href="#i-bomb"/></svg></button><button data-t="hand" aria-label="إزالة الركام"><svg class="ic" direction="ltr"><use href="#i-hand"/></svg></button><button data-t="key" aria-label="مفتاح"><svg class="ic" direction="ltr"><use href="#i-key"/></svg></button><button data-t="axe" aria-label="فأس"><svg class="ic" direction="ltr"><use href="#i-axe"/></svg></button></div>
 <button id="jump">🪂 إنزال</button><button id="carB">🚙 اركب</button><button id="heliB">🚁 اركب الهليكوبتر</button><button id="jetB">✈️ اركب الـ F-14</button><button id="tankB">🛡️ اركب الدبابة</button><button id="boatB">🚤 اركب الزورق</button>
 <div id="breach"><button id="gbomb">💣 فجّر الباب</button><button id="lure">📻 إلهاء الحراس</button></div>
@@ -5315,11 +5359,12 @@ function offerDouble(c,g){if(!CG.on)return;const b=$('oad');b.textContent='🎬 
 CG.init();
 $('ob').onclick=()=>{initAudio();$('ob2').style.display='none';cb&&cb()};
 $('ob2').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
+$('gear').onclick=e=>{e.stopPropagation();$('gearP').classList.toggle('open')};document.addEventListener('pointerdown',e=>{if(!e.target.closest||!e.target.closest('#gear,#gearP'))$('gearP').classList.remove('open')});
 $('savebtn').onclick=()=>{save();toast('💾 انحفظت اللعبة. لما ترجع بتكمّل من بداية المرحلة '+mission)};
 $('mute').onclick=()=>{muted=!muted;initAudio();if(muted)IMUS.pause();else if($('intro').style.display==='block')introMusic(true);if(master)master.gain.value=muted?0:.7;put('mute',ico(muted?'mute':'sound'));$('mute').blur()};
 let tt;function toast(s){const t=$('toast');if(s.includes('<svg'))t.innerHTML=s;else t.textContent=s;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2000)}
-function hud(){if(cash>LC)EARN+=cash-LC;LC=cash;put('hp',ico('heart')+' '+Math.max(0,Math.ceil(hp)));put('cash',ico('cash')+' '+cash);put('gd',ico('coin')+' '+gold);put('lvb','المرحلة '+mission);const hunting=state==='hunt'||state==='brief';
- put('wp',hunting?ico('gem')+' '+gems+' | '+(uv?ico('uv')+' ':'')+ico(tool)+' '+TNAME[tool]:ico(W[wi].ic)+' '+W[wi].n+' | 👹 الأعداء: '+en.length+' من '+total);if(!hunting)put('fire',ico(W[wi].ic));
+function hud(){if(cash>LC)EARN+=cash-LC;LC=cash;{const v=Math.max(0,Math.ceil(hp)),k=Math.min(100,v/MAXHP()*100);put('hp',ico('heart')+'<i class="hpb'+(k<35?' low':'')+'"><i style="width:'+k+'%"></i></i><b>'+v+'</b>')}put('cash',ico('cash')+' '+cash);put('gd',ico('coin')+' '+gold);put('lvb',(LANG==='en'?'LV ':'م ')+mission);const hunting=state==='hunt'||state==='brief';
+ put('wp',hunting?ico('gem')+' '+gems+' | '+(uv?ico('uv')+' ':'')+ico(tool)+' '+TNAME[tool]:'👹 '+en.filter(e=>e.hp>0).length);if(!hunting){put('fire',ico(W[wi].ic));put('wname',W[wi].n)}sty('wname','display',state==='play'?'block':'none');
  {const on=state==='play',st=P.userData.st||0;$('stance').style.display=on?'flex':'none';$('bCr').classList.toggle('on',st===1);$('bPr').classList.toggle('on',st===2)}
  const sw=state==='play'&&OWN().length>1;$('swap').style.display=sw?'block':'none';if(sw)put('swap',ico(W[nextW()].ic)+'<b>⇄</b>');
  {const z=state==='play'&&!!W[wi].zoom;sty('scope','display',z?'block':'none');if(!z&&SCOPE)setScope(false)}

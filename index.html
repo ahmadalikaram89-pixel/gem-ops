@@ -5202,8 +5202,8 @@ colony(B){const g=B.g;outcrops(B,12,'redwall',0xe0a27a);
   addCov(B,{x:p[0],z:p[1],r:.7})}}
 };
 const THB={};
-function skyCol(v){const th=THEMES[curTh];hemi.color.set(v?0x7a45ff:th.hemi[0]);hemi.groundColor.set(v?0x14062e:th.hemi[1]);hemi.intensity=v?.55:th.hemi[2];sun.color.set(th.sun[0]);sun.intensity=v?.08:th.sun[1];
- scene.background.set(v?0x1c0b3a:th.sky);scene.fog.color.set(v?0x1c0b3a:th.sky);scene.fog.near=th.fog[0];scene.fog.far=th.fog[1]}
+function skyCol(v){const th=THEMES[curTh],w=!v&&WX?WXS[WX]:null;hemi.color.set(v?0x7a45ff:w&&w.hemi||th.hemi[0]);hemi.groundColor.set(v?0x14062e:w&&w.gnd||th.hemi[1]);hemi.intensity=v?.55:th.hemi[2]*(w?w.hk:1);sun.color.set(w&&w.sunC||th.sun[0]);sun.intensity=v?.08:th.sun[1]*(w?w.sk:1);
+ const sk=v?0x1c0b3a:w?w.sky:th.sky,fg=w?w.fog:th.fog;scene.background.set(sk);scene.fog.color.set(sk);scene.fog.near=fg[0];scene.fog.far=fg[1]}
 function applyTheme(k){const th=THEMES[k]||THEMES.forest;curTh=k;
  for(const t of trees){if(!th.trees){if(t.g.visible){t.g.visible=false;t.thHid=1;const i=cov.indexOf(t.c);if(i>=0)cov.splice(i,1)}}else if(t.thHid){t.thHid=0;t.g.visible=true;if(!cov.includes(t.c))cov.push(t.c)}}
  GRASS.visible=!!th.grass;if(th.grass){GRASS.material.color.setHex(th.grass);GRASS.count=Math.round(GRASS.userData.n*(th.grassN||1))}
@@ -5682,7 +5682,7 @@ function buildCache(){let x=0,z=0,ok=false;for(let i=0;i<200&&!ok;i++){const a=r
  cyl(.05,.05,3.2,0x333333,1.6,1.6,1.6,g,6);bx(.9,.55,.04,0xd8c25a,2.06,2.9,1.6,g);
  medBag(x+.6,z+.6);const m=new THREE.Group();bx(1.05,.5,.6,M_olive,0,.34,0,m);bx(1.1,.12,.65,M_olive,0,.65,0,m);[-.35,.35].forEach(a=>bx(.08,.66,.68,M_black,a,.39,0,m));m.position.set(x-.7,0,z-.3);scene.add(m);crates.push({m});
  return {g,cv,x,z}}
-function clearLevel(){clearHouse();sty('mapB','display','none');for(const c of caches){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}}caches=[];for(const c of camps){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}for(const o of c.hid){o.v.visible=true;if(!cov.includes(o.c))cov.push(o.c)}}
+function clearLevel(){clearHouse();layoutClear();sty('mapB','display','none');for(const c of caches){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}}caches=[];for(const c of camps){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}for(const o of c.hid){o.v.visible=true;if(!cov.includes(o.c))cov.push(o.c)}}
  for(const t of turrets)scene.remove(t.g);for(const m of mines)scene.remove(m.g);camps=[];turrets=[];mines=[]}
 /* موقع عدو: مخزن ذخيرة (الهدف) جوا حلقة أكياس رمل، مع علم وحراس */
 /* ===== السباحة (المرحلة 16 وبعدها، بالساحل): بتفوت عالبحر وبتسبح ببطء، ما فيك تطخ، والعدو بيصيبك أقل. رصيف عدو بالبحر ورا القلعة ===== */
@@ -5792,11 +5792,12 @@ function houseBoom(){const h=HOUSE;h.done=true;h.smoke=6;boomAt(h.X,1.5,h.Z,true
  for(let i=0;i<26;i++){const p=bx(rnd(.5,1.4),rnd(.25,.7),rnd(.5,1.4),i%5?m:lam(0x2a2622),rnd(-3.6,3.6),rnd(.1,.45),rnd(-3,3),rub);p.rotation.set(rnd(-.5,.5),rnd(0,3),rnd(-.5,.5))}
  for(const [x,z] of [[-3.5,-3],[3.5,-3],[-3.5,3]]){const p=bx(.35,rnd(.8,1.6),.35,m,x,.5,z,rub);p.rotation.z=rnd(-.3,.3)}
  scene.add(rub);h.rub=rub;h.ch.g.visible=false}
-function setupLevel(){clearLevel();applyTheme(themeOf(mission));const L=lvl();
+function setupLevel(){clearLevel();WX=null;applyTheme(themeOf(mission));WX=pickWX();skyCol(false);const L=lvl();
  if(!isTower())for(let i=0;i<2;i++){const c=buildCache();if(c)caches.push(c)}
  const FAR_SPOTS=[[-62,-40],[60,-44],[-64,32],[62,36]];
- for(let i=0;i<L.camps;i++){let [x,z]=(L.far&&mission<=LV.length?FAR_SPOTS:CAMP_SPOTS)[i];if(curTh==='coast'){x=Math.min(x,47);z=Math.min(z,47)}/* عالساحل البحر بعد 55: لا تحط مخزن بالمي */const c=buildCamp(x,z);camps.push(c);
+ const CSP=campSpots(L);for(let i=0;i<L.camps;i++){let [x,z]=(L.far&&!genOn()&&mission<=LV.length?FAR_SPOTS:CSP)[i];if(curTh==='coast'){x=Math.min(x,47);z=Math.min(z,47)}/* عالساحل البحر بعد 55: لا تحط مخزن بالمي */const c=buildCamp(x,z);camps.push(c);
   for(let k=0;k<2;k++){spawnEnemy('field');const e=en[en.length-1];const a=rnd(0,6.3),r=rnd(1.8,3.2);e.g.position.set(x+Math.sin(a)*r,0,z+Math.cos(a)*r)}}
+ buildLayout();
  for(let i=0;i<L.tur;i++)turrets.push(buildTurret(i));
  PIER=null;if(L.pier&&mission<=LV.length){const c=buildPier();camps.push(c);for(let k=0;k<2;k++){spawnEnemy('field');const e=en[en.length-1];e.g.position.set(rnd(PIER.x0+2,PIER.x1-2),0,rnd(PIER.z0+2,PIER.z1-4))}}
  for(let i=0;i<L.mines;i++)mines.push(buildMine());
@@ -5806,6 +5807,42 @@ function setupLevel(){clearLevel();applyTheme(themeOf(mission));const L=lvl();
  if(sideOn(mission))buildHouse()}
 function boomAt(x,y,z,big){SND.boom();if(state!=='menu'&&Math.hypot(x-P.position.x,z-P.position.z)<(big?22:12))buzz(big?[60,40,90]:50);shakeT=Math.max(shakeT||0,big?.5:.3);blast3d(x,y,z,big?1.25:.85)}
 let shakeT=0;
+/* ===== تنويع المراحل المولّدة (21–99): ترتيب ساحة المعركة، أماكن المخازن، والطقس. كله ثابت لكل مرحلة (بذرة من رقمها) ===== */
+const srand=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const genOn=()=>{const L=lvl();return !!L.gen&&mission<100&&!isTower()&&!L.naval};
+let LAYOUT=null,WX=null;
+const WXS={
+ dusk:{n:['🌅 غروب','🌅 Sunset'],sky:0xe9a47a,hemi:0xffc9a2,hk:.95,sunC:0xffa866,sk:.85,fog:[60,150]},
+ fog:{n:['🌫️ ضباب كثيف','🌫️ Thick fog'],sky:0xb9c0c6,hk:1.05,sk:.45,fog:[18,85]},
+ night:{n:['🌙 ليل','🌙 Night'],sky:0x1d2a44,hemi:0x9fb6e6,gnd:0x1c2230,hk:.62,sunC:0xb8ccff,sk:.42,fog:[40,125]},
+ storm:{n:['⛈️ عاصفة','⛈️ Storm'],sky:0x5d6670,hemi:0xaab4c0,hk:.8,sk:.35,fog:[25,100]}};
+function pickWX(){if(!genOn())return null;const r=srand(mission*7717)(),c=chapOf(mission);
+ if(c===9)return r<.7?'storm':'fog';if(curTh==='moon')return null;
+ return r<.4?null:r<.58?'dusk':r<.74?'fog':r<.9?'night':'storm'}
+function layoutClear(){if(!LAYOUT)return;scene.remove(LAYOUT.g);for(const o of LAYOUT.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}LAYOUT=null}
+function buildLayout(){layoutClear();if(!genOn())return;const R_=srand(mission*104729),r=(a,b)=>a+R_()*(b-a),g=new THREE.Group();scene.add(g);const cv=[];LAYOUT={g,cv};
+ const add=o=>{cov.push(o);cv.push(o)},city=curTh==='city'||curTh==='colony';
+ const ok=(x,z,rad)=>free(x,z,rad)&&!seaAt({x,z})&&!(curTh==='coast'&&(x>46||z>46))&&!(Math.abs(x)<4.5&&z>GZ)&&camps.every(c=>Math.hypot(c.x-x,c.z-z)>9)&&cv.every(o=>Math.hypot(o.x-x,o.z-z)>rad+2.5);
+ const bagLine=(x,z,L,vert)=>{for(let row=0;row<3;row++){const n=Math.max(2,Math.floor(L/.85)-(row%2));for(let i=0;i<n;i++){const o=(i-(n-1)/2)*.85;const m=mesh(bagG,row%2?0xa8946a:0x998660,x+(vert?0:o),.2+row*.3,z+(vert?o:0),g);m.scale.set(1,.38,.7);if(vert)m.rotation.y=Math.PI/2}}
+  add({x,z,hx:vert?.4:L/2,hz:vert?L/2:.4,low:true})};
+ const barrier=(x,z,n,vert)=>{for(let i=0;i<n;i++){const o=(i-(n-1)/2)*1.45,px=x+(vert?0:o),pz=z+(vert?o:0);bx(vert?.5:1.35,.85,vert?1.35:.5,M_conc,px,.42,pz,g);bx(vert?.3:1.3,.12,vert?1.3:.3,0xc9a227,px,.78,pz,g)}
+  add({x,z,hx:vert?.3:n*.72,hz:vert?n*.72:.3,low:true})};
+ const crates=(x,z)=>{const k=R_()<.5;bx(1.5,1.5,1.5,M_wood,x,.75,z,g);if(k){bx(1.5,1.5,1.5,M_wood,x+1.55,.75,z,g);bx(1,1,1,M_wood,x+.8,2,z,g).rotation.y=.4}else bx(1,1,1,M_wood,x+.1,2,z,g).rotation.y=.6;add({x:x+(k?.78:0),z,hx:k?1.55:.78,hz:.78,low:false})};
+ const box=(x,z,vert)=>{const c=[0x3d6b8a,0x8a3d32,0x4f6b3a,0x9a7a34][Math.floor(R_()*4)];const m=bx(5.4,2.5,2.2,c,x,1.25,z,g);if(vert)m.rotation.y=Math.PI/2;add({x,z,hx:vert?1.15:2.7,hz:vert?2.7:1.15,low:false})};
+ const n=7+Math.floor(R_()*4)+Math.min(4,Math.floor((mission-20)/20));let placed=0;
+ for(let t=0;t<220&&placed<n;t++){const side=R_(),x=side<.75?r(-44,44):(R_()<.5?-1:1)*r(19,44),z=side<.75?r(-10,44):r(-44,-12),v=R_()<.5,k=R_();
+  if(k<.3){if(!ok(x,z,2.6))continue;bagLine(x,z,r(3,4.6),v)}
+  else if(k<.45){if(!ok(x,z,3.2))continue;const d=1.6;bagLine(x,z-d,3.4,false);bagLine(x-d,z+.1,2.4,true);bagLine(x+d,z+.1,2.4,true)}
+  else if(k<.68){if(!ok(x,z,3))continue;barrier(x,z,2+Math.floor(R_()*3),v)}
+  else if(k<.86||!city){if(!ok(x,z,2.4))continue;crates(x,z)}
+  else{if(!ok(x,z,3.6))continue;box(x,z,v)}
+  placed++}
+ g.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}})}
+function campSpots(L){const base=L.far?[[-62,-40],[60,-44],[-64,32],[62,36]]:CAMP_SPOTS;if(!genOn())return base;
+ const R_=srand(mission*31337),flip=R_()<.5,sw=R_()<.5;let sp=base.map(([x,z])=>[flip?-x:x,z]);if(sw)sp=[sp[2],sp[3],sp[0],sp[1]];
+ const nat=new Set([...trees.map(t=>t.c),...rocks.map(r=>r.c)]),clear=(x,z)=>!seaAt({x,z})&&!cov.some(o=>!nat.has(o)&&inside(o,x,z,5));
+ return sp.every(q=>clear(q[0],q[1]))?sp:base}
+
 /* ===== التعليم: بيشتغل أول مرة بالمرحلة 1 (أو من زر 🎓). كل خطوة بتختفي لحالها لما تعملها ===== */
 let TU={on:false};
 const TSTEPS=[
@@ -6308,7 +6345,7 @@ function startMission0(){
  medBag(14,-5)} /* كيس دم واحد بس بالخريطة */
  P.userData.endS=0;document.body.classList.remove('cine','inmenu');if(mission>=100)loadEnd();setupLevel();if(mission>=13)loadHeli();if(vehOK('car',15))spawnCar();if(vehOK('heli',17))spawnHeli();if(vehOK('tank',19)){loadTank();spawnTank()}if(lvl().naval&&mission<=LV.length){loadSea();seaSpawn()}if(!isTower()&&(vehOK('jet',18)||lvl().ehel)){loadAir();if(vehOK('jet',18))spawnJet();if(lvl().ehel)spawnEH(lvl().ehel)}{const o=OWN(),nw=o.find(i=>W[i].lv===mission);wi=nw!==undefined?nw:o[o.length-1];fitGuns(P)}loadChar(wantChar());save();
  setTimeout(()=>{if(state==='play'||state==='fall'||state==='drop'){const nw=W.find(w=>w.lv===mission);toast((nw&&mission>1?'🔫 سلاح جديد: '+nw.n+(nw.zoom?' (زر 🔭 للسكوب)':'')+'  ·  ':'')+'🎯 '+goal(mission).t)}},mission===1?4500:3200);
- $('on').textContent='المهمة '+mission+': '+NAMES[(mission-1)%3];$('bf').style.width='100%';hide();hud();if(isTower())startTower();else toast(mission===1?'✈️ اضغط «إنزال» لتقفز':'المرحلة '+mission+' · '+THEMES[themeOf(mission)].n+': '+lvl().f+' · ✈️ اضغط «إنزال»')
+ $('on').textContent='المهمة '+mission+': '+NAMES[(mission-1)%3];$('bf').style.width='100%';hide();hud();if(isTower())startTower();else toast(mission===1?'✈️ اضغط «إنزال» لتقفز':'المرحلة '+mission+' · '+THEMES[themeOf(mission)].n+': '+lvl().f+(WX?' · '+tl(WXS[WX].n[0],WXS[WX].n[1]):'')+' · ✈️ اضغط «إنزال»')
 }
 /* بطاقة الفوز: أرقام بمربعات، شرط المرحلة بشريط تقدّم، وسطر للمرحلة الجاية */
 /* النجوم التلاتة: الفوز، المهمة الجانبية (أو السرعة بالمراحل اللي ما فيها بيت)، والصحة فوق النص */

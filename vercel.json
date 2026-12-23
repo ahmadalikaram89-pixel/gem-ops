@@ -1,6 +1,28 @@
 {
   "headers": [
-    { "source": "/(chars|guns|sfx|t|icons|vehicles)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
-    { "source": "/(.*)\\.(jpg|png|json|glb)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
-  ]
+    {
+      "source": "/(chars|guns|sfx|t|icons|vehicles)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.(jpg|png|json|glb)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
+      ]
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "claude/*": false,
+      "claude/modest-noether-g6uyww": false
+    }
+  }
 }

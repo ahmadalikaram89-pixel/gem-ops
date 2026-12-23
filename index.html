@@ -325,6 +325,13 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 .lt.lock .ls{display:none}
 @media (orientation:landscape) and (max-height:600px){.lgr{grid-template-columns:repeat(10,1fr)}.lt{aspect-ratio:1/1;font-size:15px}}
 #gearP #mapLB{position:static;width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--glass);font-size:17px;padding:0}
+#bossb{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 50px);width:min(46vw,260px);display:none;z-index:4;pointer-events:none;text-align:center}
+#bossb .bn{font-size:12px;font-weight:800;color:#ffb0a0;text-shadow:0 1px 3px #000;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bossb>i{display:block;height:9px;border-radius:6px;background:#0009;border:1px solid #ff6a5088;overflow:hidden}#bossb>i>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3b2f,#ff9a3a);transition:width .25s}
+#bossb.rage>i>i{background:linear-gradient(90deg,#c4001a,#ff3b2f);animation:bpulse .5s infinite alternate}@keyframes bpulse{to{filter:brightness(1.6)}}
+#bossin{position:fixed;left:0;right:0;top:32%;display:none;flex-direction:column;align-items:center;gap:4px;z-index:6;pointer-events:none;text-shadow:0 2px 8px #000;animation:bossIn 3.4s ease-out forwards}
+#bossin small{font-size:14px;font-weight:800;letter-spacing:2px;color:#ff8a70}#bossin b{font-size:30px;font-weight:900;color:#fff;padding:4px 22px;background:linear-gradient(90deg,transparent,#8a0f0fcc,transparent)}#bossin em{font-style:normal;font-size:13px;color:#ffd7a0}
+@keyframes bossIn{0%{opacity:0;transform:scale(1.6)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.96)}}
 #wact{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 234px);display:flex;gap:10px;z-index:4;pointer-events:none}
 @media (orientation:landscape) and (max-height:600px){#wact{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}}
 #wact button{display:none;pointer-events:auto;touch-action:none;white-space:nowrap}
@@ -353,7 +360,7 @@ if(LANG==='en'){document.documentElement.lang='en'} /* الترتيب بيضل �
 <div id="stance"><button id="bJump" aria-label="قفز"><svg class="ic" direction="ltr"><use href="#i-jump"/></svg><small>قفز</small></button><button id="bCr" aria-label="جلوس"><svg class="ic" direction="ltr"><use href="#i-crouch"/></svg><small>جلوس</small></button><button id="bPr" aria-label="انبطاح"><svg class="ic" direction="ltr"><use href="#i-prone"/></svg><small>انبطاح</small></button></div>
 <button id="gear" aria-label="الإعدادات">⚙️</button><div id="gearP"><button id="savebtn" aria-label="حفظ اللعبة">💾</button><button id="mapLB" aria-label="المراحل">⭐</button><button id="tutB" aria-label="التعليم">🎓</button><button id="qB" aria-label="الجودة">🎚️<b id="qBl"></b></button><button id="vib" aria-label="الاهتزاز" style="display:none">📳</button><button id="mute" aria-label="الصوت"><svg class="ic" direction="ltr"><use href="#i-sound"/></svg></button></div><div id="wname"></div>
 <div id="tools"><button data-t="uv" aria-label="نظارة فوق البنفسجية"><svg class="ic" direction="ltr"><use href="#i-uv"/></svg></button><button data-t="pick" aria-label="معول"><svg class="ic" direction="ltr"><use href="#i-pick"/></svg></button><button data-t="bomb" aria-label="قنبلة"><svg class="ic" direction="ltr"><use href="#i-bomb"/></svg></button><button data-t="hand" aria-label="إزالة الركام"><svg class="ic" direction="ltr"><use href="#i-hand"/></svg></button><button data-t="key" aria-label="مفتاح"><svg class="ic" direction="ltr"><use href="#i-key"/></svg></button><button data-t="axe" aria-label="فأس"><svg class="ic" direction="ltr"><use href="#i-axe"/></svg></button></div>
-<button id="jump">🪂 إنزال</button><button id="carB">🚙 اركب</button><button id="mapB">📜 افتح الصندوق</button><div id="wact"><button id="chopB">🪓 اقطع</button><button id="fireB">🔥 ولّع نار</button></div><button id="heliB">🚁 اركب الهليكوبتر</button><button id="jetB">✈️ اركب الـ F-14</button><button id="tankB">🛡️ اركب الدبابة</button><button id="boatB">🚤 اركب الزورق</button>
+<button id="jump">🪂 إنزال</button><button id="carB">🚙 اركب</button><button id="mapB">📜 افتح الصندوق</button><div id="bossb"><div class="bn"></div><i><i></i></i></div><div id="bossin"><small></small><b></b><em></em></div><div id="wact"><button id="chopB">🪓 اقطع</button><button id="fireB">🔥 ولّع نار</button></div><button id="heliB">🚁 اركب الهليكوبتر</button><button id="jetB">✈️ اركب الـ F-14</button><button id="tankB">🛡️ اركب الدبابة</button><button id="boatB">🚤 اركب الزورق</button>
 <div id="breach"><button id="gbomb">💣 فجّر الباب</button><button id="lure">📻 إلهاء الحراس</button></div>
 <div id="intro"><div class="ibg"></div>
 <div class="ititle">GEM OPS<small>عمليات الجوهرة</small></div>
@@ -5717,7 +5724,7 @@ const chapOf=m=>Math.floor((m-1)/10)+1;
   let veh=VS[(i+c)%VS.length];if(ty==='naval')veh+=' boat';
   const L={f:m===100?tl('بطل الأبطال','Hero of Heroes'):tl(RK[i][0]+' '+C[0],RK[i][1]+' of '+C[1]),th,camps:Math.min(4,2+(m+c)%3),tur:Math.min(4,2+Math.floor(d*2)+(i%2)),mines:8+Math.floor(d*12),
    boss:['boss','nohit','final'].includes(ty)||i%3===0?1:0,start:2,extra:2+Math.floor(d*8)+(i===9?4:0),veh,gen:1};
-  if(ty==='heli')L.ehel=2;if(ty==='final')L.ehel=m===100?4:3;if(ty==='naval'){L.naval=1;L.camps=2}if(ty==='depots'&&i>=5)L.far=1;
+  if(ty==='heli')L.ehel=2;if(ty==='final'){L.ehel=m===100?4:3;if(m<100)L.cboss=1}if(ty==='naval'){L.naval=1;L.camps=2}if(ty==='depots'&&i>=5)L.far=1;
   let g;const K=15+Math.floor(d*20),T=Math.max(4,7-Math.floor(d*3));
   if(ty==='depots')g={t:tl('دمّر كل مخازن الذخيرة 🏕️','Destroy every ammo depot 🏕️'),n:()=>Math.max(1,camps.length),v:()=>camps.filter(c=>c.down).length};
   else if(ty==='towers')g={t:tl('دمّر كل الأبراج والمخازن 🛡️','Destroy every tower and depot 🛡️'),n:()=>Math.max(1,turrets.length+camps.length),v:()=>turrets.filter(t=>t.down).length+camps.filter(c=>c.down).length};
@@ -5730,6 +5737,7 @@ const chapOf=m=>Math.floor((m-1)/10)+1;
   else {const h=L.ehel;g={t:tl('زعيم الفصل: اقتل الزعيم وأسقط '+h+' هليكوبترات ☠️🚁','Chapter boss: kill the boss and down '+h+' helicopters ☠️🚁'),n:1+h,v:()=>(MS.boss?1:0)+Math.min(h,MS.ehk||0)}}
   const vs=veh.split(' ').map(k=>VE[k]).join(' ');
   L.news=(i===0?tl('📖 الفصل '+c+': '+C[0]+'\n','📖 Chapter '+c+': '+C[1]+'\n'):'')+'🎯 '+g.t+'\n'+tl('🚘 المركبات: ','🚘 Vehicles: ')+vs+(L.ehel?tl('\n🚁 هليكوبترات عدو بالجو','\n🚁 Enemy helicopters overhead'):'')+(L.boss?tl('\n☠️ زعيم مدرّع','\n☠️ Armored boss'):'')+(m===100?tl('\n👑 المرحلة الأخيرة!','\n👑 The final level!'):'');
+  if(L.cboss)L.news+=tl('\n💀 زعيم الفصل: قنابل، تعزيزات، وبيعصّب لما يتصاوب','\n💀 Chapter boss: grenades, reinforcements, and rage when wounded');
   LV.push(L);GOALS[m-1]=g}})();
 /* الصعوبة: لحد المرحلة 20 متل ما هي، وبعدها بتطلع أبطأ (ما بيصير العدو أسرع من البرق بالمرحلة 100) */
 Object.assign(LV[99],{f:tl('الروبوت الذهبي','The Golden Robot'),th:'moon',camps:3,tur:4,mines:8,boss:1,start:2,extra:8,veh:'',ehel:3,queen:1,far:0,naval:0,
@@ -5750,7 +5758,7 @@ function buildCache(){let x=0,z=0,ok=false;for(let i=0;i<200&&!ok;i++){const a=r
  cyl(.05,.05,3.2,0x333333,1.6,1.6,1.6,g,6);bx(.9,.55,.04,0xd8c25a,2.06,2.9,1.6,g);
  medBag(x+.6,z+.6);const m=new THREE.Group();bx(1.05,.5,.6,M_olive,0,.34,0,m);bx(1.1,.12,.65,M_olive,0,.65,0,m);[-.35,.35].forEach(a=>bx(.08,.66,.68,M_black,a,.39,0,m));m.position.set(x-.7,0,z-.3);scene.add(m);crates.push({m});
  return {g,cv,x,z}}
-function clearLevel(){clearHouse();layoutClear();fireClear();sty('mapB','display','none');for(const c of caches){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}}caches=[];for(const c of camps){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}for(const o of c.hid){o.v.visible=true;if(!cov.includes(o.c))cov.push(o.c)}}
+function clearLevel(){clearHouse();layoutClear();fireClear();bossClear();sty('mapB','display','none');for(const c of caches){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}}caches=[];for(const c of camps){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}for(const o of c.hid){o.v.visible=true;if(!cov.includes(o.c))cov.push(o.c)}}
  for(const t of turrets)scene.remove(t.g);for(const m of mines)scene.remove(m.g);camps=[];turrets=[];mines=[]}
 /* موقع عدو: مخزن ذخيرة (الهدف) جوا حلقة أكياس رمل، مع علم وحراس */
 /* ===== السباحة (المرحلة 16 وبعدها، بالساحل): بتفوت عالبحر وبتسبح ببطء، ما فيك تطخ، والعدو بيصيبك أقل. رصيف عدو بالبحر ورا القلعة ===== */
@@ -5869,12 +5877,43 @@ function setupLevel(){clearLevel();WX=null;applyTheme(themeOf(mission));WX=pickW
  for(let i=0;i<L.tur;i++)turrets.push(buildTurret(i));
  PIER=null;if(L.pier&&mission<=LV.length){const c=buildPier();camps.push(c);for(let k=0;k<2;k++){spawnEnemy('field');const e=en[en.length-1];e.g.position.set(rnd(PIER.x0+2,PIER.x1-2),0,rnd(PIER.z0+2,PIER.z1-4))}}
  for(let i=0;i<L.mines;i++)mines.push(buildMine());
- if(L.boss){spawnEnemy('yard',0);const e=en[en.length-1];e.boss=true;e.hp=50+10*ML();e.g.scale.setScalar(1.35);e.g.position.set(0,0,-24);if(L.queen)makeQueen(e)}
+ if(L.boss){spawnEnemy('yard',0);const e=en[en.length-1];e.boss=true;e.hp=50+10*ML();e.g.scale.setScalar(1.35);e.g.position.set(0,0,-24);if(L.queen)makeQueen(e);if(L.cboss)bossMake(e);e.hp0=e.hp}
  if(L.extra)for(let i=0;i<L.extra;i++)spawnEnemy('field');
  if(mission>LV.length){const extra=Math.min(10,mission-LV.length);for(let i=0;i<extra*2;i++)spawnEnemy('field')}
  if(sideOn(mission))buildHouse()}
 function boomAt(x,y,z,big){SND.boom();if(state!=='menu'&&Math.hypot(x-P.position.x,z-P.position.z)<(big?22:12))buzz(big?[60,40,90]:50);shakeT=Math.max(shakeT||0,big?.5:.3);blast3d(x,y,z,big?1.25:.85)}
 let shakeT=0;
+/* ===== زعيم الفصل (المراحل 30، 40 … 90): شريط صحة، دخلة، قنابل بتبيّن دايرتها عالأرض قبل ما تنفجر، تعزيزات، وغضب لما تنزل صحته ===== */
+let BGR=[],BOSSI=0;const BRM=new THREE.MeshBasicMaterial({color:0xff2a1a,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide});
+function bossMake(e){e.cb=1;e.hp=Math.round(e.hp*1.4);e.g.scale.setScalar(1.6);e.bt=4;e.ph=0;e.rage=0;
+ const r=new THREE.Mesh(new THREE.RingGeometry(.55,.75,28),BRM.clone());r.rotation.x=-Math.PI/2;r.position.y=.06;r.material.opacity=.7;e.g.add(r);e.aura=r}
+function bossName(e){return e.cb?lvl().f:lvl().queen?tl('ملكة الفضائيين','The Alien Queen'):tl('الزعيم المدرّع','The armored boss')}
+function bossClear(){for(const b of BGR){scene.remove(b.m);scene.remove(b.r)}BGR=[];BOSSI=0;sty('bossb','display','none');sty('bossin','display','none')}
+function bossIntro(e){BOSSI=1;const el=$('bossin');el.querySelector('small').textContent=tl('☠️ زعيم الفصل','☠️ CHAPTER BOSS');el.querySelector('b').textContent=bossName(e);
+ el.querySelector('em').textContent=tl('انتبه للدواير الحمرا عالأرض: قنابل جايتك','Watch the red circles on the ground: grenades incoming');
+ el.style.display='none';void el.offsetWidth;el.style.display='flex';setTimeout(()=>{if(BOSSI)el.style.display='none'},3500);
+ tone(70,45,1.4,.55,'sawtooth');tone(105,70,1.4,.3,'square',.05);noise(1,.25,300,'lowpass');buzz([80,60,120])}
+function bossThrow(e,n){const p=P.position,o=e.g.position;
+ for(let i=0;i<n;i++){const a=Math.random()*6.283,r=i?rnd(1.5,3.6):rnd(0,1),x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
+  const m=sph(.22,lam(0x3a4a2a),o.x,2.4,o.z);scene.add(m);const ring=new THREE.Mesh(geo('bring',()=>new THREE.RingGeometry(2.6,3,32)),BRM.clone());ring.rotation.x=-Math.PI/2;ring.position.set(x,.07,z);scene.add(ring);
+  BGR.push({m,r:ring,x0:o.x,z0:o.z,x,z,t:-i*.18,T:1.35})}
+ tone(300,120,.25,.25,'triangle')}
+function bossTick(dt){const b=en.find(e=>e.boss&&e.hp>0),bar=$('bossb');
+ for(let i=BGR.length-1;i>=0;i--){const g=BGR[i];g.t+=dt;const k=Math.max(0,Math.min(1,g.t/g.T));g.m.position.set(g.x0+(g.x-g.x0)*k,2.4*(1-k)+Math.sin(k*Math.PI)*5+.2*k,g.z0+(g.z-g.z0)*k);
+  g.r.material.opacity=.25+.45*Math.abs(Math.sin(g.t*9));g.r.scale.setScalar(1.15-.15*k);
+  if(g.t>=g.T){scene.remove(g.m);scene.remove(g.r);BGR.splice(i,1);boomAt(g.x,.4,g.z);spark(g.x,.4,g.z,0x6a5a40,10,4,.6,1.4);
+   const d=Math.hypot(P.position.x-g.x,P.position.z-g.z);if(state==='play'&&d<3&&P.position.y<2.5&&!(INV>0)){const v=Math.round(28*(1-d/4.5)*armM()*(tankOn()?.3:CAR&&CAR.on?.5:1));hp-=v;SND.hurt();hurtDir(g.x-P.position.x,g.z-P.position.z);toast('💥 '+tl('قنبلة الزعيم! −','Boss grenade! −')+v)}}}
+ const show=b&&state==='play'&&(b.cb||b.hp<b.hp0||Math.hypot(b.g.position.x-P.position.x,b.g.position.z-P.position.z)<45);
+ bar.style.display=show?'block':'none';if(!b){if(BOSSI===1&&state==='play'&&lvl().cboss&&MS.boss){BOSSI=2;const g=20+Math.round(mission/2);gold+=g;toast('🏆 '+tl('هزمت زعيم الفصل! +','Chapter boss defeated! +')+g+' 🪙');buzz([60,40,60,40,150]);hud();save()}return}
+ if(show){txt2(bar.querySelector('.bn'),'☠️ '+bossName(b));bar.querySelector('i>i').style.width=Math.max(0,b.hp/b.hp0*100)+'%';bar.classList.toggle('rage',!!b.rage)}
+ if(!b.cb||state!=='play')return;if(!BOSSI&&jumped&&P.position.y<1)bossIntro(b);
+ b.aura.material.opacity=.45+.3*Math.sin(performance.now()/180);const f=b.hp/b.hp0;
+ if(b.ph<1&&f<=.66||b.ph<2&&f<=.33){b.ph++;for(let i=0;i<3;i++){spawnEnemy('rush');const e=en[en.length-1];e.g.position.set(b.g.position.x+rnd(-4,4),0,b.g.position.z+rnd(2,5))}
+  toast('📢 '+tl('الزعيم طلب تعزيزات!','The boss called reinforcements!'));tone(500,500,.18,.2,'square');tone(500,500,.18,.2,'square',.3)}
+ if(!b.rage&&f<=.33){b.rage=1;b.aura.material.color.set(0xff0000);toast('😡 '+tl('الزعيم عصّب: صار يطخ ويقصف أسرع','The boss is enraged: faster fire and grenades'));tone(60,40,1,.5,'sawtooth')}
+ if(b.rage)b.cd-=dt*.6;
+ const d=Math.hypot(b.g.position.x-P.position.x,b.g.position.z-P.position.z);if(d<40&&P.position.y<4){b.bt-=dt;if(b.bt<=0){b.bt=b.rage?rnd(4.2,5.2):rnd(6.5,8.5);bossThrow(b,b.rage?5:3)}}}
+function txt2(el,s){if(el._s!==s){el._s=s;el.textContent=s}}
 /* ===== الحطب والنار: اقطع شجر، ولّع نار، والأعداء بيروحوا يتفقّدوها (إلهاء). مهمة جانبية بمراحل الشجر ===== */
 let WOOD=0,CHOP=null,FIRES=[],CHOPPED=[],FIREHINT=0;const WOODMAX=4,FIRECOST=2;
 const fireSide=m=>m>=4&&m<100&&!sideOn(m)&&!!(THEMES[themeOf(m)]||{}).trees&&!(m<=LV.length&&(LV[m-1].tower||LV[m-1].naval||LV[m-1].queen));
@@ -6986,7 +7025,7 @@ function update(dt){
  if(hp<=0){hp=0;covered=false;lose()}else if(baseDown&&boomT>=1.8&&!en.length&&!leftCamps()){startHunt();follow();return}
  if(TW)towerUpdate(dt);
  if(hole&&UNL)txt('on','🔓 المرحلة '+(mission+1)+' مفتوحة: ادخل الحفرة 🕳️ وقت ما بدك');if(intoHole())return;
- houseTick(dt);fireTick(dt);hud();breachUI();climbUI();carUI();heliUI();jetUI();tankUI();boatUI();follow();
+ houseTick(dt);fireTick(dt);bossTick(dt);hud();breachUI();climbUI();carUI();heliUI();jetUI();tankUI();boatUI();follow();
 }
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);if(ADP){last=now;return} /* وقت الإعلان اللعبة واقفة */quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;update(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;const pv=P.visible,hb=[];if(SCOPE){P.visible=false;for(const b of bul)if(b.team&&b.m.visible){b.m.visible=false;hb.push(b.m)}}

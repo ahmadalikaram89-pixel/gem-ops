@@ -6721,7 +6721,11 @@ function introMusic(on){clearInterval(imFade);if(on){if(muted)return;IMUS.volume
  imFade=setInterval(()=>{IMUS.volume=Math.max(0,IMUS.volume-.06);if(IMUS.volume<=0){clearInterval(imFade);IMUS.pause()}},80)}
 /* الآيفون ما بيسمح بالصوت إلا بعد ما ترفع إصبعك (click/touchend)، مش مع أول لمسة */
 /* ما منستعمل pointerdown: الآيفون بيرفضها، وطول ما الرفض ما وصل المشغّل بيبيّن «شغّال» فكانت الكبسة المسموحة تنتجاهل */
-let imPend=false;for(const ev of ['touchend','click'])$('intro').addEventListener(ev,()=>{if(!imPend&&IMUS.paused&&$('intro').style.display!=='none')introMusic(true)});
+let imPend=false;const imTap=()=>{if(!imPend&&IMUS.paused&&state==='menu')introMusic(true)};
+/* أي لمسة أو كبسة بأي مكان بالصفحة (حتى وقت التحميل) بتشغّل الموسيقى إذا المتصفح منعها */
+for(const ev of ['touchend','click','keydown'])addEventListener(ev,imTap,{capture:true,passive:true});
+/* ومنجرّب نشغّلها فوراً مع فتح اللعبة: الكمبيوتر والتطبيق المنزّل غالباً بيسمحوا، الآيفون بيرفض وبتشتغل مع أول لمسة */
+IMUS.preload='auto';IMUS.load();introMusic(true);
 $('iplay').onclick=()=>{initAudio();introMusic(false);$('intro').style.display='none';startMission()};
 $('inew').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
 /* آيفون (Safari) ما بيحترم touch-action:none، فالقرصة بالإصبعين أو الدبل تاب بيكبّروا الصفحة كلها وبتطلع الأزرار والسكوب برّا الشاشة. منمنعهن هون */

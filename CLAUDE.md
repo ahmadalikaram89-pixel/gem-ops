@@ -14,5 +14,6 @@
   Fighters get every clip through the world-space retarget in `charFor()`; never copy raw local rotations between skeletons.
 - Whenever `anims.json` changes, bump `ANIMS_V` in `index.html` (phones cache the JSON for a day).
 - Mixamo FBX clips use the fighters' bone axes, not the soldier's: convert them to the soldier frame before adding to `anims.json`.
-- The three.js CDN is blocked in the cloud sandbox; for headless testing, serve `three@0.128.0` from npm and route
-  `cdnjs.cloudflare.com` to it.
+- three.js r128 is self-hosted at `lib/three.min.js` (cdnjs is only a fallback: some players' networks can't reach it,
+  which left the game stuck on an empty card). Headless tests just serve the repo; no CDN routing needed.
+- An inline script at the top of `<body>` shows uncaught errors in red boxes on screen, to debug on phones.

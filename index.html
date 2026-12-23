@@ -266,7 +266,7 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 #mapB{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);display:none;touch-action:none;z-index:4}
 #side{font-size:.93em;color:#ffd77a;margin-top:3px;line-height:1.35}
 #side:empty{display:none}
-#carB,#mapB,#heliB,#jetB,#tankB,#boatB,#breach button{background:rgba(12,16,22,.78)!important;color:#fff!important;border:1.5px solid var(--acc)!important;border-radius:24px!important;padding:9px 20px!important;font-size:15px!important;font-weight:700!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 16px #0006!important}
+#carB,#mapB,#heliB,#jetB,#tankB,#boatB,#breach button,#wact button{background:rgba(12,16,22,.78)!important;color:#fff!important;border:1.5px solid var(--acc)!important;border-radius:24px!important;padding:9px 20px!important;font-size:15px!important;font-weight:700!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 16px #0006!important}
 @media (orientation:landscape) and (max-height:600px){
 #hud{left:56px}
 #st #gd{margin-inline-start:0}
@@ -319,6 +319,10 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 .lt.lock .ls{display:none}
 @media (orientation:landscape) and (max-height:600px){.lgr{grid-template-columns:repeat(10,1fr)}.lt{aspect-ratio:1/1;font-size:15px}}
 #gearP #mapLB{position:static;width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--glass);font-size:17px;padding:0}
+#wact{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 234px);display:flex;gap:10px;z-index:4;pointer-events:none}
+@media (orientation:landscape) and (max-height:600px){#wact{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}}
+#wact button{display:none;pointer-events:auto;touch-action:none;white-space:nowrap}
+#fireB{background:linear-gradient(rgba(214,92,24,.92),rgba(140,40,8,.92))!important;border-color:#ffb066!important}
 </style>
 </head>
 <body><script>/* إذا صار خطأ بيطلع بمربع أحمر عالشاشة، كرمال نعرف شو صار عالموبايل */
@@ -343,7 +347,7 @@ if(LANG==='en'){document.documentElement.lang='en'} /* الترتيب بيضل �
 <div id="stance"><button id="bJump" aria-label="قفز"><svg class="ic" direction="ltr"><use href="#i-jump"/></svg><small>قفز</small></button><button id="bCr" aria-label="جلوس"><svg class="ic" direction="ltr"><use href="#i-crouch"/></svg><small>جلوس</small></button><button id="bPr" aria-label="انبطاح"><svg class="ic" direction="ltr"><use href="#i-prone"/></svg><small>انبطاح</small></button></div>
 <button id="gear" aria-label="الإعدادات">⚙️</button><div id="gearP"><button id="savebtn" aria-label="حفظ اللعبة">💾</button><button id="mapLB" aria-label="المراحل">⭐</button><button id="tutB" aria-label="التعليم">🎓</button><button id="vib" aria-label="الاهتزاز" style="display:none">📳</button><button id="mute" aria-label="الصوت"><svg class="ic" direction="ltr"><use href="#i-sound"/></svg></button></div><div id="wname"></div>
 <div id="tools"><button data-t="uv" aria-label="نظارة فوق البنفسجية"><svg class="ic" direction="ltr"><use href="#i-uv"/></svg></button><button data-t="pick" aria-label="معول"><svg class="ic" direction="ltr"><use href="#i-pick"/></svg></button><button data-t="bomb" aria-label="قنبلة"><svg class="ic" direction="ltr"><use href="#i-bomb"/></svg></button><button data-t="hand" aria-label="إزالة الركام"><svg class="ic" direction="ltr"><use href="#i-hand"/></svg></button><button data-t="key" aria-label="مفتاح"><svg class="ic" direction="ltr"><use href="#i-key"/></svg></button><button data-t="axe" aria-label="فأس"><svg class="ic" direction="ltr"><use href="#i-axe"/></svg></button></div>
-<button id="jump">🪂 إنزال</button><button id="carB">🚙 اركب</button><button id="mapB">📜 افتح الصندوق</button><button id="heliB">🚁 اركب الهليكوبتر</button><button id="jetB">✈️ اركب الـ F-14</button><button id="tankB">🛡️ اركب الدبابة</button><button id="boatB">🚤 اركب الزورق</button>
+<button id="jump">🪂 إنزال</button><button id="carB">🚙 اركب</button><button id="mapB">📜 افتح الصندوق</button><div id="wact"><button id="chopB">🪓 اقطع</button><button id="fireB">🔥 ولّع نار</button></div><button id="heliB">🚁 اركب الهليكوبتر</button><button id="jetB">✈️ اركب الـ F-14</button><button id="tankB">🛡️ اركب الدبابة</button><button id="boatB">🚤 اركب الزورق</button>
 <div id="breach"><button id="gbomb">💣 فجّر الباب</button><button id="lure">📻 إلهاء الحراس</button></div>
 <div id="intro"><div class="ibg"></div>
 <div class="ititle">GEM OPS<small>عمليات الجوهرة</small></div>
@@ -5404,8 +5408,8 @@ function pickCover(e){const p=e.g.position,Q=P.position,fin=inFort(p);let best=n
 function snipMove(e){const p=e.g.position;let pick=null;
  for(let i=0;i<16;i++){const a=Math.random()*6.283,r=rnd(5,9),x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(!spotOK(x,z,.8)||inFort({x,z})||dd({x,z},P.position)<12)continue;pick={x,z};if(sight(pick,P.position))break}
  if(pick){e.mv=pick;e.mt=4;e.aim=0;laser(e,false);if(!SNMHINT&&dd(p,P.position)<45){SNMHINT=1;toast(tl('🎯 القنّاص عم يغيّر مكانه!','🎯 The sniper is relocating!'))}}}
-function enemyAI(dt){AIT+=dt;const lr=breach&&breach.active?breach.m.position:null;
- for(const e of en){const p=e.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz)||1;e.cd-=dt;
+function enemyAI(dt){AIT+=dt;const lr0=breach&&breach.active?breach.m.position:null;
+ for(const e of en){const p=e.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz)||1;e.cd-=dt;const fl=lr0?null:fireLure(e),lr=lr0||(fl&&fl.p);if(fl&&!e.lured&&Math.hypot(fl.p.x-p.x,fl.p.z-p.z)<(e.kind==='guard'?40:3.6)){e.lured=1;fl.f.n++;MS.lured=(MS.lured||0)+1}
   if(!e.spot&&d<(e.kind==='snip'?40:20)&&sight(p,P.position,e.wc))e.spot=1; /* اكتشف مكانك */
   const fire=(sp,ac)=>{shoot(p,dx,dz,false,1,ac||.1,e.wc,e.wc?(1.35-p.y-1.35)/d*34:0);if(e.w===2)bul[bul.length-1].m.scale.set(3,3,1.2);e.cd=sp+Math.random();e.g.userData.ft=.06;SND.shot(e.w,near(p)*.6)};
   if(e.kind==='guard'){const q=lr||P.position;turn(e.g,Math.atan2(q.x-p.x,q.z-p.z),8,dt);if(!lr&&d<19&&e.cd<=0&&sight(p,P.position,e.wc))fire(2.2);anim(e.g,dt,false);continue}
@@ -5707,7 +5711,7 @@ function buildCache(){let x=0,z=0,ok=false;for(let i=0;i<200&&!ok;i++){const a=r
  cyl(.05,.05,3.2,0x333333,1.6,1.6,1.6,g,6);bx(.9,.55,.04,0xd8c25a,2.06,2.9,1.6,g);
  medBag(x+.6,z+.6);const m=new THREE.Group();bx(1.05,.5,.6,M_olive,0,.34,0,m);bx(1.1,.12,.65,M_olive,0,.65,0,m);[-.35,.35].forEach(a=>bx(.08,.66,.68,M_black,a,.39,0,m));m.position.set(x-.7,0,z-.3);scene.add(m);crates.push({m});
  return {g,cv,x,z}}
-function clearLevel(){clearHouse();layoutClear();sty('mapB','display','none');for(const c of caches){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}}caches=[];for(const c of camps){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}for(const o of c.hid){o.v.visible=true;if(!cov.includes(o.c))cov.push(o.c)}}
+function clearLevel(){clearHouse();layoutClear();fireClear();sty('mapB','display','none');for(const c of caches){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}}caches=[];for(const c of camps){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}for(const o of c.hid){o.v.visible=true;if(!cov.includes(o.c))cov.push(o.c)}}
  for(const t of turrets)scene.remove(t.g);for(const m of mines)scene.remove(m.g);camps=[];turrets=[];mines=[]}
 /* موقع عدو: مخزن ذخيرة (الهدف) جوا حلقة أكياس رمل، مع علم وحراس */
 /* ===== السباحة (المرحلة 16 وبعدها، بالساحل): بتفوت عالبحر وبتسبح ببطء، ما فيك تطخ، والعدو بيصيبك أقل. رصيف عدو بالبحر ورا القلعة ===== */
@@ -5832,6 +5836,46 @@ function setupLevel(){clearLevel();WX=null;applyTheme(themeOf(mission));WX=pickW
  if(sideOn(mission))buildHouse()}
 function boomAt(x,y,z,big){SND.boom();if(state!=='menu'&&Math.hypot(x-P.position.x,z-P.position.z)<(big?22:12))buzz(big?[60,40,90]:50);shakeT=Math.max(shakeT||0,big?.5:.3);blast3d(x,y,z,big?1.25:.85)}
 let shakeT=0;
+/* ===== الحطب والنار: اقطع شجر، ولّع نار، والأعداء بيروحوا يتفقّدوها (إلهاء). مهمة جانبية بمراحل الشجر ===== */
+let WOOD=0,CHOP=null,FIRES=[],CHOPPED=[],FIREHINT=0;const WOODMAX=4,FIRECOST=2;
+const fireSide=m=>m>=4&&m<100&&!sideOn(m)&&!!(THEMES[themeOf(m)]||{}).trees&&!(m<=LV.length&&(LV[m-1].tower||LV[m-1].naval||LV[m-1].queen));
+const FLOGM=new THREE.SpriteMaterial({map:fireTex,color:0xffb060,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.85});
+function fireLure(e){let best=null,bd=1e9;for(const f of FIRES){if(f.t<=0)continue;const d=Math.hypot(f.x-e.g.position.x,f.z-e.g.position.z);if(d<(e.kind==='guard'?40:34)&&d<bd){bd=d;best=f}}
+ if(!best)return null;if(!best.ps)best.ps={x:best.x,z:best.z};const a=(en.indexOf(e)*2.399)%6.283;return {f:best,p:{x:best.x+Math.sin(a)*2.2,z:best.z+Math.cos(a)*2.2,y:0}}}
+function nearTree(){if(state!=='play'||P.userData.swim||P.position.y>.3)return null;let b=null,bd=2.3;for(const t of trees){if(!t.g.visible||t.fall)continue;const d=Math.hypot(t.x-P.position.x,t.z-P.position.z);if(d<bd){bd=d;b=t}}return b}
+function axeHand(on){const u=P.userData;if(!held.axe)return;u.gun.visible=!on;held.axe.visible=on;if(on){u.hold.forEach((q,k)=>q.visible=k===0);u.w=-1}else{u.arms.rotation.x=0;arm(P,W[wi].slot)}}
+function startChop(){const t=nearTree();if(!t||CHOP||WOOD>=WOODMAX)return;CHOP={t,tm:0,k:0,sw:0,hp0:hp,p0:{x:P.position.x,z:P.position.z}};P.rotation.y=Math.atan2(t.x-P.position.x,t.z-P.position.z);axeHand(true)}
+function lightFire(){if(state!=='play'||WOOD<FIRECOST||P.userData.swim||P.position.y>.3)return;const x=P.position.x+fx*1.6,z=P.position.z+fz*1.6;
+ if(!free(x,z,.4)&&!inFort({x,z})){toast(tl('🔥 ما في مكان للنار هون','🔥 No room for a fire here'));return}
+ WOOD-=FIRECOST;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ for(let i=0;i<4;i++){const l=cyl(.09,.11,1.1,0x5a3a1e,0,.14,0,g);l.rotation.z=Math.PI/2-.35;l.rotation.y=i*Math.PI/2;l.position.set(Math.sin(i*Math.PI/2)*.25,.18,Math.cos(i*Math.PI/2)*.25)}
+ for(let i=0;i<7;i++){const a=i/7*6.283;const r=bx(.22,.16,.2,0x6d6a64,Math.sin(a)*.62,.08,Math.cos(a)*.62,g);r.rotation.y=a}
+ const glow=new THREE.Sprite(FLOGM);glow.position.y=.7;glow.scale.setScalar(1.6);g.add(glow);
+ FIRES.push({x,z,g,glow,t:25,pf:0,cr:0,n:0});SND.chop();toast(tl('🔥 ولّعت النار · الأعداء القريبين رح يجوا يتفقّدوها','🔥 Fire lit · nearby enemies will come to check it out'));if(navigator.vibrate)buzz(30);hud()}
+function fireClear(){for(const f of FIRES)scene.remove(f.g);FIRES=[];if(CHOP)axeHand(false);CHOP=null;WOOD=0;for(const t of CHOPPED){t.fall=0;t.g.rotation.z=0;t.g.visible=true;if(!cov.includes(t.c))cov.push(t.c)}CHOPPED=[];sty('chopB','display','none');sty('fireB','display','none')}
+function fireTick(dt){const play=state==='play';
+ /* القطع: تلات ضربات بالفاس، وإذا تحرّكت أو انصبت بينقطع */
+ if(CHOP){const c=CHOP;if(!play||Math.hypot(P.position.x-c.p0.x,P.position.z-c.p0.z)>1.3||hp<c.hp0-.5){CHOP=null;axeHand(false);if(play)toast(tl('🪓 انقطع القطع','🪓 Chopping interrupted'))}
+  else{c.tm+=dt;P.rotation.y=Math.atan2(c.t.x-P.position.x,c.t.z-P.position.z);
+   /* ضربة الفاس: الإيدين بيرتفعوا وبينزلوا عالجذع، والصوت والشظايا لحظة الضربة */
+   const ph=(c.tm%.55)/.55;P.userData.arms.rotation.x=ph<.55?-1.25*Math.sin(ph/.55*Math.PI/2):-1.25*Math.cos((ph-.55)/.45*Math.PI/2)*(1-(ph-.55)/.45*.15);
+   if(c.tm>=c.k*.55+.42){c.k++;SND.chop();spark(c.t.x,1.1,c.t.z,0xc9a06a,7,2.5,.4);if(navigator.vibrate)buzz(12)}
+   if(c.tm>=1.6){const t=c.t;t.fall=1;t.ft=0;CHOPPED.push(t);CHOP=null;axeHand(false);WOOD++;SND.fall();toast('🪵 +1 '+tl('حطب','wood')+' ('+WOOD+'/'+WOODMAX+')'+(WOOD>=FIRECOST?' · '+tl('فيك تولّع نار 🔥','you can light a fire 🔥'):''))}}}
+ for(const t of CHOPPED)if(t.fall===1){t.ft+=dt;t.g.rotation.z=Math.min(1,t.ft*t.ft*.9)*1.5;if(t.ft>1.3){t.fall=2;t.g.visible=false;const i=cov.indexOf(t.c);if(i>=0)cov.splice(i,1);spark(t.x,.3,t.z,0x6a5a3a,14,3,.7)}}
+ for(let i=FIRES.length-1;i>=0;i--){const f=FIRES[i];f.t-=dt;
+  if(f.t<=0){f.glow.scale.multiplyScalar(Math.max(0,1-dt*1.5));if(f.t<-2.5){scene.remove(f.g);FIRES.splice(i,1)}continue}
+  f.glow.scale.setScalar(1.5+Math.sin(AIT*17+i)*.15+Math.random()*.15);f.pf-=dt;if(f.pf<=0){f.pf=.13;puff(f.x+rnd(-.2,.2),.45,f.z+rnd(-.2,.2),.55)}
+  f.cr-=dt;if(f.cr<=0){f.cr=rnd(.12,.35);const v=near(f);if(v>.05)noise(.04,.09*v,rnd(1800,3200),'bandpass')}}
+ /* الأزرار */
+ const veh=CAR&&CAR.on||heliOn()||jetOn()||tankOn()||boatOn(),t=play&&!veh?nearTree():null,mapOn=$('mapB').style.display==='block';
+ sty('chopB','display',t&&!mapOn&&(WOOD<WOODMAX||CHOP)?'block':'none');if(t)txt('chopB',CHOP?'🪓 '+tl('عم تقطع… ','Chopping… ')+Math.min(100,Math.round(CHOP.tm/1.6*100))+'%':'🪓 '+tl('اقطع','Chop')+' 🪵'+WOOD+'/'+WOODMAX);
+ const canF=play&&!veh&&WOOD>=FIRECOST&&!CHOP;sty('fireB','display',canF?'block':'none');if(canF)txt('fireB','🔥 '+tl('ولّع نار','Light fire')+' (🪵'+WOOD+')');
+ if(play&&!veh&&t&&!FIREHINT&&!WOOD){FIREHINT=1;toast(tl('🪓 فيك تقطع الشجر لتجمع حطب، وتولّع نار تلهي فيها الأعداء','🪓 Chop trees for wood, then light a fire to distract enemies'))}
+ if(play&&K.g&&t&&!CHOP)startChop();if(play&&K.h&&canF){K.h=false;lightFire()}
+ /* المهمة الجانبية */
+ if(fireSide(mission)&&!HOUSE){const n=Math.min(3,MS.lured||0);if(!MS.side&&n>=3){MS.side=1;const g=20+mission*2;gold+=g;SND.gem();hud();toast(tl('✅ المهمة الجانبية: لهّيت 3 أعداء بالنار · +'+g+' ذهب','✅ Side mission: 3 enemies distracted by fire · +'+g+' gold'))}
+  txt('side',play?(MS.side?'✅ ':'🔥 ')+tl('جانبية: اقطع حطب وولّع نار، ولهّي 3 أعداء','Side: chop wood, light a fire, distract 3 enemies')+' · '+n+'/3':'')}}
+
 /* ===== لوحة المراحل: نجومك بكل مرحلة، وفيك ترجع تلعب أي مرحلة مفتوحة ===== */
 const THI={forest:'🌲',coast:'🏖️',mountain:'⛰️',city:'🏙️',colony:'🏜️',moon:'🌕',tower:'🏢'};
 const CHN={1:['العمليات الأولى','First Operations'],2:['فرقة الحيوانات','The Beast Squad']};
@@ -5922,7 +5966,7 @@ function dmgNum(x,y,z,txt,cls){const fx=$('fx');if(!fx)return;let d=FXL.find(o=>
  d.on=1;d.t=0;d.x=x+rnd(-.25,.25);d.y=y;d.z=z+rnd(-.25,.25);d.el.className='dn'+(cls?' '+cls:'');d.el.textContent=txt;d.el.style.display=''}
 function hurtDir(vx,vz){const y=camYaw,fx_=-Math.sin(y),fz_=-Math.cos(y),rx=Math.cos(y),rz=-Math.sin(y),sx=-vx,sz=-vz,a=Math.atan2(sx*rx+sz*rz,sx*fx_+sz*fz_);
  const el=document.querySelectorAll('#fx .hd')[HDI++%3];if(!el)return;el.style.transform='rotate('+a+'rad)';el.style.transition='none';el.style.opacity=1;el._t=.9}
-function fxTick(dt){const W_=innerWidth,H_=innerHeight,play=state!=='menu'&&state!=='over';
+function fxTick(dt){const W_=innerWidth,H_=innerHeight,play=state!=='menu'&&state!=='over';if(state!=='play'){sty('chopB','display','none');sty('fireB','display','none')}
  for(const d of FXL){if(!d.on)continue;d.t+=dt;const k=d.t/.8;if(k>=1||!play){d.on=0;d.el.style.display='none';continue}
   FXV.set(d.x,d.y+k*1.1,d.z).project(cam);if(FXV.z>1){d.el.style.display='none';continue}d.el.style.display='';
   const sc=k<.15?1.5-k/.15*.5:1;d.el.style.transform='translate('+((FXV.x+1)/2*W_)+'px,'+((1-FXV.y)/2*H_)+'px) translate(-50%,-50%) scale('+sc+')';d.el.style.opacity=k<.6?1:1-(k-.6)/.4}
@@ -6103,6 +6147,7 @@ function carOut(quiet){if(!CAR||!CAR.on)return;CAR.on=false;engineStop();const c
  for(const [ox,oz] of [[1.9,0],[-1.9,0],[0,-3],[0,3],[2.6,2],[-2.6,-2]]){const x=c.x+Math.cos(h)*ox+Math.sin(h)*oz,z=c.z-Math.sin(h)*ox+Math.cos(h)*oz;if(!cov.some(o=>inside(o,x,z,BODY))){P.position.set(x,0,z);break}}
  P.position.y=0;pjv=0;P.userData.st=0;P.visible=true;if(!quiet)SND.step();hud()}
 $('mapB').addEventListener('pointerdown',e=>{e.preventDefault();startOpen()});
+$('chopB').addEventListener('pointerdown',e=>{e.preventDefault();startChop()});$('fireB').addEventListener('pointerdown',e=>{e.preventDefault();lightFire()});
 $('carB').addEventListener('pointerdown',e=>{e.preventDefault();CAR&&CAR.on?carOut():carIn()});
 const _cp={x:0,y:0,z:0};
 function carDrive(dt,mx,mz){const c=CAR,m=c.m,cc=Math.cos(camYaw),sn=Math.sin(camYaw),wx=mx*cc+mz*sn,wz=mz*cc-mx*sn,l=Math.min(1,Math.hypot(wx,wz));
@@ -6386,7 +6431,7 @@ function startMission0(){
 }
 /* بطاقة الفوز: أرقام بمربعات، شرط المرحلة بشريط تقدّم، وسطر للمرحلة الجاية */
 /* النجوم التلاتة: الفوز، المهمة الجانبية (أو السرعة بالمراحل اللي ما فيها بيت)، والصحة فوق النص */
-function starRows(){const sd=sideOn(mission);return[[1,tl('خلّصت المهمة','Mission done')],[sd?MS.side:MS.t<180?1:0,sd?tl('📜 خريطة العدو','📜 Enemy map'):tl('⏱️ بأقل من 3 دقايق','⏱️ Under 3 minutes')],[MS.minHp>=.5?1:0,tl('❤️ صحتك ما نزلت عن النص','❤️ Health stayed above half')]]}
+function starRows(){const sd=sideOn(mission),sf=!sd&&fireSide(mission);return[[1,tl('خلّصت المهمة','Mission done')],[sd||sf?MS.side:MS.t<180?1:0,sd?tl('📜 خريطة العدو','📜 Enemy map'):sf?tl('🔥 لهّيت 3 أعداء بالنار','🔥 Distracted 3 enemies with fire'):tl('⏱️ بأقل من 3 دقايق','⏱️ Under 3 minutes')],[MS.minHp>=.5?1:0,tl('❤️ صحتك ما نزلت عن النص','❤️ Health stayed above half')]]}
 function winHTML(c,g,t,up){const sr=starRows(),ns=sr.filter(r=>r[0]).length;STARS[mission]=Math.max(STARS[mission]||0,ns);
  const stars='<div class="stars">'+sr.map(r=>'<i class="'+(r[0]?'on':'')+'">★</i>').join('')+'</div><div class="srow">'+sr.map(r=>'<span class="'+(r[0]?'on':'')+'">'+(r[0]?'✓ ':'✗ ')+r[1]+'</span>').join('')+'</div>';const rq=reqRows(mission).map(([o,x,h,w])=>'<div class="rq'+(o?' ok':'')+'"><span>'+(o?'✅ ':'🎯 ')+x.replace(/^🎯 /,'')+'</span>'+(w>1?'<i class="pb"><i style="width:'+Math.min(100,h/w*100)+'%"></i></i><em>'+Math.min(h,w)+'/'+w+'</em>':'')+'</div>').join('');
  const L=lvl(mission+1),nx=up?'<div class="nx">🔓 '+tl('المرحلة ','Level ')+(mission+1)+': <b>'+L.f+'</b><small>📍 '+THEMES[themeOf(mission+1)].n+' · '+(L.news||'').split('\n')[0]+'</small></div>':'<div class="nx lock">🔒 '+tl('كمّل الشرط لتنفتح المرحلة الجاية','Complete the objective to unlock the next level')+'</div>';
@@ -6678,7 +6723,7 @@ function gunFit(g,S,u){const i=u.w,q=u.guns[i],sb=u.hand<0?S.b.ra:S.b.la;if(!q||
 function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=!foe?curCh():null,src=ch||SRC;
  const m=THREE.SkeletonUtils.clone(src.scene);m.scale.setScalar(src.scale);m.rotation.y=Math.PI;
  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=!foe;if(foe)o.material=foeMat(o.material,u.tint);else o.material=Array.isArray(o.material)?o.material.map(x=>x.clone()):o.material.clone()}});
- const keep=new Set();u.gun.traverse(o=>keep.add(o));keep.add(u.flash);
+ const keep=new Set();u.gun.traverse(o=>keep.add(o));keep.add(u.flash);if(!foe&&typeof held==='object')for(const n in held)held[n].traverse(o=>keep.add(o)); /* أدوات البحث والفاس لازم يضلّوا يبيّنوا بإيد المقاتل */
  g.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false});u.body.add(m); /* الجندي جوا جسم الشخصية، فبيلحق الجلوس والانبطاح والقفز */
  if(!u.gunShift){u.gunShift=1;if(u.gunBase){u.gun.position.copy(u.gunBase);u.gunBase.z-=.3;u.gunBase.y+=.05}u.gun.position.z-=.3;u.gun.position.y+=.05;u.flash.position.z-=.3;u.flash.position.y+=.05}
  const cc=ch?charFor(ch,m):null,mx=new THREE.AnimationMixer(m),A={};(cc?cc.base:SRC.anims).forEach(c=>A[c.name]=mx.clipAction(c));
@@ -6841,8 +6886,8 @@ function update(dt){
  if(state==='hunt'){if(moving){turn(P,Math.atan2(hx,hz),14,dt)}huntMove(dt,moving);if(intoHole())return;hud();follow();return}
  if(state==='portal'){if(moving)turn(P,Math.atan2(hx,hz),14,dt);anim(P,dt,false);if(P.userData.step)SND.step();medUpdate(dt);hud();follow();
   if(dd(P.position,hole.m.position)<1.5){state='dive';T=0;SND.chute()}return}
- INV-=dt;swimTick(dt);const firing=!P.userData.climb&&!P.userData.swim&&!jetOn()&&!tankOn()&&(fb||K[' ']);shotT=firing?0:shotT+dt;
- const around=nextTo(P.position);covered=!moving&&shotT>.25&&around.length>0&&!P.userData.climb;
+ INV-=dt;swimTick(dt);const firing=!CHOP&&!P.userData.climb&&!P.userData.swim&&!jetOn()&&!tankOn()&&(fb||K[' ']);shotT=firing?0:shotT+dt;
+ const around=nextTo(P.position);covered=!moving&&!CHOP&&shotT>.25&&around.length>0&&!P.userData.climb;
  /* الهدف: أول شي العدو يلي الطلقة بتوصله فعلاً. يلي ورا أكياس رمل (والأكياس مش حدّك) بس إذا ما في غيره */
  let tg=null,te=null,bd=W[wi].range||24,tb=null,bb=bd;{const ov=nextTo(P.position);
   for(const e of en){const d=dd(e.g.position,P.position);if(d>=bd&&d>=bb||!(heliOn()||sight(P.position,e.g.position,e.wc)))continue;
@@ -6902,7 +6947,7 @@ function update(dt){
  if(hp<=0){hp=0;covered=false;lose()}else if(baseDown&&boomT>=1.8&&!en.length&&!leftCamps()){startHunt();follow();return}
  if(TW)towerUpdate(dt);
  if(hole&&UNL)txt('on','🔓 المرحلة '+(mission+1)+' مفتوحة: ادخل الحفرة 🕳️ وقت ما بدك');if(intoHole())return;
- houseTick(dt);hud();breachUI();climbUI();carUI();heliUI();jetUI();tankUI();boatUI();follow();
+ houseTick(dt);fireTick(dt);hud();breachUI();climbUI();carUI();heliUI();jetUI();tankUI();boatUI();follow();
 }
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);if(ADP){last=now;return} /* وقت الإعلان اللعبة واقفة */quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;update(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;const pv=P.visible,hb=[];if(SCOPE){P.visible=false;for(const b of bul)if(b.team&&b.m.visible){b.m.visible=false;hb.push(b.m)}}

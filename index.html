@@ -5278,7 +5278,7 @@ const nextTo=p=>cov.filter(o=>inside(o,p.x,p.z,1.25));
 /* هل الطلقة بتوصل؟ الساتر المنخفض بيوقفها إلا إذا كان حدّ المطلق (بيطخ من فوقه) */
 let LCT=0;
 function lowClear(a,b,over){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;
- if(cov.some(o=>o.low&&!over.includes(o)&&inside(o,x,z,.05)))return false}return true}
+ if(cov.some(o=>o.low&&!(o.pk>AIT)&&!over.includes(o)&&inside(o,x,z,.05)))return false}return true}
 /* هل يوجد ساتر عالٍ بين نقطتين؟ */
 function sight(a,b,skip){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;if(cov.some(o=>o!==skip&&!o.low&&inside(o,x,z,.05)))return false}return true}
 
@@ -5317,7 +5317,7 @@ function expUpdate(dt){for(let i=EXP.length-1;i>=0;i--){const e=EXP[i],o=e.o;e.t
 function blocked(b,x,z){for(const o of cov){if(o===b.skip||!inside(o,x,z,.05))continue;
   if(o.low&&b.vy&&b.m.position.y>1.8)continue;
   if(b.vy&&b.m.position.y>FH+.15&&o!==BASE_COV)continue; /* رصاص الأبراج ولها بيمر فوق السور */ /* الرصاص من السور وإليه يمر فوق الساتر المنخفض */
-  if(o.low){if(b.over.includes(o))continue;if(!b.team&&!covered&&b.exposed.includes(o))continue}
+  if(o.low){if(b.team&&o.pk>AIT)continue;if(b.over.includes(o))continue;if(!b.team&&!covered&&b.exposed.includes(o))continue}
   return true}return false}
 function shoot(from,x,z,team,d,sp,skip,vy){const a=Math.atan2(x,z)+(Math.random()-.5)*sp*2,s=Math.sin(a),c=Math.cos(a),m=new THREE.Mesh(bg,team?bmP:bmE);
  /* الرصاصة تبدأ من جسم المطلق حتى لا تخترق جداراً ملاصقاً له */
@@ -5362,33 +5362,60 @@ function breachUI(){const on=state==='play'&&!gate.open&&!breach,bomb=on&&dd(P.p
 function onKill(e){if(e.boss)MS.boss=1;if(e.lw==null)return;const w=W[e.lw];MS.k[e.lw]=(MS.k[e.lw]||0)+1;
  if(e.kind==='rush'&&w.pel)MS.rush++;if(w.zoom){if(e.kind==='snip'&&e.ld>25)MS.snipFar++;if(!e.spot)MS.stealth++}
  const r=reqRows(mission)[0];if(!r[0]&&r[3]>1&&r[2]>0)toast('🎯 '+r[2]+'/'+r[3]+' · '+goal(mission).t)}
-function enemyAI(dt){const lr=breach&&breach.active?breach.m.position:null;
+/* ===== تكتيك الأعداء: سواتر، التفاف، وقنّاص بيغيّر مكانه ===== */
+let AIT=0,COVHINT=0,SNMHINT=0;
+const spotOK=(x,z,r)=>Math.abs(x)<58&&Math.abs(z)<58&&!seaAt({x,z})&&!cov.some(o=>o.r?Math.hypot(x-o.x,z-o.z)<o.r+r:Math.abs(x-o.x)<o.hx+r&&Math.abs(z-o.z)<o.hz+r);
+/* بيدوّر على كيس رمل قريب، وبيوقف وراه من الجهة البعيدة عنك */
+function pickCover(e){const p=e.g.position,Q=P.position,fin=inFort(p);let best=null,bs=1e9;
+ for(const o of cov){if(!o.low||o.fort||o.pk===-1)continue;const dx=o.x-Q.x,dz=o.z-Q.z,dp=Math.hypot(dx,dz);if(dp<4.5||dp>19)continue;if(Math.hypot(o.x-p.x,o.z-p.z)>10)continue;
+  const ux=dx/dp,uz=dz/dp,ext=o.r!=null?o.r:Math.abs(ux)*o.hx+Math.abs(uz)*o.hz,x=o.x+ux*(ext+.7),z=o.z+uz*(ext+.7);
+  if(inFort({x,z})!==fin||!spotOK(x,z,.45))continue;let sc=Math.hypot(x-p.x,z-p.z);for(const q of en)if(q!==e&&q.cs&&Math.hypot(q.cs.x-x,q.cs.z-z)<1.4)sc+=9;
+  if(sc<bs){bs=sc;best={x,z,o}}}
+ if(best){e.cs={x:best.x,z:best.z};e.cvo=best.o}else{e.cs=null;e.cvo=null}}
+/* القنّاص بعد ما يطخ أو ينصاب بيركض لمكان جديد قريب */
+function snipMove(e){const p=e.g.position;let pick=null;
+ for(let i=0;i<16;i++){const a=Math.random()*6.283,r=rnd(5,9),x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(!spotOK(x,z,.8)||inFort({x,z})||dd({x,z},P.position)<12)continue;pick={x,z};if(sight(pick,P.position))break}
+ if(pick){e.mv=pick;e.mt=4;e.aim=0;laser(e,false);if(!SNMHINT&&dd(p,P.position)<45){SNMHINT=1;toast(tl('🎯 القنّاص عم يغيّر مكانه!','🎯 The sniper is relocating!'))}}}
+function enemyAI(dt){AIT+=dt;const lr=breach&&breach.active?breach.m.position:null;
  for(const e of en){const p=e.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz)||1;e.cd-=dt;
   if(!e.spot&&d<(e.kind==='snip'?40:20)&&sight(p,P.position,e.wc))e.spot=1; /* اكتشف مكانك */
-  const fire=sp=>{shoot(p,dx,dz,false,1,.1,e.wc,e.wc?(1.35-p.y-1.35)/d*34:0);if(e.w===2)bul[bul.length-1].m.scale.set(3,3,1.2);e.cd=sp+Math.random();e.g.userData.ft=.06;SND.shot(e.w,near(p)*.6)};
+  const fire=(sp,ac)=>{shoot(p,dx,dz,false,1,ac||.1,e.wc,e.wc?(1.35-p.y-1.35)/d*34:0);if(e.w===2)bul[bul.length-1].m.scale.set(3,3,1.2);e.cd=sp+Math.random();e.g.userData.ft=.06;SND.shot(e.w,near(p)*.6)};
   if(e.kind==='guard'){const q=lr||P.position;turn(e.g,Math.atan2(q.x-p.x,q.z-p.z),8,dt);if(!lr&&d<19&&e.cd<=0&&sight(p,P.position,e.wc))fire(2.2);anim(e.g,dt,false);continue}
   /* حامية المقر تنتظر خلف الباب المغلق */
   if(e.kind==='yard'&&!gate.open){if(inFort(P.position)&&sight(p,P.position)&&d<20&&e.cd<=0)fire(1.4);turn(e.g,0,6,dt);anim(e.g,dt,false);continue}
   /* القنّاص: ما بيتحرك. إذا شافك بيأشّر بليزر أحمر ثانية وشوي، وإذا ضليت مكشوف بيطخ طلقة قوية. الساتر بيلغي التصويب */
-  if(e.kind==='snip'){const see=sight(p,P.position),aim=see&&d<40&&state==='play'&&!P.userData.dying;turn(e.g,Math.atan2(dx,dz),6,dt);
+  if(e.kind==='snip'){if(e.lh!=null&&e.hp<e.lh&&!e.mv&&e.hp>0)snipMove(e);e.lh=e.hp;
+   if(e.mv){const vx=e.mv.x-p.x,vz=e.mv.z-p.z,l=Math.hypot(vx,vz),ox=p.x,oz=p.z;e.mt-=dt;if(l<.3||e.mt<=0)e.mv=null;else{p.x+=vx/l*3.6*dt;p.z+=vz/l*3.6*dt;push(p,BODY);if(Math.hypot(p.x-ox,p.z-oz)<.01)e.mt-=dt*4;turn(e.g,Math.atan2(vx,vz),10,dt);anim(e.g,dt,false);continue}}
+   const see=sight(p,P.position),aim=see&&d<40&&state==='play'&&!P.userData.dying;turn(e.g,Math.atan2(dx,dz),6,dt);
    if(aim&&e.cd<=0){e.aim=(e.aim||0)+dt;if(!SNIPHINT){SNIPHINT=1;toast('🎯 قنّاص! لما تشوف الليزر الأحمر اختبئ ورا ساتر')}}else e.aim=0;
    laser(e,e.aim>0);
-   if(e.aim>=1.15){shoot(p,dx,dz,false,1,.012,null,0);const b=bul[bul.length-1];b.pd=24;b.m.scale.set(1.5,1.5,2.4);e.aim=0;e.cd=rnd(2.2,3.2);e.g.userData.ft=.08;SND.shot(1,near(p)*.95);laser(e,false)}
+   if(e.aim>=1.15){shoot(p,dx,dz,false,1,.012,null,0);const b=bul[bul.length-1];b.pd=24;b.m.scale.set(1.5,1.5,2.4);e.aim=0;e.cd=rnd(2.2,3.2);e.g.userData.ft=.08;SND.shot(1,near(p)*.95);laser(e,false);if(Math.random()<.6)e.snm=rnd(.4,.9)}
+   if(e.snm>0&&(e.snm-=dt)<=0)snipMove(e);
    anim(e.g,dt,true);continue}
   const see=sight(p,P.position),fooled=!!lr&&!(d<7&&see),t=fooled?lr:P.position,cross=gate.open&&inFort(p)!==inFort(t),rush=e.kind==='rush';
   if(rush&&see&&d<22&&!RUSHHINT){RUSHHINT=1;toast('⚡ مقتحم جاي عليك ركض!')}
   let gx=t.x,gz=t.z;
   if(cross){const out=inFort(p),lined=Math.abs(p.x)<1.5&&Math.abs(p.z-GZ)<3.6;gx=0;gz=GZ+(out===lined?3.4:-3.2)}
+  /* تكتيك: بيلتف عليك من الجنب، وإذا اشتبك بيختبي ورا ساتر وبيطلع يطخ، وإذا ما في ساتر بيتحرك عالجنب */
+  const tac=!fooled&&!rush&&!cross&&!TW&&p.y<.5&&!e.boss;let hold=false,crouch=false,strafe=false;if(e.hp0==null){e.hp0=e.hp;e.fk=Math.random()<.55?(Math.random()<.5?1:-1):0}
+  if(tac&&see&&d<20){e.ct=(e.ct||0)-dt;if(e.ct<=0){e.ct=rnd(.7,1.1);pickCover(e)}
+   if(e.cs){if(Math.hypot(e.cs.x-p.x,e.cs.z-p.z)>.35){gx=e.cs.x;gz=e.cs.z;e.ph='go'}else{hold=true;if(e.ph!=='hide'&&e.ph!=='peek'){e.ph='hide';e.pt=rnd(.5,1)}
+     if((e.pt-=dt)<=0){if(e.ph==='hide'){e.ph='peek';e.pt=rnd(1.5,2.2);e.cd=Math.min(e.cd,rnd(.2,.4))}else{e.ph='hide';e.pt=rnd(.6,1.1)*(e.hp<e.hp0*.5?1.5:1)}}
+     crouch=e.ph==='hide';if(e.ph==='peek')e.cvo.pk=AIT+.2;if(!COVHINT&&d<16){COVHINT=1;toast(tl('🧱 العدو عم يتخبّى ورا السواتر · اطخه لما يطلع، أو لفّ عليه','🧱 Enemies hide behind cover · shoot when they pop up, or flank them'))}}}
+   else{e.ph=null;strafe=true}}
+  else{e.ph=null;e.cs=null;if(tac&&e.fk&&d>11){const ux=dx/d,uz=dz/d;gx=t.x-uz*e.fk*Math.min(9,d*.55);gz=t.z+ux*e.fk*Math.min(9,d*.55)}}
   const mx=gx-p.x,mz=gz-p.z,md=Math.hypot(mx,mz)||1;
-  if(fooled?cross||md>2.5:d>(rush?2.2:8)||!see){const s=(2.2+Math.min(ML(),28)*.15)*(fooled?1.25:1)*(rush?1.75:1),ox=p.x,oz=p.z;let vx=mx/md,vz=mz/md;
+  if(strafe&&d<=8.5&&see){const ux=dx/d,uz=dz/d,s=1.6+Math.min(ML(),28)*.05,ox=p.x,oz=p.z,rad=d<5?-.6:d>7.5?.4:0;p.x+=(-uz*e.side+ux*rad)*s*dt;p.z+=(ux*e.side+uz*rad)*s*dt;push(p,BODY);
+   if(Math.hypot(p.x-ox,p.z-oz)<s*dt*.4||(e.sw=(e.sw||rnd(1.5,3))-dt)<=0){e.side*=-1;e.sw=rnd(1.5,3)}}
+  else if(!hold&&(e.ph==='go'||(fooled?cross||md>2.5:d>(rush?2.2:8)||!see))){const s=(2.2+Math.min(ML(),28)*.15)*(fooled?1.25:1)*(rush?1.75:1),ox=p.x,oz=p.z;let vx=mx/md,vz=mz/md;
    if(e.stuck>0){e.stuck-=dt;const a=vx;vx=-vz*e.side+a*.2;vz=a*e.side+vz*.2}
    p.x+=vx*s*dt;p.z+=vz*s*dt;push(p,BODY);
    if(e.stuck<=0&&Math.hypot(p.x-ox,p.z-oz)<s*dt*.55){e.stuck=rnd(.8,1.8);e.side*=-1}}
   const mvx=p.x-e.g.userData.last?.x,mvz=p.z-e.g.userData.last?.z;
   turn(e.g,(fooled||!(see&&d<20))&&Math.hypot(mvx,mvz)>.005?Math.atan2(mvx,mvz):Math.atan2(dx,dz),12,dt);
   if(rush){if(!fooled&&see&&d<9&&e.cd<=0){for(let k=0;k<3;k++)shoot(p,dx,dz,false,1,.2,e.wc,0);e.cd=1.1+Math.random()*.5;e.g.userData.ft=.06;SND.shot(0,near(p)*.7)}}
-  else if(!fooled&&see&&d<20&&e.cd<=0)fire(1.4);
-  anim(e.g,dt,false)}}
+  else if(!fooled&&see&&d<20&&e.cd<=0&&!crouch)fire(e.ph==='go'?1.7:e.ph==='peek'?.75:1.4,e.ph==='peek'?.045:d>11?.07:.1);
+  anim(e.g,dt,crouch)}}
 /* ليزر القنّاص: شريط أحمر رفيع من سلاحه لصدر المقاتل، بيقوى كل ما قرّبت الطلقة */
 const LASER_G=new THREE.BoxGeometry(.035,.035,1);
 function laser(e,on){if(!on){if(e.laser)e.laser.visible=false;return}

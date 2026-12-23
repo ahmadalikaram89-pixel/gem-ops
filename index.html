@@ -5647,7 +5647,7 @@ function buildMine(){let x,z,i=0;do{x=rnd(-28,28);z=rnd(-14,28)}while((!free(x,z
 function setupLevel(){clearLevel();applyTheme(themeOf(mission));const L=lvl();
  if(!isTower())for(let i=0;i<2;i++){const c=buildCache();if(c)caches.push(c)}
  const FAR_SPOTS=[[-62,-40],[60,-44],[-64,32],[62,36]];
- for(let i=0;i<L.camps;i++){const [x,z]=(L.far&&mission<=LV.length?FAR_SPOTS:CAMP_SPOTS)[i];const c=buildCamp(x,z);camps.push(c);
+ for(let i=0;i<L.camps;i++){let [x,z]=(L.far&&mission<=LV.length?FAR_SPOTS:CAMP_SPOTS)[i];if(curTh==='coast'){x=Math.min(x,47);z=Math.min(z,47)}/* عالساحل البحر بعد 55: لا تحط مخزن بالمي */const c=buildCamp(x,z);camps.push(c);
   for(let k=0;k<2;k++){spawnEnemy('field');const e=en[en.length-1];const a=rnd(0,6.3),r=rnd(1.8,3.2);e.g.position.set(x+Math.sin(a)*r,0,z+Math.cos(a)*r)}}
  for(let i=0;i<L.tur;i++)turrets.push(buildTurret(i));
  PIER=null;if(L.pier&&mission<=LV.length){const c=buildPier();camps.push(c);for(let k=0;k<2;k++){spawnEnemy('field');const e=en[en.length-1];e.g.position.set(rnd(PIER.x0+2,PIER.x1-2),0,rnd(PIER.z0+2,PIER.z1-4))}}
@@ -6078,7 +6078,12 @@ function endTick(dt){const E=END;E.t+=dt;const t=E.t,p=P.position,f=E.face,fx=Ma
    tl('🤖 الروبوت الذهبي خلّص المهمة الأخيرة\n🌍 الأرض بأمان… وهو قاعد يتفرّج عليها ويضحك 😂\n\n💎 خلّصت المراحل المية كلها!\nشكراً إنك لعبت Gem Ops ❤️',
       '🤖 The Golden Robot finished the final mission\n🌍 Earth is safe… and he sits there watching it, laughing 😂\n\n💎 You finished all 100 levels!\nThanks for playing Gem Ops ❤️'),
    tl('🏠 القائمة الرئيسية','🏠 Main menu'),()=>{if(E.a1)E.a1.stop();if(E.a2)E.a2.stop();P.userData.endS=0;scene.remove(E.ch);state='menu';intro()})}}
-function startMission(){
+/* تنظيف ذاكرة كرت الشاشة: كل شي انشال من المشهد مع بداية المرحلة منحرّر هيكله العظمي (تكستشر العظام)
+   والأشكال اللي ما عاد حدا عم يستعملها. بلا هيك الذاكرة بتكبر مع كل مرحلة وبيتقل الموبايل */
+function gpuSweep(before){const on=new Set(),live=new Set();scene.traverse(o=>{on.add(o);if(o.geometry)live.add(o.geometry)});
+ for(const o of before){if(on.has(o))continue;if(o.isSkinnedMesh&&o.skeleton&&o.skeleton.boneTexture)o.skeleton.dispose();if(o.geometry&&!live.has(o.geometry)&&!o.geometry.userData.keep)o.geometry.dispose()}}
+function startMission(){const _gs=[];scene.traverse(o=>_gs.push(o));try{startMission0()}finally{gpuSweep(_gs)}}
+function startMission0(){
  CG.call('game','gameplayStart');P.userData.dying=false;P.visible=true;if(P.userData.climb){P.userData.climb=null;P.userData.gun.visible=true}P.rotation.order='XYZ';
  en.forEach(e=>{if(e.laser)scene.remove(e.laser)});[...en.map(e=>e.g),...dead.filter(e=>e.g!==P).map(e=>e.g),...[bul,coins,crates,fxs,meds].flatMap(a=>a.map(o=>o.m))].forEach(o=>scene.remove(o));
  en.length=dead.length=bul.length=coins.length=crates.length=fxs.length=meds.length=0;if(breach){scene.remove(breach.m);breach=null}if(base)scene.remove(base);if(plane){scene.remove(plane);plane=null;engineStop()}if(chute)scene.remove(chute);if(hole){scene.remove(hole.m);hole=null}clearSky();P.rotation.x=P.rotation.z=0;

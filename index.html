@@ -5868,7 +5868,7 @@ function fireTick(dt){const play=state==='play';
   f.cr-=dt;if(f.cr<=0){f.cr=rnd(.12,.35);const v=near(f);if(v>.05)noise(.04,.09*v,rnd(1800,3200),'bandpass')}}
  /* الأزرار */
  const veh=CAR&&CAR.on||heliOn()||jetOn()||tankOn()||boatOn(),t=play&&!veh?nearTree():null,mapOn=$('mapB').style.display==='block';
- sty('chopB','display',t&&!mapOn&&(WOOD<WOODMAX||CHOP)?'block':'none');if(t)txt('chopB',CHOP?'🪓 '+tl('عم تقطع… ','Chopping… ')+Math.min(100,Math.round(CHOP.tm/1.6*100))+'%':'🪓 '+tl('اقطع','Chop')+' 🪵'+WOOD+'/'+WOODMAX);
+ sty('chopB','display',t&&!mapOn&&(WOOD<WOODMAX||CHOP)?'block':'none');if(t)txt('chopB','🪓 '+tl('اقطع','Chop'));
  const canF=play&&!veh&&WOOD>=FIRECOST&&!CHOP;sty('fireB','display',canF?'block':'none');if(canF)txt('fireB','🔥 '+tl('ولّع نار','Light fire')+' (🪵'+WOOD+')');
  if(play&&!veh&&t&&!FIREHINT&&!WOOD){FIREHINT=1;toast(tl('🪓 فيك تقطع الشجر لتجمع حطب، وتولّع نار تلهي فيها الأعداء','🪓 Chop trees for wood, then light a fire to distract enemies'))}
  if(play&&K.g&&t&&!CHOP)startChop();if(play&&K.h&&canF){K.h=false;lightFire()}

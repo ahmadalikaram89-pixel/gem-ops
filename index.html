@@ -222,6 +222,41 @@ body.cine>*:not(#wrap):not(#ov){visibility:hidden!important}
 #kn{background:#ffffffcc;box-shadow:0 2px 8px #0005}
 #wname{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);width:70px;text-align:center;font-size:10px;font-weight:700;color:#fff;background:var(--glass);border:1px solid var(--line);border-radius:8px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none;pointer-events:none}
 #toast{top:calc(env(safe-area-inset-top,0px) + 150px);left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:84%;font-size:14px;font-weight:700;line-height:1.45;padding:7px 16px;border-radius:14px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);text-shadow:none}
+/* ===== البطاقات (فوز، خسارة، متجر) بنفس ستايل الواجهة ===== */
+.card{background:rgba(14,18,24,.88);border:1px solid rgba(255,255,255,.12);border-radius:20px;box-shadow:0 14px 44px #000b;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);width:min(92vw,360px)}
+.card h1{font-size:23px;margin:0 0 10px}
+.card p:empty{display:none}
+.card button{border-radius:14px;box-shadow:0 3px 12px #0005}
+.rw{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px;white-space:normal}
+.rw div{background:#ffffff0c;border:1px solid #ffffff14;border-radius:12px;padding:7px 2px 5px;line-height:1.15}
+.rw b{display:block;font-size:15px;color:#fff;direction:ltr}
+.rw small{font-size:12px;opacity:.85}
+.rq{background:#ffffff0a;border:1px solid #ffffff10;border-radius:12px;padding:7px 10px;margin:0 0 6px;text-align:start;font-size:13px;line-height:1.4;display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;white-space:normal}
+.rq span{grid-column:1/-1}
+.rq .pb{display:block;height:5px;background:#ffffff1a;border-radius:3px;overflow:hidden}
+.rq .pb i{display:block;height:100%;background:var(--acc)}
+.rq.ok .pb i{background:#43d17a}
+.rq em{font-style:normal;font-size:11px;opacity:.8;direction:ltr}
+.nx{font-size:13px;margin:8px 0 0;padding:8px 10px;border-radius:12px;background:#e8b92314;border:1px solid #e8b92345;line-height:1.45;white-space:normal}
+.nx.lock{background:#d9453b14;border-color:#d9453b45}
+.nx small{display:block;opacity:.75;font-size:11.5px;margin-top:2px}
+.card #shopT{border-radius:12px;font-size:14px}
+.sbal{display:flex;justify-content:center;gap:6px;margin:0 0 8px}
+.sbal span{background:#ffffff0d;border:1px solid #ffffff16;border-radius:10px;padding:3px 10px;font-size:13px;font-weight:700}
+.tabs{display:flex;gap:4px;background:#ffffff0a;border-radius:12px;padding:3px;margin:0 0 8px}
+.card .tabs button{flex:1;background:transparent;color:#fff;box-shadow:none;padding:7px 4px;font-size:13px;border-radius:9px;min-width:0}
+.card .tabs button.on{background:var(--acc);color:#1b1b1b}
+#shop .it{padding:7px 2px}
+#shop .it>div{font-size:13.5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tl{display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:#ffffff0a;border:1px solid #ffffff12;border-radius:12px;padding:8px;font-size:13px;line-height:1.3;text-align:center}
+.tl.on{border-color:var(--acc)}
+.tl small{display:block;opacity:.7;font-size:11px}
+.card .tl button{padding:6px 4px;font-size:13px;min-width:0;width:100%}
+#credit{cursor:pointer;line-height:1.5}
+#credit:not(.open){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#credit:not(.open):before{content:'ℹ️ '}
+body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inmenu #fire,body.inmenu #swap,body.inmenu #scope,body.inmenu #stance,body.inmenu #wname,body.inmenu #tools{display:none!important}
 #carB,#heliB,#jetB,#tankB,#boatB,#breach button{background:rgba(12,16,22,.78)!important;color:#fff!important;border:1.5px solid var(--acc)!important;border-radius:24px!important;padding:9px 20px!important;font-size:15px!important;font-weight:700!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 4px 16px #0006!important}
 @media (orientation:landscape) and (max-height:600px){
 #hud{left:56px}
@@ -4481,12 +4516,13 @@ const MAXHP=()=>100+20*U.hp+wearHp(),dmgM=()=>1+.2*U.dmg,armM=()=>(1-.1*U.arm)*(
 const UPS=[{k:'hp',n:'❤️ صحة أكتر',t:()=>'+20 صحة',c:l=>150*(l+1),max:5,cur:'cash'},
  {k:'dmg',n:'💥 طلقة أقوى',t:()=>'+20% ضرر',c:l=>200*(l+1),max:5,cur:'cash'},
  {k:'arm',n:'🛡️ درع',t:()=>'−10% من الضرر عليك',c:l=>150*(l+1),max:5,cur:'cash'}];
-function renderShop(){const el=$('shop');
- el.innerHTML='<div class="sh">🛒 المتجر: '+ico('cash')+' '+cash+' &nbsp; '+ico('coin')+' '+gold+'</div>'+UPS.map(u=>{const l=U[u.k],mx=l>=u.max,c=mx?0:u.c(l),have=u.cur==='cash'?cash:gold;
-  return '<div class="it"><div>'+u.n+' <span class="lv">'+'★'.repeat(l)+'☆'.repeat(u.max-l)+'</span><small>'+u.t(l)+'</small></div><button data-k="'+u.k+'"'+(mx||have<c?' disabled':'')+'>'+(mx?'✔ الأقصى':c+' '+ico(u.cur==='cash'?'cash':'coin'))+'</button></div>'}).join('');
- el.innerHTML+='<div class="sh">👕 الخزانة (بالذهب '+ico('coin')+')</div>'+WARD.map(w=>{const own=WR.own.includes(w.id),on=WR.eq[w.slot]===w.id;
-   return '<div class="it"><div>'+w.n+'<small>'+(w.t||'شكل بس')+'</small></div><button data-w="'+w.id+'"'+(!own&&gold<w.c||on&&w.slot==='outfit'?' disabled':'')+'>'+(on?'✔ لابسه':own?'البس':w.c+' '+ico('coin'))+'</button></div>'}).join('');
- el.innerHTML+='<div class="sh">💎 خزنة الجواهر ('+gems+' '+ico('gem')+')</div>'+GVI.map(v=>{const own=GV.own.includes(v.id),on=!!GV.eq[v.id];
+let SHT='up';function renderShop(){const el=$('shop');
+ const tabs='<div class="sbal"><span>'+ico('cash')+' '+cash+'</span><span>'+ico('coin')+' '+gold+'</span><span>'+ico('gem')+' '+gems+'</span></div><div class="tabs">'+[['up',tl('⬆️ ترقيات','⬆️ Upgrades')],['ward',tl('👕 الخزانة','👕 Wardrobe')],['vault',tl('💎 الجواهر','💎 Gems')]].map(([k,n])=>'<button data-tab="'+k+'"'+(SHT===k?' class="on"':'')+'>'+n+'</button>').join('')+'</div>';
+ el.innerHTML=tabs+(SHT!=='up'?'':UPS.map(u=>{const l=U[u.k],mx=l>=u.max,c=mx?0:u.c(l),have=u.cur==='cash'?cash:gold;
+  return '<div class="it"><div>'+u.n+' <span class="lv">'+'★'.repeat(l)+'☆'.repeat(u.max-l)+'</span><small>'+u.t(l)+'</small></div><button data-k="'+u.k+'"'+(mx||have<c?' disabled':'')+'>'+(mx?'✔ الأقصى':c+' '+ico(u.cur==='cash'?'cash':'coin'))+'</button></div>'}).join(''));
+ if(SHT==='ward')el.innerHTML+='<div class="grid">'+WARD.map(w=>{const own=WR.own.includes(w.id),on=WR.eq[w.slot]===w.id;
+   return '<div class="tl'+(on?' on':'')+'"><div>'+w.n+(w.t?'<small>'+w.t+'</small>':'')+'</div><button data-w="'+w.id+'"'+(!own&&gold<w.c||on&&w.slot==='outfit'?' disabled':'')+'>'+(on?'✔':own?tl('البس','Wear'):w.c+' '+ico('coin'))+'</button></div>'}).join('')+'</div>';
+ if(SHT==='vault')el.innerHTML+=GVI.map(v=>{const own=GV.own.includes(v.id),on=!!GV.eq[v.id];
    return '<div class="it"><div>'+v.n+'<small>'+v.t+'</small></div><button data-g="'+v.id+'"'+(!own&&gems<v.c?' disabled':'')+'>'+(on?'✔ مفعّل':own?'فعّل':v.c+' '+ico('gem'))+'</button></div>'}).join('');
  el.style.display=SHO?'block':'none';$('shopT').innerHTML=SHO?'⬆️ سكّر المتجر':'🛒 المتجر والخزانة · '+ico('cash')+' '+cash+' &nbsp;'+ico('coin')+' '+gold}
 /* بشاشة الفوز والخسارة المتجر مسكّر ورا زر، وبيفتح بس لما تكبسه */
@@ -5328,9 +5364,9 @@ function drop(p,k){const m=new THREE.Group();if(k){cyl(.3,.3,.08,M_gold,0,0,0,m,
  m.position.set(p.x,.5,p.z);scene.add(m);coins.push({m,k})}
 
 /* ===== الواجهة ===== */
-function show(t,p,b,f){sty('oad','display','none');sty('oag','display','none');$('breach').style.display='none';$('shop').style.display=$('shopT').style.display='none';$('hero').style.display=$('credit').style.display=state==='menu'?'block':'none';$('jump').style.display='none';$('ot').textContent=t;$('op').textContent=p;$('ob').textContent=b;cb=f;$('ov').style.display='flex'}
+function show(t,p,b,f){sty('oad','display','none');sty('oag','display','none');$('breach').style.display='none';$('shop').style.display=$('shopT').style.display='none';$('hero').style.display=$('credit').style.display=state==='menu'?'block':'none';$('jump').style.display='none';$('ot').textContent=t;if(/^</.test(p))$('op').innerHTML=p;else $('op').textContent=p;$('ob').textContent=b;cb=f;$('ov').style.display='flex'}
 function hide(){$('ov').style.display='none'}
-$('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.w){wardrobeClick(b.dataset.w);return}if(b.dataset.g){vaultClick(b.dataset.g);return}const u=UPS.find(u=>u.k===b.dataset.k),c=u.c(U[u.k]);
+$('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.tab){SHT=b.dataset.tab;SND.pick();renderShop();return}if(b.dataset.w){wardrobeClick(b.dataset.w);return}if(b.dataset.g){vaultClick(b.dataset.g);return}const u=UPS.find(u=>u.k===b.dataset.k),c=u.c(U[u.k]);
  if(U[u.k]>=u.max)return;if(u.cur==='cash'){if(cash<c)return;cash-=c;LC=cash}else{if(gold<c)return;gold-=c}U[u.k]++;save();SND.pick();hud();renderShop()});
 /* ===== CrazyGames SDK v3: إعلانات بمكافأة وبين المراحل. بيشتغل بس على مواقع CrazyGames (أو ?cgmock=1 للتجربة)، وبرّاها ما في ولا إعلان ===== */
 const CGQ=location.search,CG={on:false,env:'none',S:null,
@@ -5359,6 +5395,7 @@ function offerDouble(c,g){if(!CG.on)return;const b=$('oad');b.textContent='🎬 
 CG.init();
 $('ob').onclick=()=>{initAudio();$('ob2').style.display='none';cb&&cb()};
 $('ob2').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
+$('credit').onclick=()=>$('credit').classList.toggle('open');
 $('gear').onclick=e=>{e.stopPropagation();$('gearP').classList.toggle('open')};document.addEventListener('pointerdown',e=>{if(!e.target.closest||!e.target.closest('#gear,#gearP'))$('gearP').classList.remove('open')});
 $('savebtn').onclick=()=>{save();toast('💾 انحفظت اللعبة. لما ترجع بتكمّل من بداية المرحلة '+mission)};
 $('mute').onclick=()=>{muted=!muted;initAudio();if(muted)IMUS.pause();else if($('intro').style.display==='block')introMusic(true);if(master)master.gain.value=muted?0:.7;put('mute',ico(muted?'mute':'sound'));$('mute').blur()};
@@ -6058,13 +6095,18 @@ function startMission(){
  /* عدد محدد لكل مرحلة: 8 ثم +3، منهم 4 حراس على السور */
  if(!isTower()){total=Math.min(14,8+2*(mission-1)); /* سقف لعدد الأعداء جوا القلعة لحتى ما يتقل عالموبايل */{const rest=total-4,out=Math.floor(rest/2);for(let i=0;i<4;i++)spawnEnemy('guard',i);for(let i=0;i<out;i++)spawnEnemy(fieldKind(i));for(let i=0;i<rest-out;i++)spawnEnemy('yard',i)}
  medBag(14,-5)} /* كيس دم واحد بس بالخريطة */
- P.userData.endS=0;document.body.classList.remove('cine');if(mission>=100)loadEnd();setupLevel();if(mission>=13)loadHeli();if(vehOK('car',15))spawnCar();if(vehOK('heli',17))spawnHeli();if(vehOK('tank',19)){loadTank();spawnTank()}if(lvl().naval&&mission<=LV.length){loadSea();seaSpawn()}if(!isTower()&&(vehOK('jet',18)||lvl().ehel)){loadAir();if(vehOK('jet',18))spawnJet();if(lvl().ehel)spawnEH(lvl().ehel)}{const o=OWN(),nw=o.find(i=>W[i].lv===mission);wi=nw!==undefined?nw:o[o.length-1];fitGuns(P)}loadChar(wantChar());save();
+ P.userData.endS=0;document.body.classList.remove('cine','inmenu');if(mission>=100)loadEnd();setupLevel();if(mission>=13)loadHeli();if(vehOK('car',15))spawnCar();if(vehOK('heli',17))spawnHeli();if(vehOK('tank',19)){loadTank();spawnTank()}if(lvl().naval&&mission<=LV.length){loadSea();seaSpawn()}if(!isTower()&&(vehOK('jet',18)||lvl().ehel)){loadAir();if(vehOK('jet',18))spawnJet();if(lvl().ehel)spawnEH(lvl().ehel)}{const o=OWN(),nw=o.find(i=>W[i].lv===mission);wi=nw!==undefined?nw:o[o.length-1];fitGuns(P)}loadChar(wantChar());save();
  setTimeout(()=>{if(state==='play'||state==='fall'||state==='drop'){const nw=W.find(w=>w.lv===mission);toast((nw&&mission>1?'🔫 سلاح جديد: '+nw.n+(nw.zoom?' (زر 🔭 للسكوب)':'')+'  ·  ':'')+'🎯 '+goal(mission).t)}},mission===1?4500:3200);
  $('on').textContent='المهمة '+mission+': '+NAMES[(mission-1)%3];$('bf').style.width='100%';hide();hud();if(isTower())startTower();else toast(mission===1?'✈️ اضغط «إنزال» لتقفز':'المرحلة '+mission+' · '+THEMES[themeOf(mission)].n+': '+lvl().f+' · ✈️ اضغط «إنزال»')
 }
+/* بطاقة الفوز: أرقام بمربعات، شرط المرحلة بشريط تقدّم، وسطر للمرحلة الجاية */
+function winHTML(c,g,t,up){const rq=reqRows(mission).map(([o,x,h,w])=>'<div class="rq'+(o?' ok':'')+'"><span>'+(o?'✅ ':'🎯 ')+x.replace(/^🎯 /,'')+'</span>'+(w>1?'<i class="pb"><i style="width:'+Math.min(100,h/w*100)+'%"></i></i><em>'+Math.min(h,w)+'/'+w+'</em>':'')+'</div>').join('');
+ const L=lvl(mission+1),nx=up?'<div class="nx">🔓 '+tl('المرحلة ','Level ')+(mission+1)+': <b>'+L.f+'</b><small>📍 '+THEMES[themeOf(mission+1)].n+' · '+(L.news||'').split('\n')[0]+'</small></div>':'<div class="nx lock">🔒 '+tl('كمّل الشرط لتنفتح المرحلة الجاية','Complete the objective to unlock the next level')+'</div>';
+ const tile=(v,k)=>'<div><b>'+v+'</b><small>'+k+'</small></div>';
+ return '<div class="rw">'+tile('+'+c,ico('cash'))+tile('+'+g,ico('coin'))+tile(gems,ico('gem'))+tile(t+tl('ث','s'),'⏱️')+'</div>'+rq+nx}
 function win(){MS.won=true;const c=150*mission,g=3*mission,t=Math.round(H.time),bonus=Math.max(5,30-Math.floor(t/6));cash+=c;gold+=g+bonus;gems++;hud();const up=UNL=reqOk(mission);if(up)TOP=Math.max(TOP,mission+1);loadChar(up?chOf(mission+1):wantChar());if(up)TWCP=0;SND.win();setUV(false);toolUI();
  if(mission>=100&&ENDC){save();CG.call('game','gameplayStop');endScene();return}
- show('✅ تمت المهمة '+mission,'💎 الجواهر: '+gems+'\nوقت البحث: '+t+' ثانية\nالمكافأة: +'+c+' 💵  +'+g+' 🪙\nمكافأة البحث: +'+bonus+' 🪙'+'\n\n🎯 شروط فتح المرحلة الجاية:\n'+reqTxt(mission)+(up?'\n\n🔓 انفتحت المرحلة '+(mission+1)+': '+lvl(mission+1).f+'\n📍 '+THEMES[themeOf(mission+1)].n+'\n'+lvl(mission+1).news:'\n\n🔒 لسا ما كملت الشروط.\nرح تعيد هالمرحلة بنفس المقاتل لحتى تكمّلها.'),up?'تابع للمرحلة التالية 🕳️':'عيد المرحلة 🔁',openPortal);save();offerShop(false);offerDouble(c,g+bonus);CG.call('game','gameplayStop');CG.call('game','happytime')}
+ show('✅ '+tl('تمت المهمة ','Mission complete ')+mission,winHTML(c,g+bonus,t,up),up?'تابع للمرحلة التالية 🕳️':'عيد المرحلة 🔁',openPortal);save();offerShop(false);offerDouble(c,g+bonus);CG.call('game','gameplayStop');CG.call('game','happytime')}
 /* ===== الانتقال بين المراحل: حفرة ثم سقوط من السماء وفتح المظلة ===== */
 let hole=null,sky=[],vfall=0,windT=0;
 const intoHole=()=>{if(!hole||!UNL||P.userData.climb||dd(P.position,hole.m.position)>=1.5)return false;setScope(false);state='dive';T=0;SND.chute();return true};
@@ -6579,7 +6621,7 @@ function loop(now){requestAnimationFrame(loop);if(ADP){last=now;return} /* وق�
  R.render(scene,cam);P.visible=pv;for(const m of hb)m.visible=true} /* بالسكوب: جسمك ورصاصك ما بيبيّنوا لحتى ما يغطّوا الشوفة */
 hud();follow();
 /* شاشة البداية */
-function intro(){const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';
+function intro(){document.body.classList.add('inmenu');const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';
  $('inew').style.display=cont?'':'none';$('ishop').style.display=HAS?'':'none';hide();$('intro').style.display='block'}
 /* موسيقى المقدمة: المتصفح ما بيسمح بالصوت قبل أول لمسة، فبتبلّش مع أول كبسة عالشاشة، وبتطفى بالتدريج لما تبلّش اللعب */
 const IMUS=new Audio('sfx/intro.mp3');IMUS.loop=true;IMUS.preload='none';IMUS.volume=.85;let imFade=null;
@@ -6595,7 +6637,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1||e.scale&&e.scal
 $('shopT').onclick=()=>{SHO=!SHO;renderShop()};
 $('ilang').textContent=LANG==='en'?'🌐 عربي':'🌐 English';
 $('ilang').onclick=()=>{try{localStorage.setItem('mk_lang',LANG==='en'?'ar':'en')}catch(e){}location.reload()};
-$('ishop').onclick=()=>{initAudio();$('intro').style.display='none';show('🛒 المتجر','اشتري ترقيات بالمصاري، وملابس وإكسسوارات بالذهب','⬅️ رجوع',()=>{hide();intro()});$('hero').style.display='none';offerShop(true)};
+$('ishop').onclick=()=>{initAudio();$('intro').style.display='none';show('🛒 '+tl('المتجر','Shop'),'','⬅️ رجوع',()=>{hide();intro()});$('hero').style.display='none';offerShop(true)};
 intro();
 mission=CUR;loadSoldier();
 /* ترتيب التحميل: الجندي والحركات أول (بيلزموا لشاشة البداية)، وبعدين الأسلحة وطيارة الإنزال والموسيقى */

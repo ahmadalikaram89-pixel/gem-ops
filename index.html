@@ -338,6 +338,7 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 @media (orientation:landscape) and (max-height:600px){#wact{bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}}
 #wact button{display:none;pointer-events:auto;touch-action:none;white-space:nowrap}
 #fireB{background:linear-gradient(rgba(214,92,24,.92),rgba(140,40,8,.92))!important;border-color:#ffb066!important}
+#obj{pointer-events:auto;transition:opacity .3s,max-width .3s}#obj.mini{opacity:.72;max-width:min(52%,210px)!important}#obj.mini #on{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#obj.mini #side{display:none}
 </style>
 </head>
 <body><script>/* إذا صار خطأ بيطلع بمربع أحمر عالشاشة، كرمال نعرف شو صار عالموبايل */
@@ -5563,6 +5564,7 @@ $('qB').onclick=()=>{QM=QM==='auto'?'low':QM==='low'?'high':'auto';localStorage.
  toast('🎚️ '+tl('الجودة: ','Quality: ')+tl(QN[QM][0],QN[QM][1])+(QM==='low'?tl(' · أسرع للموبايلات الضعيفة',' · faster on weak phones'):QM==='high'?tl(' · ظلال ودقة كاملة',' · full shadows and resolution'):tl(' · حسب سرعة جهازك',' · adapts to your device')));$('qB').blur()};
 $('tutB').onclick=()=>{tutStart();$('gearP').classList.remove('open');toast(tl('🎓 التعليم شغّال: اتبع الإطار الذهبي','🎓 Training on: follow the golden frame'));$('tutB').blur()};
 $('tskip').onclick=()=>tutEnd(true);
+$('obj').addEventListener('pointerdown',e=>{e.stopPropagation();OBJT=OBJT>0?0:6});
 {const mb=$('meleeB');mb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();meleePress()});['pointerup','pointercancel','pointerleave'].forEach(n=>mb.addEventListener(n,()=>meleeRelease()))}
 $('savebtn').onclick=()=>{save();toast('💾 انحفظت اللعبة. لما ترجع بتكمّل من بداية المرحلة '+mission)};
 $('mute').onclick=()=>{muted=!muted;initAudio();if(muted)IMUS.pause();else if($('intro').style.display==='block')introMusic(true);if(master)master.gain.value=muted?0:.7;put('mute',ico(muted?'mute':'sound'));$('mute').blur()};
@@ -6118,7 +6120,10 @@ function dmgNum(x,y,z,txt,cls){const fx=$('fx');if(!fx)return;let d=FXL.find(o=>
  d.on=1;d.t=0;d.x=x+rnd(-.25,.25);d.y=y;d.z=z+rnd(-.25,.25);d.el.className='dn'+(cls?' '+cls:'');d.el.textContent=txt;d.el.style.display=''}
 function hurtDir(vx,vz){const y=camYaw,fx_=-Math.sin(y),fz_=-Math.cos(y),rx=Math.cos(y),rz=-Math.sin(y),sx=-vx,sz=-vz,a=Math.atan2(sx*rx+sz*rz,sx*fx_+sz*fz_);
  const el=document.querySelectorAll('#fx .hd')[HDI++%3];if(!el)return;el.style.transform='rotate('+a+'rad)';el.style.transition='none';el.style.opacity=1;el._t=.9}
-function fxTick(dt){const W_=innerWidth,H_=innerHeight,play=state!=='menu'&&state!=='over';if(state!=='play'){sty('chopB','display','none');sty('fireB','display','none')}
+let OBJS='',OBJT=0;
+/* لوحة المهمة بتصغر لحالها بعد كم ثانية لحتى ما تغطّي الشوفة، وبتكبر لما تتغيّر المهمة أو لما تكبس عليها */
+function objTick(dt){const o=$('obj');if(!o)return;const sig=($('on').textContent+'|'+$('side').textContent).replace(/[\d٠-٩\/·.%]+/g,'');if(sig!==OBJS){OBJS=sig;OBJT=6}OBJT-=dt;o.classList.toggle('mini',OBJT<=0)}
+function fxTick(dt){objTick(dt);const W_=innerWidth,H_=innerHeight,play=state!=='menu'&&state!=='over';if(state!=='play'){sty('chopB','display','none');sty('fireB','display','none')}
  for(const d of FXL){if(!d.on)continue;d.t+=dt;const k=d.t/.8;if(k>=1||!play){d.on=0;d.el.style.display='none';continue}
   FXV.set(d.x,d.y+k*1.1,d.z).project(cam);if(FXV.z>1){d.el.style.display='none';continue}d.el.style.display='';
   const sc=k<.15?1.5-k/.15*.5:1;d.el.style.transform='translate('+((FXV.x+1)/2*W_)+'px,'+((1-FXV.y)/2*H_)+'px) translate(-50%,-50%) scale('+sc+')';d.el.style.opacity=k<.6?1:1-(k-.6)/.4}
@@ -6710,7 +6715,7 @@ $('jump').onclick=jump;$('gbomb').onclick=gateBomb;$('lure').onclick=lure;addEve
 const view=$('wrap'),pts=new Map();let pinch=0;
 view.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);view.setPointerCapture(e.pointerId);pinch=0});
 view.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
- if(pts.size===1){camYaw-=dx*.006;camPitch=clamp(camPitch+dy*.004,.38,1.35)}
+ if(pts.size===1){camYaw-=dx*.006;camPitch=clamp(camPitch+dy*.004,.1,1.35)}
  else{const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch&&d){if(SCOPE)scopeZoom(d/pinch);else camDist=clamp(camDist*pinch/d,11,30)}pinch=d}});
 view.addEventListener('wheel',e=>{e.preventDefault();if(SCOPE)scopeZoom(e.deltaY<0?1.12:1/1.12);else camDist=clamp(camDist*(e.deltaY<0?.92:1.08),11,30)},{passive:false});
 const ve=e=>{pts.delete(e.pointerId);pinch=0};for(const n of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(n,ve);
@@ -6723,8 +6728,8 @@ function turn(g,a,rate,dt){const d=Math.atan2(Math.sin(a-g.rotation.y),Math.cos(
 /* الكاميرا: تدور حول الهدف، السحب يغير الزاوية والقرص بإصبعين يغير البعد */
 const CAM0={yaw:0,pitch:.82,dist:21.2};let camYaw=CAM0.yaw,camPitch=CAM0.pitch,camDist=CAM0.dist;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function orbit(x,y,z,d,pitch,yaw){const h=Math.cos(pitch)*d;cam.position.set(x+Math.sin(yaw)*h,y+Math.sin(pitch)*d,z+Math.cos(yaw)*h);cam.lookAt(x,y,z)}
-function follow(){if(SCOPE&&state==='play')return scopeCam();orbit(P.position.x-Math.sin(camYaw)*1.5,P.position.y+.5,P.position.z-Math.cos(camYaw)*1.5,camDist*(cam.aspect>1.3&&innerHeight<600?.72:1)*(heliOn()?1.35:jetOn()?2.1:tankOn()?1.3:boatOn()?1.2:1),camPitch,camYaw)}
+function orbit(x,y,z,d,pitch,yaw,lift){const h=Math.cos(pitch)*d;cam.position.set(x+Math.sin(yaw)*h,y+Math.sin(pitch)*d,z+Math.cos(yaw)*h);if(lift){const f=lift*d*.5;cam.lookAt(x-Math.sin(yaw)*f,y+lift*2.2,z-Math.cos(yaw)*f)}else cam.lookAt(x,y,z)}
+function follow(){if(SCOPE&&state==='play')return scopeCam();orbit(P.position.x-Math.sin(camYaw)*1.5,P.position.y+.5,P.position.z-Math.cos(camYaw)*1.5,camDist*(cam.aspect>1.3&&innerHeight<600?.72:1)*(heliOn()?1.35:jetOn()?2.1:tankOn()?1.3:boatOn()?1.2:1)*(1-.35*clamp((.5-camPitch)/.4,0,1)),Math.max(camPitch,.16),camYaw,clamp((.5-camPitch)/.4,0,1))} /* لما تسحب لفوق تحت الزاوية العادية، الكاميرا بتنزل ورا المقاتل وبتتطلّع لقدّام عالأفق */
 function jump(){if(state==='fall')return openChute();if(state!=='drop'||jumped||!plane||plane.position.x<-30)return;jumped=true;T=0;
  P.position.set(clamp(plane.position.x,-30,30),plane.position.y-1,22);P.visible=true;vfall=2;windT=0;state='fall';SND.wind();toast('🪂 افتح المظلة قبل ما توصل للأرض!')}
 /* توجيه بالجويستيك وقت السقوط والمظلة (ما بتقدر تنزل جوّا القلعة) */

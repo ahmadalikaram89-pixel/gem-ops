@@ -6673,7 +6673,7 @@ let climbHint=false;function climbUI(){const on=!!climbSpot(),el=$('bJump').quer
 const _tq=new THREE.Quaternion(),_tp=new THREE.Vector3(),_tr=new THREE.Vector3(),_tx=new THREE.Vector3(1,0,0),_tx2=new THREE.Vector3();
 function tuckGun(u){const g=u.gun;if(!u.gunBase)u.gunBase=g.position.clone();const q=u.guns[u.w],gp=u.sol&&u.sol.grip[u.w];
  _tp.set(0,0,0);if(q){_tp.copy(q.position);if(gp)_tp.add(_tr.copy(gp[0]).applyQuaternion(q.quaternion))}
- const a=-(u.tuck||0)*[.95,.95,0][u.w]; /* القاذف طويل وعالكتف: ما منرفعه، بس منقرّبه لجسمه */g.rotation.x=a;_tq.setFromAxisAngle(_tx,a);g.position.copy(u.gunBase).add(_tp).sub(_tr.copy(_tp).applyQuaternion(_tq));/* وبيقرّبه لجسمه (لورا بالعالم، مش بإطار الجسم يلي بيميل وقت الجلوس)، والقاذف بيرفعه شوي */
+ const a=-(u.tuck||0)*([.95,.95,0][u.w]||0); /* القاذف طويل وعالكتف: ما منرفعه، بس منقرّبه لجسمه */g.rotation.x=a;_tq.setFromAxisAngle(_tx,a);g.position.copy(u.gunBase).add(_tp).sub(_tr.copy(_tp).applyQuaternion(_tq));/* وبيقرّبه لجسمه (لورا بالعالم، مش بإطار الجسم يلي بيميل وقت الجلوس)، والقاذف بيرفعه شوي */
  const t=u.tuck||0;if(t>.001&&g.parent){g.parent.updateMatrixWorld();
   /* الأب معكوس (scale -1)، فمنحوّل الإزاحة نقطتين بنقطتين بدل الدوران */
   g.parent.getWorldPosition(_tp);_tr.copy(_tp).add(_tx2.set(-Math.sin(P.rotation.y)*.38*t,(u.w===2?.42:0)*t,-Math.cos(P.rotation.y)*.38*t));

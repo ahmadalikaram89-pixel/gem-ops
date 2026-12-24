@@ -5568,11 +5568,12 @@ $('qB').onclick=()=>{QM=QM==='auto'?'low':QM==='low'?'high':'auto';localStorage.
  toast('🎚️ '+tl('الجودة: ','Quality: ')+tl(QN[QM][0],QN[QM][1])+(QM==='low'?tl(' · أسرع للموبايلات الضعيفة',' · faster on weak phones'):QM==='high'?tl(' · ظلال ودقة كاملة',' · full shadows and resolution'):tl(' · حسب سرعة جهازك',' · adapts to your device')));$('qB').blur()};
 $('tutB').onclick=()=>{tutStart();$('gearP').classList.remove('open');toast(tl('🎓 التعليم شغّال: اتبع الإطار الذهبي','🎓 Training on: follow the golden frame'));$('tutB').blur()};
 $('tskip').onclick=()=>tutEnd(true);
-$('obj').addEventListener('pointerdown',e=>{e.stopPropagation();OBJT=OBJT>0?0:6});
+$('obj').addEventListener('pointerdown',e=>{e.stopPropagation();OBJT=OBJT>0?0:12});
 {const mb=$('meleeB');mb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();meleePress()});['pointerup','pointercancel','pointerleave'].forEach(n=>mb.addEventListener(n,()=>meleeRelease()))}
 $('savebtn').onclick=()=>{save();toast('💾 انحفظت اللعبة. لما ترجع بتكمّل من بداية المرحلة '+mission)};
 $('mute').onclick=()=>{muted=!muted;initAudio();if(muted)IMUS.pause();else if($('intro').style.display==='block')introMusic(true);if(master)master.gain.value=muted?0:.7;put('mute',ico(muted?'mute':'sound'));$('mute').blur()};
-let tt;function toast(s){const t=$('toast');if(s.includes('<svg'))t.innerHTML=s;else t.textContent=s;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2000)}
+let tt;/* مدة الرسالة على قد طولها (الطويلة بتضل أكتر لنلحق نقراها)، وفينا نحدد مدة خاصة */
+function toast(s,ms){const t=$('toast');if(s.includes('<svg'))t.innerHTML=s;else t.textContent=s;t.style.opacity=1;clearTimeout(tt);const n=s.replace(/<[^>]*>/g,'').length;tt=setTimeout(()=>t.style.opacity=0,ms||Math.min(6000,Math.max(2000,n*55)))}
 /* مؤقّت للمراحل يلي شرطها وقت (متل المرحلة 8: أقل من 4 دقايق): عدّ تنازلي، بيصفرّ تحت الدقيقة وبيحمرّ وبينبض بآخر 30 ثانية */
 function tmrHud(){const el=$('tmr');if(!el)return;const g=goal(mission),on=!!(g&&g.lim)&&!MS.won&&(state==='play'||state==='fall'||state==='drop');el.style.display=on?'flex':'none';if(!on)return;
  const now=performance.now();if(!(now<el._pt)){el._pt=now+500;const w=$('wp').getBoundingClientRect();if(w.width){el.style.top=Math.round(w.top+(w.height-el.offsetHeight)/2)+'px';el.style.right=Math.round(innerWidth-w.left+6)+'px'}}
@@ -6132,7 +6133,7 @@ function hurtDir(vx,vz){const y=camYaw,fx_=-Math.sin(y),fz_=-Math.cos(y),rx=Math
  const el=document.querySelectorAll('#fx .hd')[HDI++%3];if(!el)return;el.style.transform='rotate('+a+'rad)';el.style.transition='none';el.style.opacity=1;el._t=.9}
 let OBJS='',OBJT=0;
 /* لوحة المهمة بتصغر لحالها بعد كم ثانية لحتى ما تغطّي الشوفة، وبتكبر لما تتغيّر المهمة أو لما تكبس عليها */
-function objTick(dt){const o=$('obj');if(!o)return;const sig=($('on').textContent+'|'+$('side').textContent).replace(/[\d٠-٩\/·.%]+/g,'');if(sig!==OBJS){OBJS=sig;OBJT=6}OBJT-=dt;o.classList.toggle('mini',OBJT<=0)}
+function objTick(dt){const o=$('obj');if(!o)return;const sig=($('on').textContent+'|'+$('side').textContent).replace(/[\d٠-٩\/·.%]+/g,'');if(sig!==OBJS){OBJS=sig;OBJT=12}OBJT-=dt;o.classList.toggle('mini',OBJT<=0)}
 function fxTick(dt){objTick(dt);const W_=innerWidth,H_=innerHeight,play=state!=='menu'&&state!=='over';if(state!=='play'){sty('chopB','display','none');sty('fireB','display','none')}
  for(const d of FXL){if(!d.on)continue;d.t+=dt;const k=d.t/.8;if(k>=1||!play){d.on=0;d.el.style.display='none';continue}
   FXV.set(d.x,d.y+k*1.1,d.z).project(cam);if(FXV.z>1){d.el.style.display='none';continue}d.el.style.display='';
@@ -6593,7 +6594,7 @@ function startMission0(){
  if(!isTower()){total=Math.min(14,8+2*(mission-1)); /* سقف لعدد الأعداء جوا القلعة لحتى ما يتقل عالموبايل */{const rest=total-4,out=Math.floor(rest/2);for(let i=0;i<4;i++)spawnEnemy('guard',i);for(let i=0;i<out;i++)spawnEnemy(fieldKind(i));for(let i=0;i<rest-out;i++)spawnEnemy('yard',i)}
  medBag(14,-5)} /* كيس دم واحد بس بالخريطة */
  P.userData.endS=0;document.body.classList.remove('cine','inmenu');if(mission>=100)loadEnd();setupLevel();if(mission>=13)loadHeli();if(vehOK('car',15))spawnCar();if(vehOK('heli',17))spawnHeli();if(vehOK('tank',19)){loadTank();spawnTank()}if(lvl().naval&&mission<=LV.length){loadSea();seaSpawn()}if(!isTower()&&(vehOK('jet',18)||lvl().ehel)){loadAir();if(vehOK('jet',18))spawnJet();if(lvl().ehel)spawnEH(lvl().ehel)}{const o=OWN(),nw=o.find(i=>W[i].lv===mission);wi=nw!==undefined?nw:o[o.length-1];fitGuns(P)}loadChar(wantChar());save();
- setTimeout(()=>{if(state==='play'||state==='fall'||state==='drop'){const nw=W.find(w=>w.lv===mission);toast((nw&&mission>1?'🔫 سلاح جديد: '+nw.n+(nw.zoom?' (زر 🔭 للسكوب)':'')+'  ·  ':'')+'🎯 '+goal(mission).t)}},mission===1?4500:3200);
+ setTimeout(()=>{if(state==='play'||state==='fall'||state==='drop'){const nw=W.find(w=>w.lv===mission);toast((nw&&mission>1?'🔫 سلاح جديد: '+nw.n+(nw.zoom?' (زر 🔭 للسكوب)':'')+'  ·  ':'')+'🎯 '+goal(mission).t,9000)}},mission===1?4500:3200);
  $('on').textContent='المهمة '+mission+': '+NAMES[(mission-1)%3];$('bf').style.width='100%';hide();hud();if(isTower())startTower();else toast(mission===1?'✈️ اضغط «إنزال» لتقفز':'المرحلة '+mission+' · '+THEMES[themeOf(mission)].n+': '+lvl().f+(WX?' · '+tl(WXS[WX].n[0],WXS[WX].n[1]):'')+' · ✈️ اضغط «إنزال»')
 }
 /* بطاقة الفوز: أرقام بمربعات، شرط المرحلة بشريط تقدّم، وسطر للمرحلة الجاية */

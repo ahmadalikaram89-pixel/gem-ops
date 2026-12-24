@@ -339,6 +339,9 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 #wact button{display:none;pointer-events:auto;touch-action:none;white-space:nowrap}
 #fireB{background:linear-gradient(rgba(214,92,24,.92),rgba(140,40,8,.92))!important;border-color:#ffb066!important}
 #obj{pointer-events:auto;transition:opacity .3s,max-width .3s}#obj.mini{opacity:.72;max-width:min(52%,210px)!important}#obj.mini #on{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#obj.mini #side{display:none}
+#tmr{position:fixed;top:calc(env(safe-area-inset-top,0px) + 86px);right:10px;display:flex;align-items:center;gap:4px;background:var(--glass,#000a);border:1px solid var(--line,#fff3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:10px;padding:3px 10px;font-size:15px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums;color:#fff;z-index:5}
+#tmr b{font-size:17px}#tmr small{font-size:11px;font-weight:700}#tmr.warn{color:#ffd54a}#tmr.hot{color:#ff6b5a;animation:tmrp 1s infinite}#tmr.out{color:#ff6b5a;opacity:.85}
+@keyframes tmrp{50%{transform:scale(1.12)}}
 </style>
 </head>
 <body><script>/* إذا صار خطأ بيطلع بمربع أحمر عالشاشة، كرمال نعرف شو صار عالموبايل */
@@ -354,6 +357,7 @@ if(LANG==='en'){document.documentElement.lang='en'} /* الترتيب بيضل �
 <div id="hud">
   <div id="st"><span id="hp"></span><span id="cash"></span><span id="gd"></span><span id="lvb"></span></div>
   <div id="wp"></div>
+  <div id="tmr" style="display:none"></div>
   <div id="cv"><svg class="ic" direction="ltr"><use href="#i-shield"/></svg> محتمي خلف ساتر</div>
   <div id="obj"><div id="on"></div><div id="bar"><i id="bf"></i></div><div id="side"></div></div>
 </div>
@@ -4605,12 +4609,12 @@ const GOALS=[{t:'دمّر القاعدة ولاقي الجوهرة 💎',n:1,v:(
  {t:'اقتل الزعيم المدرّع ☠️',n:1,v:()=>MS.boss},
  {t:'اقتل 3 قنّاصين بالقنّاصة من أبعد من 25 متر',n:3,v:()=>MS.snipFar},
  {t:'اقتل 5 أعداء بالقنّاصة قبل ما يكتشفوك',n:5,v:()=>MS.stealth},
- {t:'خلّص المرحلة بأقل من 4 دقايق ⏱️',n:1,v:()=>MS.won&&MS.t<240?1:0},
+ {t:'خلّص المرحلة بأقل من 4 دقايق ⏱️',n:1,lim:240,v:()=>MS.won&&MS.t<240?1:0},
  {t:'اقتل الزعيم بدون ما تنزل صحتك تحت النص',n:1,v:()=>MS.boss&&MS.minHp>=.5?1:0},
  {t:'اقتل 12 عدو بالبندقية M4',n:12,v:()=>MS.k[3]||0},
  {t:'اقتل 5 أعداء بالقاذف 🚀',n:5,v:()=>MS.k[4]||0},
  {t:'اقتل 8 أعداء بالمسدس 🔫',n:8,v:()=>MS.k[0]||0},
- {t:'اقتل الزعيم وخلّص بأقل من 5 دقايق 👑',n:1,v:()=>MS.won&&MS.boss&&MS.t<300?1:0},
+ {t:'اقتل الزعيم وخلّص بأقل من 5 دقايق 👑',n:1,lim:300,v:()=>MS.won&&MS.boss&&MS.t<300?1:0},
  {t:'اطلع لسطح العمارة وجيب الجوهرة 🏢',n:12,v:()=>MS.won?12:(MS.floor||0)},
  {t:'ادعس 6 أعداء بالجيب 🚙',n:6,v:()=>MS.run||0},
  {t:'اسبح للرصيف ودمّر مخزن الذخيرة البحري 🏊',n:1,v:()=>MS.pier||0},
@@ -5569,8 +5573,14 @@ $('obj').addEventListener('pointerdown',e=>{e.stopPropagation();OBJT=OBJT>0?0:6}
 $('savebtn').onclick=()=>{save();toast('💾 انحفظت اللعبة. لما ترجع بتكمّل من بداية المرحلة '+mission)};
 $('mute').onclick=()=>{muted=!muted;initAudio();if(muted)IMUS.pause();else if($('intro').style.display==='block')introMusic(true);if(master)master.gain.value=muted?0:.7;put('mute',ico(muted?'mute':'sound'));$('mute').blur()};
 let tt;function toast(s){const t=$('toast');if(s.includes('<svg'))t.innerHTML=s;else t.textContent=s;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2000)}
+/* مؤقّت للمراحل يلي شرطها وقت (متل المرحلة 8: أقل من 4 دقايق): عدّ تنازلي، بيصفرّ تحت الدقيقة وبيحمرّ وبينبض بآخر 30 ثانية */
+function tmrHud(){const el=$('tmr');if(!el)return;const g=goal(mission),on=!!(g&&g.lim)&&!MS.won&&(state==='play'||state==='fall'||state==='drop');el.style.display=on?'flex':'none';if(!on)return;
+ const now=performance.now();if(!(now<el._pt)){el._pt=now+500;const w=$('wp').getBoundingClientRect();if(w.width){el.style.top=Math.round(w.top+(w.height-el.offsetHeight)/2)+'px';el.style.right=Math.round(innerWidth-w.left+6)+'px'}}
+ const r=g.lim-MS.t,v=Math.max(0,Math.ceil(r)),txt=Math.floor(v/60)+':'+String(v%60).padStart(2,'0');el.className=r<=0?'out':r<=30?'hot':r<=60?'warn':'';
+ const h=(r<=0?'⌛ ':'⏱ ')+'<b>'+txt+'</b>'+(r<=0?' <small>'+tl('خلص الوقت','Time up')+'</small>':'');if(el._h!==h){el._h=h;el.innerHTML=h}
+ if(r<=10&&r>0&&v!==el._b){el._b=v;tone(1500,1500,.05,.05,'square')}}
 function hud(){if(cash>LC)EARN+=cash-LC;LC=cash;{const v=Math.max(0,Math.ceil(hp)),k=Math.min(100,v/MAXHP()*100);put('hp',ico('heart')+'<i class="hpb'+(k<35?' low':'')+'"><i style="width:'+k+'%"></i></i><b>'+v+'</b>')}put('cash',ico('cash')+' '+cash);put('gd',ico('coin')+' '+gold);put('lvb',(LANG==='en'?'LV ':'م ')+mission);const hunting=state==='hunt'||state==='brief';
- put('wp',hunting?ico('gem')+' '+gems+' | '+(uv?ico('uv')+' ':'')+ico(tool)+' '+TNAME[tool]:'👹 '+en.filter(e=>e.hp>0).length);if(!hunting){put('fire',ico(W[wi].ic));put('wname',W[wi].n)}sty('wname','display',state==='play'?'block':'none');
+ put('wp',hunting?ico('gem')+' '+gems+' | '+(uv?ico('uv')+' ':'')+ico(tool)+' '+TNAME[tool]:'👹 '+en.filter(e=>e.hp>0).length);tmrHud();if(!hunting){put('fire',ico(W[wi].ic));put('wname',W[wi].n)}sty('wname','display',state==='play'?'block':'none');
  {const on=state==='play',st=P.userData.st||0;$('stance').style.display=on?'flex':'none';$('bCr').classList.toggle('on',st===1);$('bPr').classList.toggle('on',st===2)}
  const sw=state==='play'&&OWN().length>1;$('swap').style.display=sw?'block':'none';if(sw)put('swap',ico(W[nextW()].ic)+'<b>⇄</b>');
  {const z=state==='play'&&!!W[wi].zoom;sty('scope','display',z?'block':'none');if(!z&&SCOPE)setScope(false)}

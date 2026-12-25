@@ -4967,6 +4967,8 @@ function anim(g,dt,crouch){const u=g.userData,p=g.position,l=u.last||(u.last={x:
  air=Math.max(0,Math.sin(2*(u.ph-Math.PI*.75)))*.09*r*r*(1-side);
  u.body.position.y=mix(mix(-low+air,-.45,c),u.swim?-.05:u.sol?PRN.y:.3,u.pr);u.body.rotation.x=u.pr*Math.PI/2;u.body.position.z=-1.0*u.pr;
  u.up.rotation.x=mix(c*.28+r*.22*f+.3*u.cw,-.2,u.pr);u.up.rotation.y=Math.sin(u.ph)*.08*r*(1-side);u.up.rotation.z=-lat*r*.08;
+ /* وضعية الخيّال عالحصان: الفخاد مفتوحة عجنبين الحصان والساقين نازلين */
+ if(u.ride){u.legs.forEach((leg,i)=>{const out=i?1:-1;leg.hip.rotation.x=-1.05;leg.hip.rotation.z=out*.62;leg.knee.rotation.x=1.25;leg.ankle.rotation.x=-.2;leg.ankle.rotation.z=-out*.35});u.body.position.y=0;u.body.rotation.x=0;u.up.rotation.x=.12}
  /* رفع البندقية عند الاقتراب من حاجز حتى لا تخترقه */
  const sx=Math.sin(g.rotation.y),sz=Math.cos(g.rotation.y),tight=!(p.y>1)&&[.75,1.05,1.4,1.65].some(m=>cov.some(o=>!o.low&&inside(o,p.x+sx*m,p.z+sz*m,.05)));
  u.arms.rotation.x+=((u.st===2?(u.sol?PRN.arm:-1.05):tight?-1.35:0)-u.arms.rotation.x)*Math.min(1,dt*14);
@@ -6542,9 +6544,9 @@ function horseClear(){if(HRS)scene.remove(HRS.m);HRS=null;sty('horseB','display'
 const nearHorse=()=>HRS&&!HRS.on&&dd(P.position,HRS.m.position)<2.8&&P.position.y<.1&&!P.userData.climb&&!vehNow()&&!P.userData.swim;
 function horseUI(){const on=state==='play'&&HRS&&(HRS.on||nearHorse());sty('horseB','display',on?'block':'none');if(on)txt('horseB',HRS.on?tl('🚶 انزل','🚶 Get off'):tl('🐎 اركب الحصان','🐎 Ride the horse'))}
 function neigh(){tone(520,820,.18,.05,'sawtooth');setTimeout(()=>tone(820,430,.35,.045,'sawtooth'),170)}
-function horseIn(){if(state!=='play'||!nearHorse())return;HRS.on=true;P.userData.st=1;setScope(false);neigh();
+function horseIn(){if(state!=='play'||!nearHorse())return;HRS.on=true;P.userData.st=1;P.userData.ride=1;setScope(false);neigh();
  if(!horseIn.hint){horseIn.hint=1;toast(tl('🐎 وجّه الجويستيك ليركض الحصان · فيك تطخ وانت راكب','🐎 Steer with the joystick to gallop · you can shoot while riding'),5000)}}
-function horseOut(quiet){if(!HRS||!HRS.on)return;HRS.on=false;HRS.v=0;const c=HRS.m.position,h=HRS.h;
+function horseOut(quiet){if(!HRS||!HRS.on)return;HRS.on=false;HRS.v=0;P.userData.ride=0;const c=HRS.m.position,h=HRS.h;
  for(const [ox,oz] of [[1.4,0],[-1.4,0],[0,-2.2],[0,2.2]]){const x=c.x+Math.cos(h)*ox+Math.sin(h)*oz,z=c.z-Math.sin(h)*ox+Math.cos(h)*oz;if(!cov.some(o=>inside(o,x,z,BODY))){P.position.set(x,0,z);break}}
  P.position.y=0;pjv=0;P.userData.st=0;if(!quiet)SND.step();hud()}
 function horseIdle(dt){if(!HRS||HRS.on)return;HRS.v*=Math.max(0,1-dt*3);horseAnim(HRS.m,dt,HRS.v)}
@@ -6557,7 +6559,7 @@ function horseDrive(dt,mx,mz){const c=HRS,m=c.m,cc=Math.cos(camYaw),sn=Math.sin(
  m.position.x=_cp.x;m.position.z=_cp.z;m.rotation.y=c.h;
  const oph=c.ph;c.ph+=dt*Math.abs(c.v);const hb=horseAnim(m,dt,c.v);
  if(Math.floor(oph/1.6)!==Math.floor(c.ph/1.6)&&Math.abs(c.v)>2){const v=near(m.position);tone(260,180,.04,.05*Math.max(.3,v),'square');setTimeout(()=>tone(230,160,.04,.04*Math.max(.3,v),'square'),70)}
- {const cs=Math.cos(c.h),sn=Math.sin(c.h);P.position.set(m.position.x+sn*(hb.z+.3),hb.y-.38,m.position.z+cs*(hb.z+.3))}if(shotT>.4)turn(P,c.h,8,dt);
+ {const cs=Math.cos(c.h),sn=Math.sin(c.h);P.position.set(m.position.x+sn*(hb.z+.1),hb.y-(window.RY||.72),m.position.z+cs*(hb.z+.1))}if(shotT>.4)turn(P,c.h,8,dt);
  /* لغم تحت الحصان: بيوقعك */
  for(let i=mines.length-1;i>=0;i--){const q=mines[i];if(Math.hypot(m.position.x-q.x,m.position.z-q.z)<1.4){boomAt(q.x,.4,q.z,true);scene.remove(q.g);mines.splice(i,1);horseOut(true);horseRear(m);hp-=20*armM();SND.hurt();neigh();toast(tl('💣 الحصان داس على لغم ووقّعك! −20','💣 The horse hit a mine and threw you off! −20'));hud();break}}}
 $('horseB').addEventListener('pointerdown',e=>{e.preventDefault();horseOn()?horseOut():horseIn()});
@@ -7150,11 +7152,12 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
  /* الأعداء البعاد: بلا IK لتخفيف الحمل */
  if(g!==P&&dd(g.position,P.position)>38)return;
  /* وضعيات من الكود فوق حركة المشي: جلوس، مشي محني، قفز، انبطاح */
- {const B=S.b,cr=u.cr||0,cw=u.cw||0,pr=u.pr||0,ar=u.air||0,ac=ar*(1-(S.cw||0)),hipA=(1.5*cr+.7*cw+1.0*ac)*(1-pr),kneeA=(2.2*cr+1.15*cw+1.6*ac)*(1-pr);
+ {const B=S.b,cr=u.cr||0,cw=u.cw||0,pr=u.pr||0,ar=u.air||0,ac=ar*(1-(S.cw||0));let hipA=(1.5*cr+.7*cw+1.0*ac)*(1-pr),kneeA=(2.2*cr+1.15*cw+1.6*ac)*(1-pr);if(u.ride){hipA=window.RH??.5;kneeA=window.RK??.7}
   if(pr>0&&!u.swim)S.rest.forEach((q,b)=>b.quaternion.slerp(q,pr*.92));
   const X=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LX.copy(LEGAX).applyQuaternion(c):LEGAX}, /* محور الجندي بمحاور هالشخصية */
    Z=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LZ.copy(LEGAZ).applyQuaternion(c):LEGAZ};
   for(const [a,b,c] of [[B.lul,B.ll,B.lft],[B.rul,B.rl,B.rft]]){addRot(a,X(a),SG.hip*hipA);addRot(b,X(b),SG.knee*kneeA);addRot(c,X(c),SG.foot*(kneeA-hipA)*.8)}
+  if(u.ride){const sp=window.RS??-.55;addRot(B.lul,Z(B.lul),sp);addRot(B.rul,Z(B.rul),-sp)} /* عالحصان: الفخاد مفتوحة */
   if(pr>0){addRot(B.sp1,X(B.sp1),PRN.sp*pr);addRot(B.sp,X(B.sp),PRN.sp2*pr);addRot(B.nk,X(B.nk),PRN.nk*pr);addRot(B.hd,X(B.hd),PRN.hd*pr);
    /* الإجرين مفتوحين شوي، واليمين ركبتها مطوية لبرّا متل المنبطح الحقيقي */
    if(!u.swim){addRot(B.lul,Z(B.lul),PRN.spread*pr);addRot(B.rul,Z(B.rul),-PRN.spread*1.4*pr);addRot(B.rul,X(B.rul),SG.hip*PRN.kh*pr);addRot(B.rl,X(B.rl),SG.knee*PRN.knee*pr);addRot(B.lft,X(B.lft),PRN.ft*pr);addRot(B.rft,X(B.rft),PRN.ft*pr)}}}
@@ -7291,6 +7294,7 @@ function update(dt){
  const aiming=shotT<.35;
  if(aiming&&tg){const ax=tg.x-P.position.x,az=tg.z-P.position.z,l=Math.hypot(ax,az)||1;fx=ax/l;fz=az/l}else if(moving){const l=Math.hypot(hx,hz)||1;fx=hx/l;fz=hz/l}
  if(!P.userData.climb)turn(P,Math.atan2(fx,fz),aiming?40:14,dt);
+ if(horseOn()){const d=Math.atan2(Math.sin(P.rotation.y-HRS.h),Math.cos(P.rotation.y-HRS.h));P.rotation.y=HRS.h+clamp(d,-.5,.5)} /* عالحصان: الجسم ما بيلف أكتر من 30 درجة لحتى تضل الإجرين عجنبين الحصان */
  /* لما يكون وجهه لازق بجدار: بيرفع السبطانة لفوق بدل ما تفوت جوّا الحيط (الإيدين بتلحق السلاح) */
  {const u=P.userData,fx0=Math.sin(P.rotation.y),fz0=Math.cos(P.rotation.y);let gap=1.2;
   for(let s=.3;s<1.2;s+=.08){const x=P.position.x+fx0*s,z=P.position.z+fz0*s;if(cov.some(o=>!o.low&&inside(o,x,z,0))){gap=s;break}}

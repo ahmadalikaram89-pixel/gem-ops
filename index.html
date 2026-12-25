@@ -5642,7 +5642,7 @@ function setUV(v){uv=v;goggles.visible=v;
  if(H)for(const m of H.marks)m.visible=v&&!H.found;toolUI()}
 function setTool(t){if(state!=='hunt')return;if(t==='uv'){setUV(!uv);SND.uv();return}
  if(t==='key'&&!(H&&H.hasKey)){toast('🔑 ما معك مفتاح بعد');return}tool=t;SND.step();toolUI()}
-function toolUI(){const on=state==='hunt'||state==='brief';$('tools').style.display=on?'flex':'none';
+function toolUI(){const on=(state==='hunt'||state==='brief')&&PH.st!=='ext'&&PH.st!=='mid';$('tools').style.display=on?'flex':'none';
  put('fire',ico(on?tool:W[wi].ic));P.userData.gun.visible=!on;if(on){P.userData.hold.forEach((q,k)=>q.visible=k===0);P.userData.w=-1}else arm(P,W[wi].slot);for(const n in held)held[n].visible=on&&n===tool;
  for(const b of $('tools').children){const t=b.dataset.t;b.className=(t==='uv'?uv:t===tool)?'on':'';b.style.opacity=t==='key'&&!(H&&H.hasKey)?.35:1}}
 function spot(){let x,z,i=0;do{x=rnd(-34,34);z=rnd(-34,32)}while((!free(x,z,1.8)||dd({x,z},P.position)<14)&&++i<400);return{x,z}}
@@ -5722,7 +5722,7 @@ function huntUpdate(dt,moving){H.time+=dt;useCd-=dt;
   $('on').textContent=d<2.1?'📡 الإشارة بأقصاها: احفر هون!':'📡 قوة الإشارة'}
  if(H.type==='chest'&&!H.hasKey&&uv&&dd(P.position,H.keyPos)<1.6){H.hasKey=true;for(const m of H.keyMarks){m.visible=false;H.marks.splice(H.marks.indexOf(m),1);hg.remove(m)}tool='key';SND.pick();say('🔑 لقيت المفتاح!');toolUI()}
  if(H.found){H.t+=dt;const g=H.gem;g.rotation.y+=dt*3;g.position.y=Math.min(3,g.position.y+dt*1.4);if(Math.random()<dt*10)spark(g.position.x,g.position.y,g.position.z,0xd8fbff,3,2,.6,.5);
-  $('on').textContent='💎 تم إيجاد الجوهرة';if(H.t>2.2){state='won';win()}}
+  $('on').textContent='💎 تم إيجاد الجوهرة';if(H.t>2.2){if(PH.ext&&PH.st!=='ext'&&PH.st!=='fin'){phExtract()}else{state='won';win()}}}
  $('bf').style.width=(H.found?100:signal*100)+'%'}
 
 /* ===== المراحل: كل مرحلة مقاتل جديد، مواقع أكتر برّا القلعة، وخطر أكبر ===== */
@@ -5797,7 +5797,7 @@ function buildCache(){let x=0,z=0,ok=false;for(let i=0;i<200&&!ok;i++){const a=r
  cyl(.05,.05,3.2,0x333333,1.6,1.6,1.6,g,6);bx(.9,.55,.04,0xd8c25a,2.06,2.9,1.6,g);
  medBag(x+.6,z+.6);const m=new THREE.Group();bx(1.05,.5,.6,M_olive,0,.34,0,m);bx(1.1,.12,.65,M_olive,0,.65,0,m);[-.35,.35].forEach(a=>bx(.08,.66,.68,M_black,a,.39,0,m));m.position.set(x-.7,0,z-.3);scene.add(m);crates.push({m});
  return {g,cv,x,z}}
-function clearLevel(){clearHouse();layoutClear();fireClear();bossClear();meleeClear();sty('mapB','display','none');for(const c of caches){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}}caches=[];for(const c of camps){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}for(const o of c.hid){o.v.visible=true;if(!cov.includes(o.c))cov.push(o.c)}}
+function clearLevel(){phClear();clearHouse();layoutClear();fireClear();bossClear();meleeClear();sty('mapB','display','none');for(const c of caches){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}}caches=[];for(const c of camps){scene.remove(c.g);for(const o of c.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}for(const o of c.hid){o.v.visible=true;if(!cov.includes(o.c))cov.push(o.c)}}
  for(const t of turrets)scene.remove(t.g);for(const m of mines)scene.remove(m.g);camps=[];turrets=[];mines=[]}
 /* موقع عدو: مخزن ذخيرة (الهدف) جوا حلقة أكياس رمل، مع علم وحراس */
 /* ===== السباحة (المرحلة 16 وبعدها، بالساحل): بتفوت عالبحر وبتسبح ببطء، ما فيك تطخ، والعدو بيصيبك أقل. رصيف عدو بالبحر ورا القلعة ===== */
@@ -6031,6 +6031,54 @@ function goalDead(){const g=goal(mission);if(!g||reqOk(mission)||MS.won)return''
 function rstTick(){const on=playing();sty('rstB','display',on?'block':'none');sty('homeB','display',on?'block':'none');const h=$('rstHint');
  if(state!=='play'){if(h.style.display!=='none')h.style.display='none';return}const now=performance.now();if(now<h._pt)return;h._pt=now+1000;const why=goalDead();
  if(why){const t=why+' · '+tl('🔄 أعد المرحلة','🔄 Restart level');if(h.textContent!==t)h.textContent=t;if(h.style.display==='none'){h.style.display='block';buzz&&buzz(40)}}else if(h.style.display!=='none')h.style.display='none'}
+
+/* ===== مراحل متعددة الأطوار: بعد تدمير القاعدة طور بالنص (اختراق حواسيب أو دفاع عن نقطة)، بعدين الجوهرة، وبالآخر الهروب للهليكوبتر =====
+   PH.st: '' (الطور الأول العادي) → 'mid' → 'midClr' (اقضِ على الباقيين) → 'done' (الجوهرة) → 'ext' (الهروب) */
+const PH={mid:null,ext:false,st:'',list:[],t:0,k:0,wave:0,g:null};
+function phOf(m){const g=goal(m);if(isTower()||m<3||(g&&g.lim))return{mid:null,ext:false};return{mid:m%2?'defend':'hack',ext:m>=4}}
+function phPlan(){phClear();PH.m=mission;const o=phOf(mission);PH.mid=o.mid;PH.ext=o.ext}
+function phClear(){for(const o of PH.list)scene.remove(o);PH.list.length=0;if(PH.g)scene.remove(PH.g);PH.g=null;PH.mid=null;PH.ext=false;PH.st='';PH.t=0;PH.k=0;PH.wave=0;PH.pts=null;PH.alarm=0;PH.m=0}
+const phExtra=()=>{const o=phOf(mission);return(o.mid==='defend'?70:o.mid==='hack'?50:0)+(o.ext?35:0)}; /* وقت زيادة لشروط الوقت (نجمة 3 دقايق) */
+function phAdd(o){scene.add(o);PH.list.push(o);return o}
+function phRing(x,z,r,col){const m=new THREE.Mesh(new THREE.RingGeometry(r-.22,r,48),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,.07,z);return phAdd(m)}
+function phSpot(test,tries){for(let i=0;i<(tries||300);i++){const x=rnd(-12,12),z=rnd(-41,GZ-2);if(test(x,z))return[x,z]}return null}
+/* الموجات: عدو بيجي من برّا السور وراكض عليك */
+function phWave(n){for(let i=0;i<n;i++){if(en.filter(e=>e.hp>0).length>=7)break;spawnEnemy(Math.random()<.45?'rush':'field');const e=en[en.length-1];e.spot=1;e.cd=rnd(1.2,2.6)}}
+function phMid(){PH.st='mid';PH.t=0;PH.k=0;PH.wave=4;state='brief';fb=false;
+ if(PH.mid==='hack'){PH.pts=[];for(let i=0;i<3;i++){const sp=phSpot((x,z)=>!cov.some(o=>inside(o,x,z,1.3))&&inFort({x,z})&&PH.pts.every(q=>Math.hypot(q.x-x,q.z-z)>7));if(!sp)continue;const [x,z]=sp,g=new THREE.Group();
+   bx(1,.7,.6,0x5b4632,0,.35,0,g);bx(.5,.04,.36,0x222a30,0,.72,.05,g);const sc=new THREE.Mesh(new THREE.PlaneGeometry(.48,.32),new THREE.MeshBasicMaterial({color:0x22ff88}));sc.position.set(0,.9,-.12);sc.rotation.x=-.25;g.add(sc);bx(.5,.34,.03,0x222a30,0,.9,-.14,g);
+   g.position.set(x,0,z);g.rotation.y=rnd(0,6.3);phAdd(g);const ring=phRing(x,z,1.7,0x22ff88);PH.pts.push({x,z,g,sc,ring,p:0,done:false})}
+  show(tl('💻 الطور 2: اخترق الحواسيب','💻 Phase 2: Hack the laptops'),tl('القاعدة طاحت، بس في 3 حواسيب فيها خطط العدو جوّا القلعة.\nوقّف جنب كل واحد لحتى يخلص التحميل (الدولاب الأخضر).\n⚠️ أول ما تبلّش، الإنذار بيضرب وبتوصل تعزيزات!','The base is down, but 3 laptops inside the fort hold enemy plans.\nStand next to each one until the download finishes (green ring).\n⚠️ The moment you start, the alarm sounds and reinforcements arrive!'),tl('يلّا','Go'),()=>{state='play';hide()})}
+ else{const x=0,z=-30,g=new THREE.Group();cyl(.06,.06,5,0x8a8f96,0,2.5,0,g);const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.9),new THREE.MeshPhongMaterial({color:0x2f7de1,side:THREE.DoubleSide}));fl.position.set(.72,4.4,0);g.add(fl);g.userData.fl=fl;
+  g.position.set(x,0,z);phAdd(g);PH.pts=[{x,z,ring:phRing(x,z,6,0x4aa8ff)}];PH.need=60;
+  show(tl('🚩 الطور 2: احمِ النقطة','🚩 Phase 2: Hold the point'),tl('ركّز العلم الأزرق مكان القاعدة، والعدو جايب تعزيزات ليرجّعها.\nضلّ جوّا الدولاب الأزرق دقيقة كاملة (العدّاد بيمشي بس وانت جوّا).\nخلّي ضهرك للحيط وجهّز القنابل 💣','You planted the blue flag where the base stood, and the enemy is sending reinforcements to take it back.\nStay inside the blue ring for a full minute (the timer only runs while you are inside).\nKeep your back to a wall and get your grenades ready 💣'),tl('يلّا','Go'),()=>{state='play';hide()})}
+ SND.pick()}
+function phExtract(){PH.st='ext';PH.t=0;PH.k=0;state='play';H.time=MS.t;if(H.gem){H.gem.visible=false}
+ let lz=null;for(let r=0;r<40&&!lz;r+=2)for(let k=0;k<12&&!lz;k++){const a=k*Math.PI/6,x=Math.sin(a)*r,z=24+Math.cos(a)*r;let ok=true;for(let q=0;q<=5&&ok;q+=1.5)for(let j=0;j<8;j++){const b=j*Math.PI/4;if(!free(x+Math.sin(b)*q,z+Math.cos(b)*q,.4)){ok=false;break}}if(ok)lz=[x,z]}
+ if(!lz)lz=[0,24];PH.pts=[{x:lz[0],z:lz[1],ring:phRing(lz[0],lz[1],5,0x55ff55)}];
+ const h=new THREE.Group(),M=0x3c4a2c;const body=new THREE.Mesh(new THREE.SphereGeometry(1.3,14,10),phong(M,30));body.scale.set(1,.85,1.9);h.add(body);bx(.35,.35,3.4,M,0,.35,-2.9,h);bx(.08,1,.6,M,0,.9,-4.5,h);
+ cyl(.08,.08,.5,0x222222,0,1.35,0,h);const rot=new THREE.Group();bx(9,.05,.35,0x222222,0,0,0,rot);bx(.35,.05,9,0x222222,0,0,0,rot);rot.position.y=1.6;h.add(rot);h.userData.rot=rot;
+ const gl=new THREE.Mesh(new THREE.SphereGeometry(.9,12,8),new THREE.MeshPhongMaterial({color:0x9fd8ff,transparent:true,opacity:.6}));gl.position.set(0,.25,1.3);gl.scale.set(1,.7,1);h.add(gl);
+ bx(.1,.1,3,0x222222,-.9,-1.05,0,h);bx(.1,.1,3,0x222222,.9,-1.05,0,h);h.position.set(lz[0],34,lz[1]-40);PH.g=h;scene.add(h);
+ phWave(3);for(const e of en)e.spot=1;toolUI();state='brief';fb=false;show(tl('🚁 الطور الأخير: اهرب!','🚁 Final phase: Get out!'),tl('معك الجوهرة 💎 والعدو عرف! الهليكوبتر جايي ياخدك.\nاركض للدخان الأخضر وضلّ جوّا الدولاب لحتى تنزل الهليكوبتر.','You have the gem 💎 and the enemy knows! The helicopter is coming for you.\nRun to the green smoke and stay inside the ring until the helicopter lands.'),tl('اركض!','Run!'),()=>{state='play';hide();toolUI()})}
+function phTick(dt){if(!PH.st||PH.st==='done'||state!=='play')return;PH.t+=dt;MS.tp=(MS.tp||0)+dt;const p=P.position,alive=en.filter(e=>e.hp>0).length;
+ if(PH.st==='mid'&&PH.mid==='hack'){let n=0,near=null;for(const q of PH.pts){if(q.done){n++;continue}const d=Math.hypot(p.x-q.x,p.z-q.z);if(d<1.7){near=q;q.p=Math.min(1,q.p+dt/3.5);
+    if(!PH.alarm){PH.alarm=1;PH.wave=1;toast(tl('🚨 الإنذار ضرب! تعزيزات جايّة','🚨 Alarm! Reinforcements incoming'),3000);tone(880,660,.25,.12,'square')}
+    if(q.p>=1){q.done=true;q.sc.material.color.setHex(0x2a6cff);q.ring.material.color.setHex(0x2a6cff);SND.pick();n++;toast(tl('💾 تم تحميل الخطط '+n+'/3','💾 Plans downloaded '+n+'/3'))}}
+   q.ring.material.opacity=q===near?.55+.35*Math.sin(PH.t*10):.45;q.sc.material.color.setHex(q.done?0x2a6cff:Math.floor(PH.t*3)%2?0x22ff88:0x119955)}
+  if(PH.alarm){PH.wave-=dt;if(PH.wave<=0){PH.wave=11;phWave(2)}}const tot=PH.pts.length;
+  txt('on',near&&!near.done?'💻 '+tl('عم يحمّل… ','Downloading… ')+Math.round(near.p*100)+'%':'💻 '+tl('اخترق الحواسيب: ','Hack the laptops: ')+n+'/'+tot);sty('bf','width',(near&&!near.done?near.p:n/tot)*100+'%');
+  if(n>=tot){PH.st='midClr';toast(tl('✅ الخطط معك! اقضِ على الباقيين','✅ You have the plans! Finish off the rest'))}}
+ else if(PH.st==='mid'){const q=PH.pts[0],ins=Math.hypot(p.x-q.x,p.z-q.z)<6;if(ins)PH.k+=dt;PH.wave-=dt;if(PH.wave<=0){PH.wave=7.5;phWave(PH.k>40?3:2)}
+  q.ring.material.opacity=ins?.6:.3+.3*Math.abs(Math.sin(PH.t*4));const fl=PH.list[0]&&PH.list[0].userData.fl;if(fl)fl.rotation.y=Math.sin(PH.t*3)*.3;const r=Math.max(0,PH.need-PH.k);
+  txt('on',(ins?'🚩 '+tl('صامد! ','Holding! '):'⚠️ '+tl('ارجع للدولاب الأزرق! ','Get back in the blue ring! '))+Math.floor(r/60)+':'+String(Math.ceil(r)%60).padStart(2,'0'));sty('bf','width',PH.k/PH.need*100+'%');
+  if(PH.k>=PH.need){PH.st='midClr';SND.pick();toast(tl('🚩 صمدت! اقضِ على الباقيين','🚩 You held it! Finish off the rest'))}}
+ else if(PH.st==='midClr'){txt('on','⚔️ '+tl('اقضِ على الأعداء المتبقين: ','Finish the remaining enemies: ')+alive);if(!alive){PH.st='done';for(const o of PH.list)scene.remove(o);PH.list.length=0}}
+ else if(PH.st==='ext'){const q=PH.pts[0],d=Math.hypot(p.x-q.x,p.z-q.z),ins=d<5,h=PH.g;if(Math.random()<dt*9)puff(q.x+rnd(-.6,.6),.4,q.z+rnd(-.6,.6),rnd(1,1.8));
+  if(h){h.userData.rot.rotation.y+=dt*28;const ty=PH.k>0?Math.max(1.4,34-PH.k*12):30,tz=q.z-(PH.k>0?0:8);h.position.y+=(ty-h.position.y)*Math.min(1,dt*1.6);h.position.z+=(tz-h.position.z)*Math.min(1,dt*.8);h.position.x+=(q.x-h.position.x)*Math.min(1,dt*.8)}
+  PH.wave-=dt;if(PH.wave<=0){PH.wave=9;phWave(2)}if(ins)PH.k+=dt;else PH.k=Math.max(0,PH.k-dt*.5);
+  txt('on',ins?'🚁 '+tl('الهليكوبتر نازلة… ضلّ هون ','Helicopter landing… stay here ')+Math.max(0,Math.ceil(4-PH.k)):'🚁 '+tl('اركض للدخان الأخضر: ','Run to the green smoke: ')+Math.round(d)+tl(' م',' m'));sty('bf','width',Math.min(1,PH.k/4)*100+'%');
+  if(PH.k>=4){PH.st='done';for(const e of en)e.cd=99;SND.chute();state='won';win()}}}
 function meleeClear(){grenClear();MCB.sw=0;MCB.blk=0;MCB.t=9;MCB.tg=null;if(MCB.hand)meleeHand(false);BLKE=1}
 function meleeBuy(k){const w=MW[k];if(!w)return;if(!MEL.own.includes(k)){if(w.lv&&TOP<w.lv||gold<w.c)return;gold-=w.c;MEL.own.push(k);toast(tl('🛒 اشتريت ','🛒 Bought ')+tl(w.n[0],w.n[1]))}MEL.eq=k;SND.pick();save();hud();renderShop()}
 function meleeTick(dt){MCB.t+=dt;if(!MCB.blk)BLKE=Math.min(1,BLKE+dt*.15);const u=P.userData,b=$('meleeB');if(MCB.hand){u.gun.visible=false;for(const n of ['stick','sword'])if(held[n])held[n].visible=MEL.eq===n}
@@ -6651,13 +6699,13 @@ function startMission0(){
 }
 /* بطاقة الفوز: أرقام بمربعات، شرط المرحلة بشريط تقدّم، وسطر للمرحلة الجاية */
 /* النجوم التلاتة: الفوز، المهمة الجانبية (أو السرعة بالمراحل اللي ما فيها بيت)، والصحة فوق النص */
-function starRows(){const sd=sideOn(mission),sf=!sd&&fireSide(mission);return[[1,tl('خلّصت المهمة','Mission done')],[sd||sf?MS.side:MS.t<180?1:0,sd?tl('📜 خريطة العدو','📜 Enemy map'):sf?tl('🔥 لهّيت 3 أعداء بالنار','🔥 Distracted 3 enemies with fire'):tl('⏱️ بأقل من 3 دقايق','⏱️ Under 3 minutes')],[MS.minHp>=.5?1:0,tl('❤️ صحتك ما نزلت عن النص','❤️ Health stayed above half')]]}
+function starRows(){const sd=sideOn(mission),sf=!sd&&fireSide(mission);return[[1,tl('خلّصت المهمة','Mission done')],[sd||sf?MS.side:MS.t<180+phExtra()?1:0,sd?tl('📜 خريطة العدو','📜 Enemy map'):sf?tl('🔥 لهّيت 3 أعداء بالنار','🔥 Distracted 3 enemies with fire'):(m=>tl('⏱️ بأقل من '+m+' دقايق','⏱️ Under '+m+' minutes'))(Math.round((180+phExtra())/60))],[MS.minHp>=.5?1:0,tl('❤️ صحتك ما نزلت عن النص','❤️ Health stayed above half')]]}
 function winHTML(c,g,t,up){const sr=starRows(),ns=sr.filter(r=>r[0]).length;STARS[mission]=Math.max(STARS[mission]||0,ns);
  const stars='<div class="stars">'+sr.map(r=>'<i class="'+(r[0]?'on':'')+'">★</i>').join('')+'</div><div class="srow">'+sr.map(r=>'<span class="'+(r[0]?'on':'')+'">'+(r[0]?'✓ ':'✗ ')+r[1]+'</span>').join('')+'</div>';const rq=reqRows(mission).map(([o,x,h,w])=>'<div class="rq'+(o?' ok':'')+'"><span>'+(o?'✅ ':'🎯 ')+x.replace(/^🎯 /,'')+'</span>'+(w>1?'<i class="pb"><i style="width:'+Math.min(100,h/w*100)+'%"></i></i><em>'+Math.min(h,w)+'/'+w+'</em>':'')+'</div>').join('');
  const L=lvl(mission+1),nx=up?'<div class="nx">🔓 '+tl('المرحلة ','Level ')+(mission+1)+': <b>'+L.f+'</b><small>📍 '+THEMES[themeOf(mission+1)].n+' · '+(L.news||'').split('\n')[0]+'</small></div>':'<div class="nx lock">🔒 '+tl('كمّل الشرط لتنفتح المرحلة الجاية','Complete the objective to unlock the next level')+'</div>';
  const tile=(v,k)=>'<div><b>'+v+'</b><small>'+k+'</small></div>';
  return stars+'<div class="rw">'+tile('+'+c,ico('cash'))+tile('+'+g,ico('coin'))+tile(gems,ico('gem'))+tile(t+tl('ث','s'),'⏱️')+'</div>'+rq+nx}
-function win(){MS.won=true;const c=150*mission,g=3*mission,t=Math.round(H.time),bonus=Math.max(5,30-Math.floor(t/6));{const ns=starRows().filter(r=>r[0]).length;dayAdd('win',1);dayAdd('star3',ns===3?1:0);dayAdd('fast',MS.t<120?1:0);dayAdd('hp',MS.minHp>=.5?1:0)}cash+=c;gold+=g+bonus;gems++;hud();const up=UNL=reqOk(mission);if(up)TOP=Math.max(TOP,mission+1);loadChar(up?chOf(mission+1):wantChar());if(up)TWCP=0;SND.win();setUV(false);toolUI();
+function win(){MS.won=true;const c=150*mission,g=3*mission,t=Math.round(H.time),bonus=Math.max(5,30-Math.floor(t/6));{const ns=starRows().filter(r=>r[0]).length;dayAdd('win',1);dayAdd('star3',ns===3?1:0);dayAdd('fast',MS.t<120+phExtra()?1:0);dayAdd('hp',MS.minHp>=.5?1:0)}cash+=c;gold+=g+bonus;gems++;hud();const up=UNL=reqOk(mission);if(up)TOP=Math.max(TOP,mission+1);loadChar(up?chOf(mission+1):wantChar());if(up)TWCP=0;SND.win();setUV(false);toolUI();
  if(mission>=100&&ENDC){save();CG.call('game','gameplayStop');endScene();return}
  show('✅ '+tl('تمت المهمة ','Mission complete ')+mission,winHTML(c,g+bonus,t,up),up?'تابع للمرحلة التالية 🕳️':'عيد المرحلة 🔁',openPortal);save();offerShop(false);offerDouble(c,g+bonus);CG.call('game','gameplayStop');CG.call('game','happytime')}
 /* ===== الانتقال بين المراحل: حفرة ثم سقوط من السماء وفتح المظلة ===== */
@@ -7166,10 +7214,10 @@ function update(dt){
   txt('on',en.length?'⚔️ اقضِ على الأعداء المتبقين: '+en.length+(leftCamps()?' · 🏕️ مخازن: '+leftCamps():''):leftCamps()?'🏕️ دمّر مخازن الذخيرة الباقية: '+leftCamps():'✅ المنطقة آمنة')}
  else{txt('on',(gate.open?(en.length?'🎯 '+NAMES[(mission-1)%3]:'🎯 ادخل من الباب وأطلق النار على القاعدة لتدمرها'):'🏰 اخترق السور: فجّر الباب أو ألهِ الحراس')+(leftCamps()?' · 🏕️ '+leftCamps():''));sty('bf','width',Math.max(0,base.hp/base.max*100)+'%')}
  if(baseDown)sty('bf','width','0%');
- if(hp<=0){hp=0;covered=false;lose()}else if(baseDown&&boomT>=1.8&&!en.length&&!leftCamps()){startHunt();follow();return}
+ if(hp<=0){hp=0;covered=false;lose()}else if(baseDown&&boomT>=1.8&&!en.length&&!leftCamps()&&PH.st!=='ext'){if(PH.m!==mission)phPlan();if(PH.mid&&!PH.st){phMid();follow();return}if(!PH.mid||PH.st==='done'){startHunt();follow();return}}
  if(TW)towerUpdate(dt);
  if(hole&&UNL)txt('on','🔓 المرحلة '+(mission+1)+' مفتوحة: ادخل الحفرة 🕳️ وقت ما بدك');if(intoHole())return;
- houseTick(dt);fireTick(dt);bossTick(dt);meleeTick(dt);grenTick(dt);rstTick();hud();breachUI();climbUI();carUI();heliUI();jetUI();tankUI();boatUI();follow();
+ houseTick(dt);fireTick(dt);bossTick(dt);meleeTick(dt);grenTick(dt);rstTick();phTick(dt);hud();breachUI();climbUI();carUI();heliUI();jetUI();tankUI();boatUI();follow();
 }
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);if(ADP){last=now;return} /* وقت الإعلان اللعبة واقفة */quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;update(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;const pv=P.visible,hb=[];if(SCOPE){P.visible=false;for(const b of bul)if(b.team&&b.m.visible){b.m.visible=false;hb.push(b.m)}}

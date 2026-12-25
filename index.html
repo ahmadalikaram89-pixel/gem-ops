@@ -6339,6 +6339,10 @@ function buzz(p){if(!VIB||muted||!navigator.vibrate)return;try{navigator.vibrate
 /* وميض أبيض عالعدو لما ينصاب: بنبدّل مواده لحظة بنسخة بيضا مشتركة */
 const FLM=new WeakMap();
 function flashMat(t){if(Array.isArray(t))return t.map(flashMat);let m=FLM.get(t);if(!m){m=t.clone();if(m.color)m.color.setHex(0xffffff);if(m.emissive)m.emissive.setHex(0xaaaaaa);if(m.map&&m.emissive)m.emissiveMap=m.map;FLM.set(t,m)}return m}
+/* ===== إحساس الضرب: العدو بيرتد لورا، جسمه بيميل، صوت ضربة، ولما يموت دم أكتر وهزّة خفيفة ===== */
+function foeHit(e,b){play('impact',.42*Math.max(.3,near(e.g.position)),rnd(.9,1.12));const u=e.g.userData;u.hitT=.2;
+ if(e.boss||e.wc||e.courier||e.fly)return;const l=Math.hypot(b.vx,b.vz)||1,q=e.g.position;q.x+=b.vx/l*.16;q.z+=b.vz/l*.16;push(q,BODY);e.cd=Math.max(e.cd,.22);
+ if(e.hp<=0){spark(q.x,1.2,q.z,0x7a1410,12,3.2,.55,1.3);spark(q.x,.3,q.z,0x9a8a70,6,2,.5,1.4);shakeT=Math.max(shakeT||0,.08)}}
 function foeFlash(e,on){const so=e.g.userData.sol;if(!so||!!e.fon===on)return;e.fon=on;so.m.traverse(o=>{if(!o.isMesh)return;if(on){o.userData.m0=o.material;o.material=flashMat(o.material)}else if(o.userData.m0){o.material=o.userData.m0;o.userData.m0=null}})}
 function flashTick(dt){for(const e of en)if(e.fl>0){e.fl-=dt;if(e.fl<=0)foeFlash(e,false)}}
 /* شاشة سودا بتختفي بالتدريج عند بداية المرحلة */
@@ -7249,6 +7253,7 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
   if(pr>0&&!u.swim)S.rest.forEach((q,b)=>b.quaternion.slerp(q,pr*.92));
   const X=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LX.copy(LEGAX).applyQuaternion(c):LEGAX}, /* محور الجندي بمحاور هالشخصية */
    Z=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LZ.copy(LEGAZ).applyQuaternion(c):LEGAZ};
+  if(u.hitT>0){u.hitT-=dt;const k=Math.sin(u.hitT/.2*Math.PI)*-.3;addRot(B.sp1,X(B.sp1),k);addRot(B.sp,X(B.sp),k*.6);addRot(B.hd,X(B.hd),k*.6)}
   for(const [a,b,c] of [[B.lul,B.ll,B.lft],[B.rul,B.rl,B.rft]]){addRot(a,X(a),SG.hip*hipA);addRot(b,X(b),SG.knee*kneeA);addRot(c,X(c),SG.foot*(kneeA-hipA)*.8)}
   if(u.ride){const sp=window.RS??-.55;addRot(B.lul,Z(B.lul),sp);addRot(B.rul,Z(B.rul),-sp)} /* عالحصان: الفخاد مفتوحة */
   if(pr>0){addRot(B.sp1,X(B.sp1),PRN.sp*pr);addRot(B.sp,X(B.sp),PRN.sp2*pr);addRot(B.nk,X(B.nk),PRN.nk*pr);addRot(B.hd,X(B.hd),PRN.hd*pr);
@@ -7402,7 +7407,7 @@ function update(dt){
  /* الرصاص: خطوات صغيرة حتى لا يقفز فوق الجدران */
  for(let i=bul.length-1;i>=0;i--){const b=bul[i],p=b.m.position;b.t-=dt;let hit=b.t<=0;const n=Math.ceil(34*dt/.25)||1;
   for(let k=0;k<n&&!hit;k++){p.x+=b.vx*dt/n;p.z+=b.vz*dt/n;p.y+=b.vy*dt/n;
-   if(b.team){for(const e of en){if(e.hp>0&&(!e.wc||b.skip===e.wc)&&dd(p,e.g.position)<.8){e.hp-=b.d;e.lw=b.wi;e.ld=dd(P.position,e.g.position);hit=true;SND.flesh(near(p));SND.hitm();e.fl=.08;foeFlash(e,true);if(e.hp>0)dmgNum(p.x,2.1,p.z,Math.round(b.d*10),b.d>=2?'c':'');spark(p.x,1.3,p.z,0x8a1c14,5,2,.35);break}}
+   if(b.team){for(const e of en){if(e.hp>0&&(!e.wc||b.skip===e.wc)&&dd(p,e.g.position)<.8){e.hp-=b.d;e.lw=b.wi;e.ld=dd(P.position,e.g.position);hit=true;SND.flesh(near(p));SND.hitm();foeHit(e,b);e.fl=.08;foeFlash(e,true);if(e.hp>0)dmgNum(p.x,2.1,p.z,Math.round(b.d*10),b.d>=2?'c':'');spark(p.x,1.3,p.z,0x8a1c14,5,2,.35);break}}
     if(!hit&&base.hp>0&&Math.abs(p.x-base.position.x)<4.6&&Math.abs(p.z-base.position.z)<4.6){const rk=b.wi===4;base.hp-=rk?base.hp:b.d*3;hit=true;if(rk)toast('🚀 ضربة قاذف وحدة دمّرت القاعدة!');SND.wall(near(p));spark(p.x,1.35,p.z,0xffcc66,6,3,.35)}
     if(!hit)for(const c of camps)if(!c.down&&Math.abs(p.x-c.x)<1.3&&Math.abs(p.z-c.z+.35)<1.1&&p.y<2.4){c.hp-=b.wi===4?c.hp:b.d*3;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,6,3,.35);break}
     if(!hit)for(const t of turrets)if(!t.down&&dd(p,t)<1.1&&p.y>3.6){t.hp-=b.wi===4?t.hp:b.d;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,6,3,.35);break}
@@ -7414,7 +7419,7 @@ function update(dt){
    else if(jetOn()&&Math.hypot(p.x-JET.m.position.x,p.z-JET.m.position.z)<4&&Math.abs(p.y-JET.m.position.y)<4){JET.hp-=1.5;hit=true;spark(p.x,p.y,p.z,0xffcc66,4,2,.25)}
    else if(heliOn()&&Math.hypot(p.x-HELI.m.position.x,p.z-HELI.m.position.z)<2.4){HELI.hp-=1.2;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,4,2,.25)}
    else if(meleeBlock(b,p))hit=true;
-   else if(INV<=0&&!heliOn()&&!jetOn()&&!tankOn()&&!(P.userData.swim&&Math.random()<.5)&&dd(p,P.position)<(covered?.5:.7)&&Math.random()>[0,.3,.6][P.userData.st||0]+(P.userData.run||0)*.22){pHit((b.pd?b.pd*EDM():EDMG())*armM()*(CAR&&CAR.on?.5:boatOn()?.5:1));hit=true;SND.hurt();hurtDir(b.vx,b.vz);spark(p.x,1.2,p.z,0x8a1c14,5,2,.35)}
+   else if(INV<=0&&!heliOn()&&!jetOn()&&!tankOn()&&!(P.userData.swim&&Math.random()<.5)&&dd(p,P.position)<(covered?.5:.7)&&Math.random()>[0,.3,.6][P.userData.st||0]+(P.userData.run||0)*.22){pHit((b.pd?b.pd*EDM():EDMG())*armM()*(CAR&&CAR.on?.5:boatOn()?.5:1));hit=true;SND.hurt();shakeT=Math.max(shakeT||0,.14);hurtDir(b.vx,b.vz);spark(p.x,1.2,p.z,0x8a1c14,5,2,.35)}
    if(!hit&&!b.team&&CAR&&!CAR.dead&&p.y<2.8&&dd(p,CAR.m.position)<(CAR.truck?2.4:1.5)){CAR.hp-=.8;hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xffcc66,4,2,.25)}
    if(!hit&&!(b.air&&p.y>3.2)&&blocked(b,p.x,p.z)){hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xd8c9a0,6,2.5,.3)}}
   if(hit&&b.team&&b.wi===4)rpgBlast(p); /* قذيفة القاذف بتنفجر وين ما ضربت */

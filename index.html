@@ -5521,9 +5521,9 @@ function snipMove(e){const p=e.g.position;let pick=null;
 function enemyAI(dt){AIT+=dt;vestTick(dt);{const q=P.position;if(Math.hypot(q.x-PSTILL.x,q.z-PSTILL.z)>2.5){PSTILL.x=q.x;PSTILL.z=q.z;PSTILL.t=0}else PSTILL.t+=dt}const lr0=breach&&breach.active?breach.m.position:null;
  if(HRS&&!MS.cour&&MS.t>25&&mission>=21)courStart();courIdle(dt);raceTick(dt);
  for(const e of en){if(e.courier){courTick(e,dt);continue}const p=e.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz)||1;e.cd-=dt;if(e.stun>0){e.stun-=dt;if(!e.fly)anim(e.g,dt,false);continue}const fl=lr0?null:fireLure(e),lr=lr0||(fl&&fl.p);if(fl&&!e.lured&&Math.hypot(fl.p.x-p.x,fl.p.z-p.z)<(e.kind==='guard'?40:3.6)){e.lured=1;fl.f.n++;MS.lured=(MS.lured||0)+1}
-  if(!e.spot&&d<(e.kind==='snip'?40:20)&&sight(p,P.position,e.wc)){e.spot=1;foeAlert(e)} /* اكتشف مكانك: بيصرّخ وبيخبّر رفقاته */
+  if(!e.spot&&d<(e.kind==='snip'?(WX==='night'||WX==='fog'?22:40):SEER())&&sight(p,P.position,e.wc)){e.spot=1;foeAlert(e)} /* اكتشف مكانك: بيصرّخ وبيخبّر رفقاته */
   /* بيسمع طخّك إذا كنت قريب، وبيحس فيك إذا لزقت فيه */
-  if(!e.spot&&(d<4.5||(AIT-PSHOT<.25&&d<(lr0?14:28)))){e.spot=1;foeAlert(e)}
+  if(!e.spot&&(d<4.5||(AIT-PSHOT<.25&&d<(lr0?14:HEARR())))){e.spot=1;foeAlert(e)}
   /* العدو يلي ما حدا خبّره عنك: بيعمل دورية حوالين مكانه بدل ما يعرف وين انت */
   if(!e.spot&&PATROL()&&(e.kind==='field'||e.kind==='rush')&&!lr&&!e.fly){if(patrol(e,dt))continue}
   if(e.spot&&e.kind!=='guard'&&e.kind!=='snip'&&foeNade(e,dt,d))continue;
@@ -6279,8 +6279,32 @@ let LAYOUT=null,WX=null;
 const WXS={
  dusk:{n:['🌅 غروب','🌅 Sunset'],sky:0xe9a47a,hemi:0xffc9a2,hk:.95,sunC:0xffa866,sk:.85,fog:[60,150]},
  fog:{n:['🌫️ ضباب كثيف','🌫️ Thick fog'],sky:0xb9c0c6,hk:1.05,sk:.45,fog:[18,85]},
- night:{n:['🌙 ليل','🌙 Night'],sky:0x1d2a44,hemi:0x9fb6e6,gnd:0x1c2230,hk:.62,sunC:0xb8ccff,sk:.42,fog:[40,125]},
+ night:{n:['🌙 ليل','🌙 Night'],sky:0x1d2a44,hemi:0x9fb6e6,gnd:0x1c2230,hk:.55,sunC:0xb8ccff,sk:.42,fog:[40,125]},
  storm:{n:['⛈️ عاصفة','⛈️ Storm'],sky:0x5d6670,hemi:0xaab4c0,hk:.8,sk:.35,fog:[25,100]}};
+/* ===== الطقس بيغيّر اللعب =====
+   🌙 ليل: ضو فلاش مع المقاتل، والعدو ما بيشوفك إلا من 11 متر (بس بيسمع الطخ). صوت صراصير
+   🌫️ ضباب: العدو بيشوفك من 14 متر · ⛈️ عاصفة: مطر وبرق ورعد، وصوت المطر بيغطّي على طخّك (بيسمعوه من 16 متر بدل 28) */
+const SEER=()=>WX==='night'?11:WX==='fog'?14:WX==='storm'?16:20,HEARR=()=>WX==='storm'?16:28;
+/* ضو الفلاش: بقعة ضو عالأرض قدّام المقاتل (أخف من ضو حقيقي عالموبايل) */
+const TORCH=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tex(128,(c,s)=>{const g=c.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);g.addColorStop(0,'rgba(255,240,200,.95)');g.addColorStop(.45,'rgba(255,230,180,.55)');g.addColorStop(1,'rgba(255,220,160,0)');c.fillStyle=g;c.fillRect(0,0,s,s)}),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+TORCH.rotation.x=-Math.PI/2;TORCH.renderOrder=3;TORCH.visible=false;scene.add(TORCH);
+let RAINM=null,WXS_=null,BOLT=8,BOLTF=0;
+function wxSnd(k){if(!AC||!master)return;const want=k&&SFX[k]?k:null;if(WXS_&&WXS_.k===want)return;if(WXS_){const o=WXS_;o.g.gain.setTargetAtTime(0,AC.currentTime,.4);setTimeout(()=>{try{o.s.stop()}catch(e){}},1500);WXS_=null}
+ if(!want)return;const s_=AC.createBufferSource(),g=AC.createGain();s_.buffer=SFX[want];s_.loop=true;g.gain.value=0;g.gain.setTargetAtTime(want==='rain'?.55:.4,AC.currentTime,.6);s_.connect(g);g.connect(master);s_.start();WXS_={k:want,s:s_,g}}
+function wxTick(dt){const live=state!=='menu'&&!!WX,night=live&&WX==='night',storm=live&&WX==='storm';
+ /* الفلاش: لقدّام المقاتل، أو لقدّام الحصان/السيارة */
+ TORCH.visible=night&&P.visible;if(night){const p=P.position,a=P.rotation.y;TORCH.position.set(p.x+Math.sin(a)*5.2,(p.y>.3?p.y:0)+.06,p.z+Math.cos(a)*5.2);TORCH.rotation.z=a;TORCH.scale.set(6.5,11,1)}
+ if(state==='play'&&live&&!wxTick.h){wxTick.h=1;const k='mk_wxh_'+WX;if(!localStorage.getItem(k)&&(night||storm||WX==='fog')){localStorage.setItem(k,'1');toast(night?tl('🌙 ليل: العدو ما بيشوفك إلا من قريب. استغل العتمة وطخ بحذر، الطخ بيفضحك','🌙 Night: enemies only see you up close. Use the dark, but gunfire gives you away'):storm?tl('⛈️ عاصفة: صوت المطر بيغطّي على طخّك','⛈️ Storm: the rain covers the sound of your shots'):tl('🌫️ ضباب: العدو ما بيشوفك من بعيد','🌫️ Fog: enemies cannot see you from far away'),5000)}}
+ if(state!=='play')wxTick.h=0;
+ wxSnd(live&&(state==='play'||state==='hunt'||state==='fall'||state==='drop')?(storm?'rain':night?'night':null):null);
+ if(window.FORG)FORG.gain.value=(THEMES[curTh]||{}).amb*(night||storm?.25:1);
+ /* المطر: خطوط نازلة حوالين الكاميرا */
+ if(storm&&!RAINM){const N=QM==='low'?350:700,pos=new Float32Array(N*6);for(let i=0;i<N;i++){const x=rnd(-25,25),y=rnd(0,22),z=rnd(-25,25);pos.set([x,y,z,x+.05,y-.7,z],i*6)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));RAINM=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xaab8c8,transparent:true,opacity:.55,depthWrite:false}));RAINM.frustumCulled=false;scene.add(RAINM)}
+ if(RAINM){RAINM.visible=storm;if(storm){const a=RAINM.geometry.attributes.position,v=a.array,c=cam.position;for(let i=0;i<v.length;i+=6){v[i+1]-=dt*24;v[i+4]-=dt*24;if(v[i+4]<0){const x=c.x+rnd(-25,25),z=c.z+rnd(-25,25),y=rnd(14,24);v[i]=x;v[i+1]=y;v[i+2]=z;v[i+3]=x+.05;v[i+4]=y-.7;v[i+5]=z}}a.needsUpdate=true}}
+ /* البرق: ومضة بيضا، والرعد بعدها بشوي */
+ if(storm){BOLT-=dt;if(BOLT<=0){BOLT=rnd(9,20);BOLTF=.22;setTimeout(()=>play('thunder',.7,rnd(.85,1.1)),rnd(300,1400))}}
+ if(BOLTF>0){BOLTF-=dt;const k=BOLTF>.15||(BOLTF<.09&&BOLTF>.04)?1:0;hemi.intensity=THEMES[curTh].hemi[2]*WXS.storm.hk*(1+k*1.6)}}
 function pickWX(){if(!genOn())return null;const r=srand(mission*7717)(),c=chapOf(mission);
  if(c===9)return r<.7?'storm':'fog';if(curTh==='moon')return null;
  return r<.4?null:r<.58?'dusk':r<.74?'fog':r<.9?'night':'storm'}
@@ -7329,8 +7353,8 @@ function demoTick(dt){const u=P.userData,p=P.position;
   if(hit){scene.remove(b.m);bul.splice(i,1)}}
  DM.ct+=dt;camYaw=CAM0.yaw+Math.sin(DM.ct*.18)*.75;follow()} /* الكاميرا بتتمايل يمين وشمال من جهة الطريق، لحتى ما تفوت بالشجر */
 function update(dt){
- effects(dt);
- birdT-=dt;if(birdT<=0){SND.bird();birdT=rnd(2.5,7)}
+ effects(dt);wxTick(dt);
+ birdT-=dt;if(birdT<=0){if(WX!=='night'&&WX!=='storm')SND.bird();birdT=rnd(2.5,7)}
  if(plane){plane.position.x+=(state==='drop'&&!jumped?13:state==='drop'&&T<4?22:30)*dt;for(const p of plane.userData.props)p.rotation.x+=dt*35;
   engineVol(.28*Math.max(0,1-Math.abs(plane.position.x)/110));if(plane.position.x>120){scene.remove(plane);plane=null;engineStop()}}
  if(state==='menu'&&$('intro').style.display==='block'){demoTick(dt);return}

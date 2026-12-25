@@ -6539,7 +6539,7 @@ function towerUpdate(dt){const t=TW,p=P.position,lz=p.z-TWZ,roof=t.f===TWF,clr=!
    if(nf===5||nf===9){TWCP={m:mission,f:nf};save();setTimeout(()=>toast('💾 نقطة حفظ: الطابق '+nf),1200)}}
   if(t.fade>=.7){t.fade=0;FADE.style.opacity='0'}}}
 /* هليكوبتر AH-1W Cobra (Arion Digital، CC BY 4.0): منحمّلها بس من المرحلة 13، والمراوح منفصلة لتلف */
-let HELIM=null,HELIL=0;
+let HELIM=null,HELIW=0,HELIT=0,HELIL=0;
 function loadHeli(){if(HELIM||HELIL)return;HELIL=1;fetch('vehicles/cobra.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;glbLambert(m);m.updateMatrixWorld(true);
   const piv=(re,name)=>{const ms=[];m.traverse(o=>{if(o.isMesh&&re.test(o.name||o.parent&&o.parent.name))ms.push(o)});if(!ms.length)return;const bb=new THREE.Box3();ms.forEach(o=>bb.expandByObject(o));
    const p=new THREE.Group();p.name=name;bb.getCenter(p.position);m.add(p);m.updateMatrixWorld(true);ms.forEach(o=>p.attach(o))};
@@ -6548,7 +6548,9 @@ function loadHeli(){if(HELIM||HELIL)return;HELIL=1;fetch('vehicles/cobra.glb').t
   w.updateMatrixWorld(true);let bb=new THREE.Box3().setFromObject(w);const k=11/bb.getSize(new THREE.Vector3()).x;inner.scale.setScalar(k);
   w.updateMatrixWorld(true);bb=new THREE.Box3().setFromObject(w);const c=bb.getCenter(new THREE.Vector3());inner.position.set(-c.x,-1.25-bb.min.y,-c.z);
   w.traverse(o=>{if(o.isMesh)o.castShadow=true});HELIM=w;
-  if(HELI&&!HELI.dead){const o=HELI.m,n=makeHeli();n.position.copy(o.position);n.rotation.copy(o.rotation);scene.remove(o);scene.add(n);HELI.m=n}},e=>{console.warn('heli',e);HELIL=0})).catch(e=>{console.warn('heli',e);HELIL=0})}
+  if(HELI&&!HELI.dead){const o=HELI.m,n=makeHeli();n.position.copy(o.position);n.rotation.copy(o.rotation);scene.remove(o);scene.add(n);HELI.m=n}
+  if(HELIW&&!HELI&&(state==='play'||state==='brief'))spawnHeli();HELIW=0},e=>heliFail(e))).catch(e=>heliFail(e))}
+function heliFail(e){console.warn('heli',e);HELIL=0;if(++HELIT<5)setTimeout(loadHeli,2000*HELIT)} /* إذا فشل التحميل منرجع نجرّب */
 function spinHeli(g,dt){if(g.userData.ro)g.userData.ro.rotation.y+=dt*30;if(g.userData.tr)g.userData.tr.rotation.x+=dt*55}
 function makeHeli(){if(HELIM){const g=HELIM.clone();g.userData={ro:g.getObjectByName('ROT'),tr:g.getObjectByName('TROT')};g.rotation.y=Math.PI/2;g.position.set(0,24,TWZ-40);return g}
  const g=new THREE.Group(),O=0x3f4a2f;bx(3.4,1.5,1.6,O,0,0,0,g);bx(1.3,1,1.5,0x9fc4d8,1.9,.1,0,g);cyl(.25,.12,4,O,-3.4,.3,0,g,8).rotation.z=Math.PI/2;bx(.2,1.2,.6,O,-5.2,.8,0,g);
@@ -6719,9 +6721,10 @@ function horseDrive(dt,mx,mz){const c=HRS,m=c.m,cc=Math.cos(camYaw),sn=Math.sin(
 $('horseB').addEventListener('pointerdown',e=>{e.preventDefault();horseOn()?horseOut():horseIn()});
 /* ===== الهليكوبتر (المرحلة 17 وبعدها): بتركبها، بتطير فوق الخريطة، بتطخ من الجو، وبتنزل وين ما بدك قرب مواقع العدو ===== */
 let HELI=null;const HELI_ALT=13;
-function spawnHeli(){let x=-12,z=28;for(let i=0;i<120;i++){const a=rnd(-26,26),b=rnd(16,34);if(free(a,b,4.5)&&!cov.some(o=>inside(o,a,b,4))&&!(CAR&&dd(CAR.m.position,{x:a,z:b})<8)){x=a;z=b;break}}
+function spawnHeli(){if(!HELIM){HELIW=1;loadHeli();return} /* ما منحط الهليكوبتر المربّعة: منستنّى موديل الكوبرا الحقيقي */
+ let x=-12,z=28;for(let i=0;i<120;i++){const a=rnd(-26,26),b=rnd(16,34);if(free(a,b,4.5)&&!cov.some(o=>inside(o,a,b,4))&&!(CAR&&dd(CAR.m.position,{x:a,z:b})<8)){x=a;z=b;break}}
  const m=makeHeli();m.position.set(x,1.25,z);m.rotation.set(0,Math.PI-Math.PI/2,0);scene.add(m);HELI={m,on:false,alt:0,h:Math.PI,v:0,hp:220,land:0,dead:false}}
-function heliClear(){if(HELI){scene.remove(HELI.m);if(HELI.on)engineStop()}HELI=null;sty('heliB','display','none')}
+function heliClear(){HELIW=0;if(HELI){scene.remove(HELI.m);if(HELI.on)engineStop()}HELI=null;sty('heliB','display','none')}
 const heliOn=()=>!!(HELI&&HELI.on);
 const nearHeli=()=>HELI&&!HELI.dead&&!HELI.on&&dd(P.position,HELI.m.position)<4.5&&P.position.y<.1&&!P.userData.climb&&!(CAR&&CAR.on)&&!P.userData.swim;
 function heliUI(){const on=state==='play'&&HELI&&!HELI.dead&&(HELI.on||nearHeli());sty('heliB','display',on?'block':'none');if(on)txt('heliB',HELI.on?(HELI.land?'⏬ عم تنزل...':'🛬 انزل هون'):'🚁 اركب الهليكوبتر')}

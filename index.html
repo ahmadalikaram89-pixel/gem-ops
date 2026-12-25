@@ -5514,7 +5514,8 @@ function snipMove(e){const p=e.g.position;let pick=null;
  for(let i=0;i<16;i++){const a=Math.random()*6.283,r=rnd(5,9),x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(!spotOK(x,z,.8)||inFort({x,z})||dd({x,z},P.position)<12)continue;pick={x,z};if(sight(pick,P.position))break}
  if(pick){e.mv=pick;e.mt=4;e.aim=0;laser(e,false);if(!SNMHINT&&dd(p,P.position)<45){SNMHINT=1;toast(tl('🎯 القنّاص عم يغيّر مكانه!','🎯 The sniper is relocating!'))}}}
 function enemyAI(dt){AIT+=dt;vestTick(dt);{const q=P.position;if(Math.hypot(q.x-PSTILL.x,q.z-PSTILL.z)>2.5){PSTILL.x=q.x;PSTILL.z=q.z;PSTILL.t=0}else PSTILL.t+=dt}const lr0=breach&&breach.active?breach.m.position:null;
- for(const e of en){const p=e.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz)||1;e.cd-=dt;if(e.stun>0){e.stun-=dt;if(!e.fly)anim(e.g,dt,false);continue}const fl=lr0?null:fireLure(e),lr=lr0||(fl&&fl.p);if(fl&&!e.lured&&Math.hypot(fl.p.x-p.x,fl.p.z-p.z)<(e.kind==='guard'?40:3.6)){e.lured=1;fl.f.n++;MS.lured=(MS.lured||0)+1}
+ if(HRS&&!MS.cour&&MS.t>25&&mission>=21)courStart();courIdle(dt);raceTick(dt);
+ for(const e of en){if(e.courier){courTick(e,dt);continue}const p=e.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz)||1;e.cd-=dt;if(e.stun>0){e.stun-=dt;if(!e.fly)anim(e.g,dt,false);continue}const fl=lr0?null:fireLure(e),lr=lr0||(fl&&fl.p);if(fl&&!e.lured&&Math.hypot(fl.p.x-p.x,fl.p.z-p.z)<(e.kind==='guard'?40:3.6)){e.lured=1;fl.f.n++;MS.lured=(MS.lured||0)+1}
   if(!e.spot&&d<(e.kind==='snip'?40:20)&&sight(p,P.position,e.wc)){e.spot=1;foeAlert(e)} /* اكتشف مكانك: بيصرّخ وبيخبّر رفقاته */
   /* بيسمع طخّك إذا كنت قريب، وبيحس فيك إذا لزقت فيه */
   if(!e.spot&&(d<4.5||(AIT-PSHOT<.25&&d<(lr0?14:28)))){e.spot=1;foeAlert(e)}
@@ -6558,12 +6559,12 @@ function carDrive(dt,mx,mz){const c=CAR,m=c.m,cc=Math.cos(camYaw),sn=Math.sin(ca
 /* ===== الحصان 🐎 (فصول الغابة والجبال، من المرحلة 21): Horse · MAXDESIGN-3D · CC BY 4.0 (sketchfab).
    بتركبه وبتركض أسرع من المشي بكتير، وبتطخ وانت راكب. الملف فيه كليب واحد 9.4 ثانية، منقصّ منه: وقوف، خبب (حلقة 0.77 ث)، وشبّة لما يدوس لغم.
    جسم الحصان بالملف الأصلي كان مكبّر 1000 مرة ومعكوس، وانصلّح قبل ما ينحط هون */
-let HORSEM=null,HORSEL=0,HRS=null;
+let HORSEM=null,HORSEL=0,HRS=null,HCLIP=null,COUR=null;
 function loadHorse(cb){if(HORSEM){cb&&cb();return}if(HORSEL)return;HORSEL=1;fetch('vehicles/horse.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;glbLambert(m);
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;if(o.isSkinnedMesh){o.material.skinning=true;o.material.needsUpdate=true}if(o.material.transparent){o.material.depthWrite=false;o.material.side=THREE.DoubleSide}}});
   const g=new THREE.Group(),inner=new THREE.Group();inner.add(m);inner.rotation.y=-Math.PI/2;inner.scale.setScalar(.0078);g.add(inner);
   const clip=gl.animations[0],sub=(n,a,b)=>THREE.AnimationUtils.subclip(clip,n,Math.round(a*30),Math.round(b*30),30),mix=new THREE.AnimationMixer(m);
-  const A={idle:mix.clipAction(sub('idle',1.2,3.8)),run:mix.clipAction(sub('run',8.10,8.87)),rear:mix.clipAction(sub('rear',4.1,4.5))};
+  const A={idle:mix.clipAction(sub('idle',1.2,3.8)),run:mix.clipAction(sub('run',8.10,8.87)),rear:mix.clipAction(sub('rear',4.1,4.5))};HCLIP={run:A.run.getClip(),idle:A.idle.getClip()};
   A.idle.setLoop(THREE.LoopPingPong);A.rear.setLoop(THREE.LoopOnce);A.rear.clampWhenFinished=true;A.idle.play();A.run.play();A.run.setEffectiveWeight(0);
   /* القياسات: الحوافر عالأرض، وعضمة الضهر يلي بنقعد عليها */
   mix.update(0);g.updateMatrixWorld(true);const body=[];m.traverse(o=>{if(o.isSkinnedMesh)body.push(o)});const v=new THREE.Vector3();let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
@@ -6580,11 +6581,55 @@ function horseRear(g){const A=g.userData.A;A.rear.reset().setEffectiveWeight(1).
 const horseOn=()=>!!(HRS&&HRS.on);
 function spawnHorse(){loadHorse(()=>{if(!vehOK('horse',21)||HRS)return;const m=HORSEM;let x=8,z=24;for(let i=0;i<80;i++){const a=rnd(-22,22),b=rnd(16,32);if(free(a,b,2)&&!cov.some(o=>inside(o,a,b,1.8))&&!(CAR&&dd(CAR.m.position,{x:a,z:b})<6)&&!(HELI&&dd(HELI.m.position,{x:a,z:b})<7)){x=a;z=b;break}}
  m.position.set(x,0,z);m.rotation.y=Math.PI;scene.add(m);HRS={m,on:false,v:0,h:Math.PI,ph:0,st:0};horseAnim(m,0,0)})}
-function horseClear(){if(HRS)scene.remove(HRS.m);HRS=null;sty('horseB','display','none')}
+function horseClear(){courClear();raceClear();if(HRS)scene.remove(HRS.m);HRS=null;sty('horseB','display','none')}
 const nearHorse=()=>HRS&&!HRS.on&&dd(P.position,HRS.m.position)<2.8&&P.position.y<.1&&!P.userData.climb&&!vehNow()&&!P.userData.swim;
+/* ===== مهمة الخيل: رسول العدو 🏇 =====
+   بمراحل الحصان، بعد 25 ثانية بيطلع رسول للعدو راكب حصان وبيهرب بلفّة كبيرة حوالين الخريطة لبرّا.
+   الحقو بالحصان (أسرع منه) واقتلو قبل ما يهرب: 400 💵 و 5 🪙. فوقو سهم أحمر لتعرف وينو */
+function courStart(){if(COUR||!HRS||!HORSEM||!HCLIP||MS.cour||state!=='play')return;MS.cour=1;
+ const src=HORSEM.userData.inner.children[0],m=THREE.SkeletonUtils.clone(src),g=new THREE.Group(),inner=new THREE.Group();inner.add(m);inner.rotation.y=-Math.PI/2;inner.scale.copy(HORSEM.userData.inner.scale);inner.position.y=HORSEM.userData.inner.position.y;g.add(inner);
+ m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.material=o.material.clone();o.material.color.multiplyScalar(.42)}});const mix=new THREE.AnimationMixer(m),run=mix.clipAction(HCLIP.run);run.play();
+ const sad=new THREE.Group();bx(.56,.1,.7,0x2a2a2a,0,0,0,sad);bx(.62,.05,.76,0x111111,0,-.07,0,sad);g.add(sad);
+ /* الطريق: من جنب القلعة، لفّة بنص قطر 42، وبعدين لبرّا الخريطة */
+ const a0=rnd(0,6.28),dir=Math.random()<.5?1:-1,way=[];for(let i=0;i<=7;i++){const a=a0+dir*i*.85,r=i<7?rnd(36,44):70;way.push({x:Math.sin(a)*r,z:Math.cos(a)*r})}
+ g.position.set(way[0].x,0,way[0].z);scene.add(g);
+ const arrow=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,4),new THREE.MeshBasicMaterial({color:0xff2a1a}));arrow.rotation.x=Math.PI;arrow.position.y=3.4;g.add(arrow);
+ spawnEnemy('field');const e=en[en.length-1];e.courier=1;e.hp=6;e.spot=1;e.g.userData.ride=1;e.g.userData.st=1;
+ COUR={g,mix,run,sad,arrow,e,way,wi:1,v:8,t:0};play('neigh',.6);
+ toast(tl('🏇 رسول العدو هربان بالأخبار! الحقو بالحصان واقتلو قبل ما يطلع من الخريطة','🏇 An enemy courier is fleeing with the news! Chase him on the horse and take him down before he escapes'),5500)}
+const _cb=new THREE.Vector3();
+function courTick(e,dt){const c=COUR;if(!c||c.e!==e)return;const g=c.g,w=c.way[c.wi],vx=w.x-g.position.x,vz=w.z-g.position.z,l=Math.hypot(vx,vz);c.t+=dt;
+ if(l<3){c.wi++;if(c.wi>=c.way.length){toast(tl('🏇 الرسول هرب! المرة الجاي أسرع','🏇 The courier escaped! Be faster next time'),3500);courClear(true);return}}
+ const h=Math.atan2(vx,vz);g.rotation.y=h;g.position.x+=vx/l*c.v*dt;g.position.z+=vz/l*c.v*dt;
+ c.run.timeScale=1.5;c.mix.update(dt);g.updateMatrixWorld(true);
+ /* عضمة الضهر بالنسخة: نفس اسم العضمة بالأصل */
+ if(!c.bone){const nm=HORSEM.userData.bone.name;g.traverse(o=>{if(o.isBone&&o.name===nm)c.bone=o})}
+ if(c.bone){c.bone.getWorldPosition(_cb);g.worldToLocal(_cb);c.sad.position.set(0,_cb.y+.12,_cb.z)}
+ const sn=Math.sin(h),cs=Math.cos(h),z=c.bone?_cb.z+.1:0,y=c.bone?_cb.y-.72:1;e.g.position.set(g.position.x+sn*z,y,g.position.z+cs*z);e.g.rotation.y=h;c.arrow.position.y=3.4+Math.sin(c.t*5)*.2;c.arrow.rotation.y+=dt*3;
+ anim(e.g,dt,false)}
+function courDie(e){if(!COUR||COUR.e!==e)return;e.g.userData.ride=0;cash+=400;gold+=5;MS.courK=1;play('record',.7);toast(tl('🏇 وقّعت الرسول! +400 💵 +5 🪙','🏇 Courier down! +400 💵 +5 🪙'),3500);
+ const c=COUR;c.e=null;c.arrow.visible=false;c.run.timeScale=1;c.flee=6}
+function courClear(esc){const c=COUR;if(!c)return;scene.remove(c.g);c.g.traverse(o=>{if(o.isMesh)o.material.dispose()});if(esc&&c.e){const i=en.indexOf(c.e);if(i>=0){scene.remove(c.e.g);en.splice(i,1)}}COUR=null}
+/* الحصان بلا خيّال بيكمّل ركض كم ثانية وبيختفي */
+function courIdle(dt){const c=COUR;if(!c)return;if(!c.e){c.flee-=dt;const g=c.g;g.position.x+=Math.sin(g.rotation.y)*7*dt;g.position.z+=Math.cos(g.rotation.y)*7*dt;c.mix.update(dt);if(c.flee<=0)courClear();return}
+ if(c.e.hp<=0)return}
+/* ===== سباق الحصان 🏁: أول ما تركب، بتطلع 6 بوابات أعلام. مرّ فيهن بالترتيب خلال 45 ثانية: 250 💵 و 3 🪙 ===== */
+let RACE=null;
+function raceStart(){if(RACE||MS.race||!HRS)return;MS.race=1;const g=[];let x=HRS.m.position.x,z=HRS.m.position.z,a=Math.atan2(-x,-z);
+ for(let i=0;i<6;i++){let ok=null;for(let k=0;k<40&&!ok;k++){const b=a+rnd(-1.1,1.1),r=rnd(15,22),X=x+Math.sin(b)*r,Z=z+Math.cos(b)*r;if(Math.abs(X)<52&&Math.abs(Z)<52&&free(X,Z,2.5)&&!inFort({x:X,z:Z})){ok={x:X,z:Z,a:b}}}
+  if(!ok)break;x=ok.x;z=ok.z;a=ok.a;g.push(ok)}
+ if(g.length<4)return;RACE={g:g.map((q,i)=>{const m=new THREE.Group(),c=i===g.length-1?0xffd23a:0x3ad16b;cyl(.08,.08,3.2,0xeeeeee,-1.8,1.6,0,m);cyl(.08,.08,3.2,0xeeeeee,1.8,1.6,0,m);
+  const ban=bx(3.7,.5,.06,c,0,3,0,m);ban.material=new THREE.MeshBasicMaterial({color:c});m.position.set(q.x,0,q.z);m.rotation.y=q.a+Math.PI/2;m.visible=i<2;m.scale.setScalar(i?0.8:1);scene.add(m);return{m,x:q.x,z:q.z}}),i:0,t:45,tt:0};
+ toast(tl('🏁 سباق! مرّ بين الأعلام الخضر بالترتيب خلال 45 ثانية','🏁 Race! Ride through the green flags in order within 45 seconds'),4000)}
+function raceTick(dt){const R=RACE;if(!R)return;R.t-=dt;const q=R.g[R.i];
+ if(dd(P.position,q)<3.2&&horseOn()){scene.remove(q.m);R.i++;tone(880,1320,.12,.2,'sine');if(R.i>=R.g.length){cash+=250;gold+=3;MS.raceW=1;play('record',.7);toast(tl('🏁 خلصت السباق! +250 💵 +3 🪙','🏁 Race complete! +250 💵 +3 🪙'),3500);raceClear();return}
+  R.g[R.i].m.visible=true;R.g[R.i].m.scale.setScalar(1);if(R.g[R.i+1])R.g[R.i+1].m.visible=true}
+ if(R.t<=0){toast(tl('🏁 خلص وقت السباق','🏁 Race time is up'),2500);raceClear();return}
+ if((R.tt-=dt)<=0){R.tt=.5;if(!(MS.t<4))toast('🏁 '+R.i+'/'+R.g.length+' · ⏱ '+Math.ceil(R.t),700)}}
+function raceClear(){if(!RACE)return;for(const q of RACE.g)scene.remove(q.m);RACE=null}
 function horseUI(){const on=state==='play'&&HRS&&(HRS.on||nearHorse());sty('horseB','display',on?'block':'none');if(on)txt('horseB',HRS.on?tl('🚶 انزل','🚶 Get off'):tl('🐎 اركب الحصان','🐎 Ride the horse'))}
 function neigh(){tone(520,820,.18,.05,'sawtooth');setTimeout(()=>tone(820,430,.35,.045,'sawtooth'),170)}
-function horseIn(){if(state!=='play'||!nearHorse())return;HRS.on=true;P.userData.st=1;P.userData.ride=1;setScope(false);neigh();
+function horseIn(){if(state!=='play'||!nearHorse())return;raceStart();HRS.on=true;P.userData.st=1;P.userData.ride=1;setScope(false);neigh();
  if(!horseIn.hint){horseIn.hint=1;toast(tl('🐎 وجّه الجويستيك ليركض الحصان · فيك تطخ وانت راكب','🐎 Steer with the joystick to gallop · you can shoot while riding'),5000)}}
 function horseOut(quiet){if(!HRS||!HRS.on)return;HRS.on=false;HRS.v=0;P.userData.ride=0;const c=HRS.m.position,h=HRS.h;
  for(const [ox,oz] of [[1.4,0],[-1.4,0],[0,-2.2],[0,2.2]]){const x=c.x+Math.cos(h)*ox+Math.sin(h)*oz,z=c.z-Math.sin(h)*ox+Math.cos(h)*oz;if(!cov.some(o=>inside(o,x,z,BODY))){P.position.set(x,0,z);break}}
@@ -7366,7 +7411,7 @@ function update(dt){
    if(!hit&&!(b.air&&p.y>3.2)&&blocked(b,p.x,p.z)){hit=true;SND.wall(near(p));spark(p.x,p.y,p.z,0xd8c9a0,6,2.5,.3)}}
   if(hit&&b.team&&b.wi===4)rpgBlast(p); /* قذيفة القاذف بتنفجر وين ما ضربت */
   if(hit){scene.remove(b.m);bul.splice(i,1)}}
- flashTick(dt);for(let i=en.length-1;i>=0;i--)if(en[i].hp<=0){foeFlash(en[i],false);onKill(en[i]);if(en[i].lw!=null){SND.kill();buzz(18)}if(en[i].laser)scene.remove(en[i].laser);const q=en[i].g.position,y=q.y;if(y>1)push(q,.8);if(Math.random()<.07)medBag(q.x,q.z);else if(mission>=4&&Math.random()<.05&&!VESTS.length)vest(q.x,q.z);else drop(q,Math.random()<.15?1:0);kill(en[i].g);en.splice(i,1)}
+ flashTick(dt);for(let i=en.length-1;i>=0;i--)if(en[i].hp<=0){if(en[i].courier)courDie(en[i]);foeFlash(en[i],false);onKill(en[i]);if(en[i].lw!=null){SND.kill();buzz(18)}if(en[i].laser)scene.remove(en[i].laser);const q=en[i].g.position,y=q.y;if(y>1)push(q,.8);if(Math.random()<.07)medBag(q.x,q.z);else if(mission>=4&&Math.random()<.05&&!VESTS.length)vest(q.x,q.z);else drop(q,Math.random()<.15?1:0);kill(en[i].g);en.splice(i,1)}
  medUpdate(dt);
  /* الغنائم */
  for(let i=coins.length-1;i>=0;i--){const c=coins[i];c.m.rotation.y+=dt*4;if(dd(c.m.position,P.position)<1.6){c.k?gold++:cash+=10;SND.pick();scene.remove(c.m);coins.splice(i,1)}}

@@ -6044,6 +6044,8 @@ const isTrain=()=>!!lvl().train;
 function loadTrain(){if(TRM||TRL)return;TRL=1;fetch('vehicles/train.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;glbLambert(m);m.updateMatrixWorld(true);
   /* كل العربات بنفس علوّ السطح (عربة الركاب)، والدواليب بتضل عالسكة */
   const H=231.64+165.06;m.traverse(o=>{if(['Tender','Mitropa','Baggage'].includes(o.name)){const bb=new THREE.Box3().setFromObject(o),k=H/(bb.max.y+165.06);o.scale.y*=k;o.position.y+=-165.06*(1-k)}});
+  /* السطوح كانت فاتحة كتير من فوق: منغمّق العربات شوي */
+  m.traverse(o=>{if(['Wagon1','Wagon2','Mitropa','Baggage','Tender'].includes(o.name))o.traverse(q=>{if(q.isMesh){q.material=q.material.clone();q.material.color.setRGB(.62,.6,.58)}})});
   const w=new THREE.Group();m.rotation.y=Math.PI;m.scale.setScalar(.01);m.position.set(0,-2.3164,-76.75);w.add(m);w.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});TRM=w;
   if(TRN&&!TRN.model)trainModel(TRN)},e=>{console.warn('train',e);TRL=0})).catch(e=>{console.warn('train',e);TRL=0})}
 function trainModel(T){if(!TRM)return;T.model=TRM.clone();T.G.add(T.model);if(T.fb){T.G.remove(T.fb);T.fb=null}}

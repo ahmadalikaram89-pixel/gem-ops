@@ -28,5 +28,5 @@ Code: © Ahmad Saadat. three.js r128 (MIT).
 | Animations | `anims.json`, clips in models | Mixamo | Mixamo terms | ✅ |
 | Animal heads, explosions, buildings, props | in `index.html` | made in code | own | ✅ |
 | Intro music | `sfx/intro.mp3` | ElevenLabs (generated, paid plan) | commercial use allowed | ✅ owner confirmed paid plan |
-| Sound effects | `sfx/*.mp3` (except intro) | ElevenLabs Sound Effects v2 (generated 2026-12-02, paid plan), replacing the first-version sounds of unknown origin | commercial use allowed | ✅ |
+| Sound effects | `sfx/*.mp3` (except intro) | ElevenLabs Sound Effects v2 (generated 2026-12-02, paid plan), replacing the first-version sounds of unknown origin; v3 additions 2026-12-25: alert, armor, hooves, neigh, impact, rain, thunder, night, upgrade, chest, record | commercial use allowed | ✅ |
 | Terrain textures | `*.jpg`, `t/*.jpg` | licensed source provided by the owner | licensed | ✅ owner confirmed |

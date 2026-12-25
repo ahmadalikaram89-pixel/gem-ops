@@ -6,6 +6,7 @@ Code: © Ahmad Saadat. three.js r128 (MIT).
 |---|---|---|---|---|
 | Truck URAL-4320 | `vehicles/ural.glb` | zhe_kan — sketchfab.com/3d-models/ural-4320-soviet-army-truck-e3aadc206ef2413c90f350a3f4e8a5cd | CC BY 4.0 (credited in game) | ✅ verified (metadata in file) |
 | Train DRB 01.10 (locomotive, tender, 4 coaches) | `vehicles/train.glb` | Götz von Berlichingen — sketchfab.com/3d-models/drb-0110-steam-locomotive-low-poly-b4e4252632f44492b6c018627a6b4a60 | CC BY 4.0 (credited in game) | ✅ verified (metadata in file) |
+| Horse (Low-Poly White Horse) | `vehicles/horse.glb` | Quaternius — Ultimate Animated Animals (quaternius.com), via github.com/mintdotgg/free-low-poly-models | CC0 1.0 | ✅ verified (models.json) |
 | C-17 Globemaster III | `vehicles/c17.glb` | Muhamad Mirza Arrafi — sketchfab.com/3d-models/boeing-c-17b-globemaster-iii-2f58a20aa82f404889ff8870f14ddd67 | CC BY 4.0 (credited in game) | ✅ verified; ⚠️ carries "U.S. AIR FORCE" markings (trademark — consider removing for app stores) |
 | Helicopter AH-1W Cobra | `vehicles/cobra.glb` | Arion Digital — sketchfab.com/3d-models/helicopter-military-b6dca85fb0474f9faa017d761e97bef2 | CC BY 4.0 (credited in game) | ✅ verified (metadata in file; simplified + WebP) |
 | F-14 Tomcat | `vehicles/f14.glb` | Muhamad Mirza Arrafi — sketchfab (grumman_f-14_tomcat_fighter_jet) | CC BY 4.0 (credited in game) | ✅ verified (metadata in file) |

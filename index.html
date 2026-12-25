@@ -4613,7 +4613,7 @@ function dayAdd(k,v){weekAdd(k,v);if(!DAY)dayLoad();if(DAY.d!==dayKey()){DAY=nul
 /* ===== مهمات الأسبوع (3 أهداف، كل واحد إلو جايزة) + هدية الدخول اليومية (بتكبر كل يوم ورا بعض لـ7 أيام) ===== */
 const WKG=[{k:'kill',n:150,t:['اقتل %n عدو','Kill %n enemies'],pz:{g:40}},{k:'win',n:10,t:['اربح %n مراحل','Win %n levels'],pz:{c:2000,g:20}},{k:'star3',n:5,t:['خلّص %n مراحل بـ3 نجوم','Finish %n levels with 3 stars'],pz:{gm:3}}];
 function weekKey(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return dayKey(d)} /* الأسبوع بيبلّش الاتنين */
-let WK=null;
+let WK=null,WKO=false; /* مهمات الأسبوع مطويّة بالقائمة لحتى ما تغطّي المقاتل */
 function weekLoad(){try{WK=JSON.parse(localStorage.getItem('mk_week')||'null')}catch(e){WK=null}const k=weekKey();if(!WK||WK.w!==k)WK={w:k,p:{},got:{}};}
 function weekSave(){try{localStorage.setItem('mk_week',JSON.stringify(WK))}catch(e){}}
 const pzTxt=z=>[z.c?'+'+z.c+' 💵':'',z.g?'+'+z.g+' 🪙':'',z.gm?'+'+z.gm+' 💎':''].filter(Boolean).join(' ');
@@ -4629,8 +4629,9 @@ function loginClaim(){const o=loginDays();if(!o.can)return;const z=loginPrize(o.
 function dayUI(){const el=$('iday');if(!el||!DAY)return;el.dir=LANG==='en'?'ltr':'rtl';const pz=dayPrize();el.classList.add('on');el.classList.toggle('done',!!DAY.done);
  el.innerHTML='<div class="dh"><span>🗓️ '+tl('مهمة اليوم','Daily mission')+'</span><span>'+(DAY.done?'✅ '+tl('رجاع بكرا','Back tomorrow'):'+'+pz.g+' 🪙 +'+pz.c+' 💵')+(pz.s>1?' · 🔥'+pz.s:'')+'</span></div><div class="dt">'+dayText()+(DAY.n>1?' · '+DAY.p+'/'+DAY.n:'')+'</div>'+(DAY.done?'':'<i class="pb"><i style="width:'+(DAY.p/DAY.n*100)+'%"></i></i>');
  if(!WK||WK.w!==weekKey())weekLoad();
- el.innerHTML+='<div class="dh wk"><span>📅 '+tl('مهمات الأسبوع','Weekly missions')+'</span></div>'+WKG.map(G=>{const p=WK.p[G.k]||0,ok=WK.got[G.k];
-  return '<div class="wr'+(ok?' ok':'')+'"><span>'+(ok?'✅ ':'')+tl(G.t[0],G.t[1]).replace('%n',G.n)+'</span><span>'+(ok?'':p+'/'+G.n+' · ')+pzTxt(G.pz)+'</span></div>'}).join('');
+ const nd=WKG.filter(G=>WK.got[G.k]).length;
+ el.innerHTML+='<div class="dh wk" onclick="WKO=!WKO;dayUI()" style="cursor:pointer"><span>📅 '+tl('مهمات الأسبوع','Weekly missions')+' · '+nd+'/'+WKG.length+'</span><span>'+(WKO?'▴':'▾ '+tl('افتح','Open'))+'</span></div>'+(!WKO?'':WKG.map(G=>{const p=WK.p[G.k]||0,ok=WK.got[G.k];
+  return '<div class="wr'+(ok?' ok':'')+'"><span>'+(ok?'✅ ':'')+tl(G.t[0],G.t[1]).replace('%n',G.n)+'</span><span>'+(ok?'':p+'/'+G.n+' · ')+pzTxt(G.pz)+'</span></div>'}).join(''));
  const lg=loginDays();if(lg.can)el.innerHTML+='<button class="gift" onclick="loginClaim()">🎁 '+tl('افتح هدية اليوم','Open daily gift')+' '+lg.next+'/7 · '+pzTxt(loginPrize(lg.next))+'</button>';
  crawlFit()}
 /* نص المقدمة المتحرّك لازم يخلص فوق الأزرار وبطاقة مهمة اليوم، مهما كان طولها */
@@ -7132,7 +7133,7 @@ function turn(g,a,rate,dt){const d=Math.atan2(Math.sin(a-g.rotation.y),Math.cos(
 const CAM0={yaw:0,pitch:.82,dist:21.2};let camYaw=CAM0.yaw,camPitch=CAM0.pitch,camDist=CAM0.dist;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function orbit(x,y,z,d,pitch,yaw,lift){const h=Math.cos(pitch)*d;cam.position.set(x+Math.sin(yaw)*h,y+Math.sin(pitch)*d,z+Math.cos(yaw)*h);if(lift){const f=lift*d*.5;cam.lookAt(x-Math.sin(yaw)*f,y+lift*2.2,z-Math.cos(yaw)*f)}else cam.lookAt(x,y,z)}
-function follow(){if(SCOPE&&state==='play')return scopeCam();orbit(P.position.x-Math.sin(camYaw)*1.5,P.position.y+.5,P.position.z-Math.cos(camYaw)*1.5,camDist*(cam.aspect>1.3&&innerHeight<600?.72:1)*(heliOn()?1.35:jetOn()?2.1:tankOn()?1.3:boatOn()?1.2:1)*(1-.35*clamp((.5-camPitch)/.4,0,1)),Math.max(camPitch,.16),camYaw,clamp((.5-camPitch)/.4,0,1))} /* لما تسحب لفوق تحت الزاوية العادية، الكاميرا بتنزل ورا المقاتل وبتتطلّع لقدّام عالأفق */
+function follow(){if(SCOPE&&state==='play')return scopeCam();orbit(P.position.x-Math.sin(camYaw)*1.5,P.position.y+.5,P.position.z-Math.cos(camYaw)*1.5,camDist*(cam.aspect>1.3&&innerHeight<600?.72:1)*(heliOn()?1.35:jetOn()?2.1:tankOn()?1.3:boatOn()?1.2:1)*(1-.35*clamp((.5-camPitch)/.4,0,1)),Math.max(camPitch,.16),camYaw,clamp((.5-camPitch)/.4,0,1));if(state==='menu')cam.rotateX(-.24)} /* بشاشة البداية: المقاتل بيطلع بنص الشاشة، مش ورا كرت المهمات */ /* لما تسحب لفوق تحت الزاوية العادية، الكاميرا بتنزل ورا المقاتل وبتتطلّع لقدّام عالأفق */
 function jump(){if(state==='fall')return openChute();if(state!=='drop'||jumped||!plane||plane.position.x<-30)return;jumped=true;T=0;
  P.position.set(clamp(plane.position.x,-30,30),plane.position.y-1,22);P.visible=true;vfall=2;windT=0;state='fall';SND.wind();toast('🪂 افتح المظلة قبل ما توصل للأرض!')}
 /* توجيه بالجويستيك وقت السقوط والمظلة (ما بتقدر تنزل جوّا القلعة) */
@@ -7162,7 +7163,7 @@ let SRC=null;const CLIPS={},DEATHS=[],FOEMAT=new Map();
 const CHARS=[null,'c06','c35','ely','uriel','aj','pmm','surv','c19','c14','robot']; /* null = الجندي الأصلي (نفس شكل الأعداء بس بلا لون أحمر) */let CCL=null;
 /* المراحل 11-13: جسم مقاتل من عنا وراس حيوان مصمّم بالكود (بلا ملفات من برّا) */
 const BEAST={11:{k:'bear',c:2,fur:0x4b3020,muz:0xa77f58},12:{k:'wolf',c:6,r:.9,up:.1,fur:0x6f7178,muz:0xd8d2c6},13:{k:'lion',c:1,fur:0xc99440,muz:0xedd3a0,mane:0x7b4517}};
-const chOf=m=>beastOf(m)?beastOf(m).c:m>=100?10:(m-1)%10,wantChar=()=>chOf(mission),beastKey=()=>beastOf(mission)?beastOf(mission).k+(GV.eq.g2?'G':''):'';
+const chOf=m=>beastOf(m)?beastOf(m).c:m>=100?10:(m-1)%10,MENUCH=9 /* شاشة البداية: الفأر البرتقالي (اختيار المالك، نفس صورة الكرت) */,wantChar=()=>state==='menu'?MENUCH:chOf(mission),beastKey=()=>state==='menu'?'':beastOf(mission)?beastOf(mission).k+(GV.eq.g2?'G':''):'';
 /* مخزن الشخصيات: منحمّل شخصية المرحلة الجاية من بكّير (وقت شاشة الفوز والبحث)، ومنعيد المحاولة إذا فشل التحميل */
 const CHC={},CHL={};const curCh=()=>CHC[wantChar()]||null;
 function loadChar(i,tries){if(!CHARS[i]||CHC[i]||CHL[i])return;CHL[i]=1;tries=tries||0;

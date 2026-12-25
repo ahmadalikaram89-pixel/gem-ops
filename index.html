@@ -183,7 +183,9 @@ html,body{background:#0e1711}
 #inew,#ishop,#ilang,#iday{display:none!important;flex-direction:column;gap:5px;min-width:240px;max-width:86vw;padding:9px 14px;border-radius:14px;background:rgba(10,14,20,.72);border:1.5px solid #f3c15a88;color:#fff;font-size:13.5px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #iday.on{display:flex!important}#iday .dh{display:flex;justify-content:space-between;gap:10px;font-weight:800;color:#f3c15a;font-size:12px}
 #iday .dt{font-weight:700}#iday .pb{display:block;height:6px;border-radius:4px;background:#ffffff22;overflow:hidden}#iday .pb i{display:block;height:100%;background:linear-gradient(90deg,#f3c15a,#ff8a3a)}
-#iday.done{border-color:#5fd38a99}#iday.done .dh{color:#5fd38a}
+#iday.done{border-color:#5fd38a99}
+#iday .wk{margin-top:4px;padding-top:6px;border-top:1px solid #ffffff22}#iday .wr{display:flex;justify-content:space-between;gap:10px;font-size:12px;font-weight:600;opacity:.92}#iday .wr span:last-child{color:#f3c15a;white-space:nowrap}#iday .wr.ok{opacity:.55}
+#iday .gift{margin-top:5px;padding:8px 10px;border:0;border-radius:10px;font-weight:800;font-size:13px;color:#2a1a00;background:linear-gradient(90deg,#ffd25a,#ff9a3a);cursor:pointer;animation:gpulse 1.4s ease-in-out infinite}@keyframes gpulse{50%{transform:scale(1.04)}}#iday.done .dh{color:#5fd38a}
 #imap{background:#0009;color:#f3e3b5;border:1.5px solid #f3e3b588!important;font-size:15px;padding:9px 18px}
 @keyframes ifade{to{opacity:1}}
 #isnd{position:static;white-space:nowrap;font-size:13px;font-weight:700;color:#f3e3b5;background:#0008;border:1px solid #f3e3b555;border-radius:20px;padding:5px 12px;animation:ipulse 1.6s ease-in-out infinite}
@@ -4600,12 +4602,32 @@ function dayLoad(){try{DAY=JSON.parse(localStorage.getItem('mk_day')||'null')}ca
 function daySave(){try{localStorage.setItem('mk_day',JSON.stringify(DAY))}catch(e){}}
 function dayText(){const T=DAYK[DAY.k];return tl(T[0],T[1]).replace('%n',DAY.n)}
 function dayPrize(){const s=Math.min(7,DAY.done?DAY.st:(DAY.last===dayKey(new Date(Date.now()-864e5))?DAY.st+1:1));return{g:25+s*10,c:500+s*250,s}}
-function dayAdd(k,v){if(!DAY)dayLoad();if(DAY.d!==dayKey()){DAY=null;dayLoad()}if(DAY.done||DAY.k!==k||!v)return;DAY.p=Math.min(DAY.n,DAY.p+v);
+function dayAdd(k,v){weekAdd(k,v);if(!DAY)dayLoad();if(DAY.d!==dayKey()){DAY=null;dayLoad()}if(DAY.done||DAY.k!==k||!v)return;DAY.p=Math.min(DAY.n,DAY.p+v);
  if(DAY.p>=DAY.n){const pz=dayPrize();DAY.done=1;DAY.st=pz.s;DAY.last=DAY.d;gold+=pz.g;cash+=pz.c;SND.win&&SND.win();
   setTimeout(()=>toast('🗓️ '+tl('خلّصت مهمة اليوم! ','Daily mission done! ')+'+'+pz.g+' 🪙 +'+pz.c+' 💵'+(pz.s>1?' · 🔥 '+pz.s+tl(' أيام ورا بعض',' day streak'):'')),k==='kill'?0:1800);if(typeof hud==='function')hud();save()}
  daySave();dayUI()}
+/* ===== مهمات الأسبوع (3 أهداف، كل واحد إلو جايزة) + هدية الدخول اليومية (بتكبر كل يوم ورا بعض لـ7 أيام) ===== */
+const WKG=[{k:'kill',n:150,t:['اقتل %n عدو','Kill %n enemies'],pz:{g:40}},{k:'win',n:10,t:['اربح %n مراحل','Win %n levels'],pz:{c:2000,g:20}},{k:'star3',n:5,t:['خلّص %n مراحل بـ3 نجوم','Finish %n levels with 3 stars'],pz:{gm:3}}];
+function weekKey(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return dayKey(d)} /* الأسبوع بيبلّش الاتنين */
+let WK=null;
+function weekLoad(){try{WK=JSON.parse(localStorage.getItem('mk_week')||'null')}catch(e){WK=null}const k=weekKey();if(!WK||WK.w!==k)WK={w:k,p:{},got:{}};}
+function weekSave(){try{localStorage.setItem('mk_week',JSON.stringify(WK))}catch(e){}}
+const pzTxt=z=>[z.c?'+'+z.c+' 💵':'',z.g?'+'+z.g+' 🪙':'',z.gm?'+'+z.gm+' 💎':''].filter(Boolean).join(' ');
+function weekAdd(k,v){if(!v)return;if(!WK||WK.w!==weekKey())weekLoad();const G=WKG.find(x=>x.k===k);if(!G||WK.got[k])return;
+ WK.p[k]=Math.min(G.n,(WK.p[k]||0)+v);
+ if(WK.p[k]>=G.n){WK.got[k]=1;const z=G.pz;cash+=z.c||0;gold+=z.g||0;if(z.gm)gems+=z.gm;if(!play('record',.8))SND.win&&SND.win();
+  setTimeout(()=>toast('📅 '+tl('خلّصت مهمة الأسبوع! ','Weekly mission done! ')+pzTxt(z)),k==='kill'?300:2600);if(typeof hud==='function')hud();save()}
+ weekSave();if($('intro')&&$('intro').style.display!=='none')dayUI()}
+function loginPrize(d){return{c:150*d,g:2*d,gm:d>=7?2:d>=4?1:0}}
+function loginDays(){let L;try{L=JSON.parse(localStorage.getItem('mk_login')||'null')}catch(e){}L=L||{last:'',n:0};const t=dayKey(),y=dayKey(new Date(Date.now()-864e5));return{L,can:L.last!==t,next:L.last===y?L.n%7+1:1}}
+function loginClaim(){const o=loginDays();if(!o.can)return;const z=loginPrize(o.next);o.L={last:dayKey(),n:o.next};try{localStorage.setItem('mk_login',JSON.stringify(o.L))}catch(e){}
+ cash+=z.c;gold+=z.g;if(z.gm)gems+=z.gm;initAudio();if(!play('chest',.9))SND.pick();toast('🎁 '+tl('هدية اليوم ','Daily gift ')+o.next+'/7 '+pzTxt(z));save();if(typeof hud==='function')hud();dayUI()}
 function dayUI(){const el=$('iday');if(!el||!DAY)return;el.dir=LANG==='en'?'ltr':'rtl';const pz=dayPrize();el.classList.add('on');el.classList.toggle('done',!!DAY.done);
  el.innerHTML='<div class="dh"><span>🗓️ '+tl('مهمة اليوم','Daily mission')+'</span><span>'+(DAY.done?'✅ '+tl('رجاع بكرا','Back tomorrow'):'+'+pz.g+' 🪙 +'+pz.c+' 💵')+(pz.s>1?' · 🔥'+pz.s:'')+'</span></div><div class="dt">'+dayText()+(DAY.n>1?' · '+DAY.p+'/'+DAY.n:'')+'</div>'+(DAY.done?'':'<i class="pb"><i style="width:'+(DAY.p/DAY.n*100)+'%"></i></i>');
+ if(!WK||WK.w!==weekKey())weekLoad();
+ el.innerHTML+='<div class="dh wk"><span>📅 '+tl('مهمات الأسبوع','Weekly missions')+'</span></div>'+WKG.map(G=>{const p=WK.p[G.k]||0,ok=WK.got[G.k];
+  return '<div class="wr'+(ok?' ok':'')+'"><span>'+(ok?'✅ ':'')+tl(G.t[0],G.t[1]).replace('%n',G.n)+'</span><span>'+(ok?'':p+'/'+G.n+' · ')+pzTxt(G.pz)+'</span></div>'}).join('');
+ const lg=loginDays();if(lg.can)el.innerHTML+='<button class="gift" onclick="loginClaim()">🎁 '+tl('افتح هدية اليوم','Open daily gift')+' '+lg.next+'/7 · '+pzTxt(loginPrize(lg.next))+'</button>';
  crawlFit()}
 /* نص المقدمة المتحرّك لازم يخلص فوق الأزرار وبطاقة مهمة اليوم، مهما كان طولها */
 function crawlFit(){const ib=document.querySelector('#intro .ibtns'),cr=document.querySelector('#intro .icrawl');if(!ib||!cr||$('intro').style.display==='none')return;const t=ib.getBoundingClientRect().top;if(t>0)cr.style.bottom=Math.max(0,innerHeight-t+10)+'px'}

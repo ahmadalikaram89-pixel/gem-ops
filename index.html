@@ -345,6 +345,10 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 #grenB{position:fixed;right:210px;bottom:calc(env(safe-area-inset-bottom,0px) + 46px);width:58px;height:58px;border-radius:50%;border:1px solid var(--line,#fff4)!important;background:var(--glass,#000a)!important;padding:0;display:none;touch-action:none;align-items:center;justify-content:center;color:#fff;z-index:4}
 #grenB .ic{width:34px;height:34px}#grenB b{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:#e8b923;color:#111;font-size:12px;line-height:20px;text-align:center;padding:0 4px}
 #grenB.cd{opacity:.45}#grenB.none{opacity:.35;filter:grayscale(1)}
+#gearP #rstB,#gearP #homeB{position:static;width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--glass);font-size:17px;padding:0;color:#fff;display:none}
+#gearP #rstB.ask,#gearP #homeB.ask{background:#c0392b;border-color:#fff;animation:tmrp .8s infinite}
+#rstHint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:6;background:#c0392b;color:#fff;border:2px solid #fff;border-radius:14px;padding:9px 16px;font-size:14px;font-weight:800;max-width:86vw;box-shadow:0 4px 14px #0007;pointer-events:auto}
+body.inmenu #grenB,body.inmenu #tmr,body.inmenu #rstHint,body.inmenu #meleeB{display:none!important}
 </style>
 </head>
 <body><script>/* إذا صار خطأ بيطلع بمربع أحمر عالشاشة، كرمال نعرف شو صار عالموبايل */
@@ -361,6 +365,7 @@ if(LANG==='en'){document.documentElement.lang='en'} /* الترتيب بيضل �
   <div id="st"><span id="hp"></span><span id="cash"></span><span id="gd"></span><span id="lvb"></span></div>
   <div id="wp"></div>
   <div id="tmr" style="display:none"></div>
+  <button id="rstHint" style="display:none"></button>
   <div id="cv"><svg class="ic" direction="ltr"><use href="#i-shield"/></svg> محتمي خلف ساتر</div>
   <div id="obj"><div id="on"></div><div id="bar"><i id="bf"></i></div><div id="side"></div></div>
 </div>
@@ -368,7 +373,7 @@ if(LANG==='en'){document.documentElement.lang='en'} /* الترتيب بيضل �
 <button id="fire" aria-label="إطلاق النار"><svg class="ic" direction="ltr"><use href="#i-pistol"/></svg></button>
 <button id="swap" aria-label="تبديل السلاح"></button><button id="scope" aria-label="سكوب">🔭</button><button id="grenB" aria-label="قنبلة يدوية"><svg class="ic" direction="ltr"><use href="#i-gren"/></svg><b id="grenN">3</b></button><button id="meleeB" aria-label="قتال قريب"><svg class="ic" direction="ltr"><use href="#i-fist"/></svg><small id="meleeL"></small></button>
 <div id="stance"><button id="bJump" aria-label="قفز"><svg class="ic" direction="ltr"><use href="#i-jump"/></svg><small>قفز</small></button><button id="bCr" aria-label="جلوس"><svg class="ic" direction="ltr"><use href="#i-crouch"/></svg><small>جلوس</small></button><button id="bPr" aria-label="انبطاح"><svg class="ic" direction="ltr"><use href="#i-prone"/></svg><small>انبطاح</small></button></div>
-<button id="gear" aria-label="الإعدادات">⚙️</button><div id="gearP"><button id="savebtn" aria-label="حفظ اللعبة">💾</button><button id="mapLB" aria-label="المراحل">⭐</button><button id="tutB" aria-label="التعليم">🎓</button><button id="qB" aria-label="الجودة">🎚️<b id="qBl"></b></button><button id="vib" aria-label="الاهتزاز" style="display:none">📳</button><button id="mute" aria-label="الصوت"><svg class="ic" direction="ltr"><use href="#i-sound"/></svg></button></div><div id="wname"></div>
+<button id="gear" aria-label="الإعدادات">⚙️</button><div id="gearP"><button id="rstB" aria-label="أعد المرحلة">🔄</button><button id="homeB" aria-label="الشاشة الرئيسية">🏠</button><button id="savebtn" aria-label="حفظ اللعبة">💾</button><button id="mapLB" aria-label="المراحل">⭐</button><button id="tutB" aria-label="التعليم">🎓</button><button id="qB" aria-label="الجودة">🎚️<b id="qBl"></b></button><button id="vib" aria-label="الاهتزاز" style="display:none">📳</button><button id="mute" aria-label="الصوت"><svg class="ic" direction="ltr"><use href="#i-sound"/></svg></button></div><div id="wname"></div>
 <div id="tools"><button data-t="uv" aria-label="نظارة فوق البنفسجية"><svg class="ic" direction="ltr"><use href="#i-uv"/></svg></button><button data-t="pick" aria-label="معول"><svg class="ic" direction="ltr"><use href="#i-pick"/></svg></button><button data-t="bomb" aria-label="قنبلة"><svg class="ic" direction="ltr"><use href="#i-bomb"/></svg></button><button data-t="hand" aria-label="إزالة الركام"><svg class="ic" direction="ltr"><use href="#i-hand"/></svg></button><button data-t="key" aria-label="مفتاح"><svg class="ic" direction="ltr"><use href="#i-key"/></svg></button><button data-t="axe" aria-label="فأس"><svg class="ic" direction="ltr"><use href="#i-axe"/></svg></button></div>
 <button id="jump">🪂 إنزال</button><button id="carB">🚙 اركب</button><button id="mapB">📜 افتح الصندوق</button><div id="bossb"><div class="bn"></div><i><i></i></i></div><div id="bossin"><small></small><b></b><em></em></div><div id="wact"><button id="chopB">🪓 اقطع</button><button id="fireB">🔥 ولّع نار</button></div><button id="heliB">🚁 اركب الهليكوبتر</button><button id="jetB">✈️ اركب الـ F-14</button><button id="tankB">🛡️ اركب الدبابة</button><button id="boatB">🚤 اركب الزورق</button>
 <div id="breach"><button id="gbomb">💣 فجّر الباب</button><button id="lure">📻 إلهاء الحراس</button></div>
@@ -6007,6 +6012,25 @@ function grenTick(dt){GRN.cd=Math.max(0,GRN.cd-dt);for(let i=GRN.list.length-1;i
 function grenClear(){for(const o of GRN.list){scene.remove(o.g);scene.remove(o.ring)}GRN.list.length=0;GRN.n=GRN.max;GRN.cd=0}
 $('grenB').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(GRN.n<=0)toast(tl('💣 خلصت القنابل، بترجع 3 بالمرحلة الجاية','💣 Out of grenades: 3 more next level'));grenThrow()});
 addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='g')grenThrow()});
+/* ===== إعادة المرحلة والرجوع للشاشة الرئيسية بنص اللعب (كبستين للتأكيد، لحتى ما تنكبس بالغلط) ===== */
+const playing=()=>state==='play'||state==='fall'||state==='drop';
+function leaveLevel(){carOut(true);heliOut(true);jetGround();tankOut(true);boatOut(true);sty('heliB','display','none');sty('carB','display','none');if(plane)engineStop();setScope(false);
+ fb=false;covered=false;for(const k in K)K[k]=false;meleeClear();sty('rstHint','display','none');$('gearP').classList.remove('open');state='menu';sty('grenB','display','none');sty('tmr','display','none');$('toast').style.opacity=0;try{CG.call('game','gameplayStop')}catch(e){}}
+function restartLevel(){leaveLevel();startMission()}
+function goHome(){leaveLevel();save();intro()}
+function askTwice(id,msg,fn){const b=$(id);if(b.classList.contains('ask')){clearTimeout(b._t);b.classList.remove('ask');fn();return}
+ for(const o of ['rstB','homeB']){$(o).classList.remove('ask');clearTimeout($(o)._t)}b.classList.add('ask');toast(msg,3000);b._t=setTimeout(()=>b.classList.remove('ask'),3000)}
+$('rstB').onclick=e=>{e.stopPropagation();if(playing())askTwice('rstB',tl('🔄 اكبس مرة تانية لتعيد المرحلة من أولها','🔄 Tap again to restart the level'),restartLevel)};
+$('homeB').onclick=e=>{e.stopPropagation();if(playing())askTwice('homeB',tl('🏠 اكبس مرة تانية لترجع للشاشة الرئيسية (تقدّم المرحلة بيروح)','🏠 Tap again to go to the home screen (level progress is lost)'),goHome)};
+$('rstHint').onclick=e=>{e.stopPropagation();restartLevel()};
+/* إذا الشرط صار مستحيل (ما ضل أعداء كفاية، خلص الوقت، أو انصبت بشرط الصحة) منقول للاعب ومنعطيه زر يعيد */
+function goalDead(){const g=goal(mission);if(!g||reqOk(mission)||MS.won)return'';const need=typeof g.n==='function'?g.n():g.n,have=Math.min(need,g.v());
+ if(g.lim&&MS.t>g.lim)return tl('⌛ خلص الوقت ومش رح يتحقق الشرط','⌛ Time is up: the objective can no longer be met');
+ if(/صحتك/.test(g.t)&&MS.minHp<.5)return tl('❤️ صحتك نزلت تحت النص، الشرط راح','❤️ Your health dropped below half: the objective is lost');
+ if(/^اقتل \d/.test(g.t)&&need-have>en.filter(e=>e.hp>0).length)return tl('🎯 ما ضل أعداء كفاية لتحقيق الشرط','🎯 Not enough enemies left to meet the objective');return''}
+function rstTick(){const on=playing();sty('rstB','display',on?'block':'none');sty('homeB','display',on?'block':'none');const h=$('rstHint');
+ if(state!=='play'){if(h.style.display!=='none')h.style.display='none';return}const now=performance.now();if(now<h._pt)return;h._pt=now+1000;const why=goalDead();
+ if(why){const t=why+' · '+tl('🔄 أعد المرحلة','🔄 Restart level');if(h.textContent!==t)h.textContent=t;if(h.style.display==='none'){h.style.display='block';buzz&&buzz(40)}}else if(h.style.display!=='none')h.style.display='none'}
 function meleeClear(){grenClear();MCB.sw=0;MCB.blk=0;MCB.t=9;MCB.tg=null;if(MCB.hand)meleeHand(false);BLKE=1}
 function meleeBuy(k){const w=MW[k];if(!w)return;if(!MEL.own.includes(k)){if(w.lv&&TOP<w.lv||gold<w.c)return;gold-=w.c;MEL.own.push(k);toast(tl('🛒 اشتريت ','🛒 Bought ')+tl(w.n[0],w.n[1]))}MEL.eq=k;SND.pick();save();hud();renderShop()}
 function meleeTick(dt){MCB.t+=dt;if(!MCB.blk)BLKE=Math.min(1,BLKE+dt*.15);const u=P.userData,b=$('meleeB');if(MCB.hand){u.gun.visible=false;for(const n of ['stick','sword'])if(held[n])held[n].visible=MEL.eq===n}
@@ -7145,7 +7169,7 @@ function update(dt){
  if(hp<=0){hp=0;covered=false;lose()}else if(baseDown&&boomT>=1.8&&!en.length&&!leftCamps()){startHunt();follow();return}
  if(TW)towerUpdate(dt);
  if(hole&&UNL)txt('on','🔓 المرحلة '+(mission+1)+' مفتوحة: ادخل الحفرة 🕳️ وقت ما بدك');if(intoHole())return;
- houseTick(dt);fireTick(dt);bossTick(dt);meleeTick(dt);grenTick(dt);hud();breachUI();climbUI();carUI();heliUI();jetUI();tankUI();boatUI();follow();
+ houseTick(dt);fireTick(dt);bossTick(dt);meleeTick(dt);grenTick(dt);rstTick();hud();breachUI();climbUI();carUI();heliUI();jetUI();tankUI();boatUI();follow();
 }
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);if(ADP){last=now;return} /* وقت الإعلان اللعبة واقفة */quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;update(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;const pv=P.visible,hb=[];if(SCOPE){P.visible=false;for(const b of bul)if(b.team&&b.m.visible){b.m.visible=false;hb.push(b.m)}}

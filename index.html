@@ -4679,6 +4679,9 @@ function initAudio(){
  master=AC.createGain();master.gain.value=muted?0:.7;master.connect(comp);
  noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  AC.resume();loadSamples();
+ /* صدى الطخ: تأخير مع ارتداد وفلتر، أقوى بالجبال */
+ {const d=AC.createDelay(1),fb=AC.createGain(),lp=AC.createBiquadFilter(),g=AC.createGain();d.delayTime.value=.33;fb.gain.value=.34;lp.type='lowpass';lp.frequency.value=1600;
+  d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(g);g.connect(master);g.gain.value=echoAmt();window.ECHOIN=d;window.ECHOG=g}
  const wind=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();wind.buffer=noiseBuf;wind.loop=true;f.type='lowpass';f.frequency.value=320;g.gain.value=.05;wind.connect(f);f.connect(g);g.connect(master);wind.start();window.WINDG=g;
 }
 function noise(dur,vol,freq,type,end){if(!AC||vol<.005)return;const t=AC.currentTime,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
@@ -4695,6 +4698,8 @@ function loadSamples(){if(!AC||loadSamples.done)return;loadSamples.done=1;
  for(const k of SFXN)fetch('sfx/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>AC.decodeAudioData(b,ok,no))).then(buf=>{SFX[k]=buf;if(k==='forest')startForest();if(k==='plane'&&engine){const v=engine.g.gain.value;engineStart();engineVol(v)}}).catch(()=>{})}
 /* جو الغابة بيلف طول اللعبة بدل صوت الريح المولّد */
 function startForest(){if(!AC||startForest.on)return;startForest.on=1;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SFX.forest;s.loop=true;s.loopStart=.035;s.loopEnd=.035+12;g.gain.value=THEMES[curTh].amb;window.FORG=g;s.connect(g);g.connect(master);s.start(0,.035);if(window.WINDG)WINDG.gain.value=.012}
+const echoAmt=()=>{try{const t=themeOf(mission);return t==='mountain'?.5:t==='desert'?.18:.26}catch(e){return .25}};
+function playE(k,vol,rate){const b=SFX[k];if(!AC||!b||!window.ECHOIN)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=rate||1;g.gain.value=vol;s.connect(g);g.connect(ECHOIN);s.start()}
 function play(k,vol,rate){const b=SFX[k];if(!AC||!b)return false;if(vol<.01)return true;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=rate||1;g.gain.value=vol;s.connect(g);g.connect(master);s.start();return true}
 const SND={
  shot(i,v){if(i===2){noise(.4,.8*v,1800,'lowpass',100);tone(120,35,.35,.7*v)}else if(i===1){noise(.11,.45*v,4200,'lowpass',500);tone(180,60,.08,.3*v,'square')}else{noise(.18,.55*v,3000,'lowpass',300);tone(220,50,.12,.4*v,'triangle')}},
@@ -4725,7 +4730,7 @@ const SND={
 {const S=Object.assign({},SND),v6=()=>rnd(.94,1.06);
  Object.assign(SND,{
   shot:(i,v,w)=>{const t=w==null?null:SHOTV[w];if(!t)return play(['pistol','rifle','launcher'][i],v*[.75,.65,1][i],v6())||S.shot(i,v);
-   const ok=play(t[0],v*t[1],t[2]*v6());if(!ok)return S.shot(i,v);if(t[3])play(t[0],v*t[1]*.22,t[2]*.55); /* صدى للقنّاصة */
+   const r=t[2]*v6(),ok=play(t[0],v*t[1],r);if(!ok)return S.shot(i,v);playE(t[0],v*t[1]*.5,r);if(t[3])play(t[0],v*t[1]*.22,t[2]*.55); /* صدى للقنّاصة */
    if(t[4])setTimeout(()=>play('reload',.32*v,t[4]),t[5]); /* تلقيم: ضخّة الشوتغن ومزلاج القنّاصة */},
   wall:v=>play('wall',v*.45,rnd(.9,1.12))||S.wall(v),
   flesh:v=>play('flesh',v*.8,v6())||S.flesh(v),
@@ -5951,7 +5956,7 @@ function houseBoom(){const h=HOUSE;h.done=true;h.smoke=6;boomAt(h.X,1.5,h.Z,true
  for(let i=0;i<26;i++){const p=bx(rnd(.5,1.4),rnd(.25,.7),rnd(.5,1.4),i%5?m:lam(0x2a2622),rnd(-3.6,3.6),rnd(.1,.45),rnd(-3,3),rub);p.rotation.set(rnd(-.5,.5),rnd(0,3),rnd(-.5,.5))}
  for(const [x,z] of [[-3.5,-3],[3.5,-3],[-3.5,3]]){const p=bx(.35,rnd(.8,1.6),.35,m,x,.5,z,rub);p.rotation.z=rnd(-.3,.3)}
  scene.add(rub);h.rub=rub;h.ch.g.visible=false}
-function setupLevel(){clearLevel();WX=null;applyTheme(themeOf(mission));WX=pickWX();skyCol(false);const L=lvl();
+function setupLevel(){clearLevel();if(window.ECHOG)ECHOG.gain.value=echoAmt();WX=null;applyTheme(themeOf(mission));WX=pickWX();skyCol(false);const L=lvl();
  if(!isTower()&&!isTrain())for(let i=0;i<2;i++){const c=buildCache();if(c)caches.push(c)}
  const FAR_SPOTS=[[-62,-40],[60,-44],[-64,32],[62,36]];
  const CSP=campSpots(L);for(let i=0;i<L.camps;i++){let [x,z]=(L.far&&!genOn()&&mission<=LV.length?FAR_SPOTS:CSP)[i];if(curTh==='coast'){x=Math.min(x,47);z=Math.min(z,47)}/* عالساحل البحر بعد 55: لا تحط مخزن بالمي */const c=buildCamp(x,z);camps.push(c);
@@ -6628,13 +6633,16 @@ function raceTick(dt){const R=RACE;if(!R)return;R.t-=dt;const q=R.g[R.i];
  if((R.tt-=dt)<=0){R.tt=.5;if(!(MS.t<4))toast('🏁 '+R.i+'/'+R.g.length+' · ⏱ '+Math.ceil(R.t),700)}}
 function raceClear(){if(!RACE)return;for(const q of RACE.g)scene.remove(q.m);RACE=null}
 function horseUI(){const on=state==='play'&&HRS&&(HRS.on||nearHorse());sty('horseB','display',on?'block':'none');if(on)txt('horseB',HRS.on?tl('🚶 انزل','🚶 Get off'):tl('🐎 اركب الحصان','🐎 Ride the horse'))}
-function neigh(){tone(520,820,.18,.05,'sawtooth');setTimeout(()=>tone(820,430,.35,.045,'sawtooth'),170)}
+function neigh(){if(play('neigh',.5*Math.max(.3,HRS?near(HRS.m.position):1),rnd(.95,1.05)))return;tone(520,820,.18,.05,'sawtooth');setTimeout(()=>tone(820,430,.35,.045,'sawtooth'),170)}
+/* وقع الحوافر: لفّة صوت حقيقية، سرعتها وعلوّها مع سرعة الحصان */
+let HOOF=null;function hoofTick(v){const on=!!(AC&&SFX.hooves&&HRS&&HRS.on&&Math.abs(v)>1.2&&state==='play');if(on&&!HOOF){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=SFX.hooves;s.loop=true;g.gain.value=0;s.connect(g);g.connect(master);s.start();HOOF={s,g}}
+ if(!HOOF)return;const k=on?Math.min(1,Math.abs(v)/13):0;HOOF.g.gain.setTargetAtTime(on?.25+.35*k:0,AC.currentTime,.08);HOOF.s.playbackRate.value=.75+.6*k;if(!on&&HOOF.off==null)HOOF.off=setTimeout(()=>{if(HOOF){try{HOOF.s.stop()}catch(e){}HOOF=null}},400);else if(on&&HOOF.off!=null){clearTimeout(HOOF.off);HOOF.off=null}}
 function horseIn(){if(state!=='play'||!nearHorse())return;raceStart();HRS.on=true;P.userData.st=1;P.userData.ride=1;setScope(false);neigh();
  if(!horseIn.hint){horseIn.hint=1;toast(tl('🐎 وجّه الجويستيك ليركض الحصان · فيك تطخ وانت راكب','🐎 Steer with the joystick to gallop · you can shoot while riding'),5000)}}
-function horseOut(quiet){if(!HRS||!HRS.on)return;HRS.on=false;HRS.v=0;P.userData.ride=0;const c=HRS.m.position,h=HRS.h;
+function horseOut(quiet){if(HOOF)hoofTick(0);if(!HRS||!HRS.on)return;HRS.on=false;HRS.v=0;P.userData.ride=0;const c=HRS.m.position,h=HRS.h;
  for(const [ox,oz] of [[1.4,0],[-1.4,0],[0,-2.2],[0,2.2]]){const x=c.x+Math.cos(h)*ox+Math.sin(h)*oz,z=c.z-Math.sin(h)*ox+Math.cos(h)*oz;if(!cov.some(o=>inside(o,x,z,BODY))){P.position.set(x,0,z);break}}
  P.position.y=0;pjv=0;P.userData.st=0;if(!quiet)SND.step();hud()}
-function horseIdle(dt){if(!HRS||HRS.on)return;HRS.v*=Math.max(0,1-dt*3);horseAnim(HRS.m,dt,HRS.v)}
+function horseIdle(dt){if(HOOF&&(!HRS||!HRS.on))hoofTick(0);if(!HRS||HRS.on)return;HRS.v*=Math.max(0,1-dt*3);horseAnim(HRS.m,dt,HRS.v)}
 function horseDrive(dt,mx,mz){const c=HRS,m=c.m,cc=Math.cos(camYaw),sn=Math.sin(camYaw),wx=mx*cc+mz*sn,wz=mz*cc-mx*sn,l=Math.min(1,Math.hypot(wx,wz));
  if(l>.15){const want=Math.atan2(wx,wz),d=Math.atan2(Math.sin(want-c.h),Math.cos(want-c.h));c.h+=clamp(d*2.6,-1,1)*3.4*dt;const tv=13*l*(Math.abs(d)>1.4?.5:1);c.v+=(tv-c.v)*Math.min(1,dt*(tv<c.v?3:1.6))}
  else c.v*=Math.max(0,1-dt*3);
@@ -6643,7 +6651,7 @@ function horseDrive(dt,mx,mz){const c=HRS,m=c.m,cc=Math.cos(camYaw),sn=Math.sin(
  const moved=Math.hypot(_cp.x-ox,_cp.z-oz);if(c.v*dt>.02&&moved<c.v*dt*.4)c.v*=.8;
  m.position.x=_cp.x;m.position.z=_cp.z;m.rotation.y=c.h;
  const oph=c.ph;c.ph+=dt*Math.abs(c.v);const hb=horseAnim(m,dt,c.v);
- if(Math.floor(oph/1.6)!==Math.floor(c.ph/1.6)&&Math.abs(c.v)>2){const v=near(m.position);tone(260,180,.04,.05*Math.max(.3,v),'square');setTimeout(()=>tone(230,160,.04,.04*Math.max(.3,v),'square'),70)}
+ hoofTick(c.v);if(!SFX.hooves&&Math.floor(oph/1.6)!==Math.floor(c.ph/1.6)&&Math.abs(c.v)>2){const v=near(m.position);tone(260,180,.04,.05*Math.max(.3,v),'square');setTimeout(()=>tone(230,160,.04,.04*Math.max(.3,v),'square'),70)}
  {const cs=Math.cos(c.h),sn=Math.sin(c.h);P.position.set(m.position.x+sn*(hb.z+.1),hb.y-(window.RY||.72),m.position.z+cs*(hb.z+.1))}if(shotT>.4)turn(P,c.h,8,dt);
  /* لغم تحت الحصان: بيوقعك */
  for(let i=mines.length-1;i>=0;i--){const q=mines[i];if(Math.hypot(m.position.x-q.x,m.position.z-q.z)<1.4){boomAt(q.x,.4,q.z,true);scene.remove(q.g);mines.splice(i,1);horseOut(true);horseRear(m);hp-=20*armM();SND.hurt();neigh();toast(tl('💣 الحصان داس على لغم ووقّعك! −20','💣 The horse hit a mine and threw you off! −20'));hud();break}}}

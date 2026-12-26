@@ -6094,7 +6094,7 @@ function grenTick(dt){GRN.cd=Math.max(0,GRN.cd-dt);if(GAIM){if(grenOK())gaimDraw
   const now=performance.now();if(!(now<b._pt)){b._pt=now+700;const w=$('swap').getBoundingClientRect();if(w.width){b.style.right=Math.round(innerWidth-w.left+12)+'px';b.style.bottom=Math.round(innerHeight-w.bottom+(w.height-b.offsetHeight)/2)+'px'}}}}
 function grenClear(){if(typeof GAIM!=='undefined'&&GAIM)gaimEnd(false);for(const o of GRN.list){scene.remove(o.g);scene.remove(o.ring)}GRN.list.length=0;GRN.n=GRN.max;GRN.cd=0}
 /* التصويب بالسحب: كبسة وسحب = دايرة عالأرض + خط الطيران، بتشيل إصبعك بيرمي عليها. كبسة سريعة = أقرب عدو. ترجع عالزر وتشيل = إلغاء */
-let GAIM=null;const GA_K=.06,GA_MAX=20;
+let GAIM=null;const GA_K=.035,GA_MAX=20;
 function gaimMake(){const g=new THREE.Group(),M=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
  const ring=new THREE.Mesh(new THREE.RingGeometry(GR_R-.18,GR_R,48),M(0xff5a2a,.85));ring.rotation.x=-Math.PI/2;const disc=new THREE.Mesh(new THREE.CircleGeometry(GR_R-.18,48),M(0xff5a2a,.16));disc.rotation.x=-Math.PI/2;
  const dot=new THREE.Mesh(new THREE.CircleGeometry(.28,20),M(0xffffff,.9));dot.rotation.x=-Math.PI/2;dot.position.y=.01;const ring2=new THREE.Group();ring2.add(ring,disc,dot);ring2.renderOrder=5;

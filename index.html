@@ -7213,7 +7213,11 @@ function lose(){DTH[mission]=(DTH[mission]||0)+1;try{localStorage.setItem('mk_dt
 /* ===== التحكم ===== */
 addEventListener('keydown',e=>{K[e.key.toLowerCase()]=true;if(e.key===' ')e.preventDefault()});addEventListener('keyup',e=>{K[e.key.toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;fb=false});
-document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume()});
+document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume();
+ /* موسيقى المقدمة: لما تسكّر الشاشة أو تطلع من اللعبة بتوقف، وإلا بتضل بشاشة القفل وكبستها بتفتح برنامج تاني */
+ try{if(document.hidden){if(!IMUS.paused){IMUS.pause();IMUS._bg=1}}else if(IMUS._bg){IMUS._bg=0;if(state==='menu'&&!muted)introMusic(true)}}catch(e){}});
+/* لما الصفحة تتسكّر بالكامل (pagehide) كمان منوقف كل الصوت */
+addEventListener('pagehide',()=>{try{IMUS.pause();if(AC)AC.suspend()}catch(e){}});
 let jx=0,jy=0,jid=null;const joy=$('joy');
 joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(jid);jm(e)});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jm(e)});

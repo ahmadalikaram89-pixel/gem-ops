@@ -351,6 +351,7 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 @keyframes tmrp{50%{transform:scale(1.12)}}
 #grenB{position:fixed;right:210px;bottom:calc(env(safe-area-inset-bottom,0px) + 46px);width:58px;height:58px;border-radius:50%;border:1px solid var(--line,#fff4)!important;background:var(--glass,#000a)!important;padding:0;display:none;touch-action:none;align-items:center;justify-content:center;color:#fff;z-index:4}
 #grenB .ic{width:34px;height:34px}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse 75% 70% at 50% 48%,transparent 55%,rgba(10,6,0,.34) 100%)}
 #altC{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 290px);display:none;flex-direction:column;gap:10px;z-index:4}#altC button{width:58px;height:58px;border-radius:50%;background:rgba(12,16,22,.78);border:1.5px solid var(--acc,#fff);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;padding:0;-webkit-user-select:none;user-select:none}#altC b{font-size:22px;line-height:1;font-weight:900}#altC small{font-size:10px;font-weight:800;margin-top:2px}#altC button.on{background:#ff8a2acc}
 #vpt{position:fixed;left:0;top:0;z-index:3;display:none;flex-direction:column;align-items:center;pointer-events:none;color:#fff;font-weight:900;text-shadow:0 2px 6px #000}#vpt b{font-size:26px;background:#2a8a3acc;border:2px solid #fff;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center}#vpt i{font-style:normal;font-size:20px;color:#7dff8a;line-height:1}#vpt.out{flex-direction:row;gap:2px}#vpt.out i{font-size:26px}#grenB.aim{background:#ff5a2a66!important;transform:scale(1.12)}#grenB b{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:#e8b923;color:#111;font-size:12px;line-height:20px;text-align:center;padding:0 4px}
 #grenB.cd{opacity:.45}#grenB.none{opacity:.35;filter:grayscale(1)}
@@ -4796,7 +4797,11 @@ function engineStop(){if(engine){engine.src.forEach(s=>s.stop());engine.g.discon
 /* ===== المشهد ===== */
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c6d4);scene.fog=new THREE.Fog(0xa9c6d4,60,135);
 const cam=new THREE.PerspectiveCamera(55,1,.1,300);
-const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('wrap').appendChild(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+/* ألوان سينمائية: تدريج ألوان جوّا الشيدر (ما في مرور إضافي، فما بتتقل عالموبايل): إشباع أكتر، منحنى تباين ناعم، وكتف ناعم للأضواء القوية لحتى النار والانفجارات ما تحترق أبيض */
+THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
+ 'vec3 CustomToneMapping( vec3 color ) { vec3 c=color*toneMappingExposure; float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,1.24),0.); vec3 o=max(c-.78,0.); c=min(c,.78)+o/(1.+o*1.6); c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),.3); c*=vec3(1.025,1.,.965); return c; }');
+if(localStorage.getItem('mk_grade')!=='0'){R.toneMapping=THREE.CustomToneMapping;R.toneMappingExposure=1.05;const v=document.createElement('div');v.id='vig';document.body.appendChild(v)}$('wrap').appendChild(R.domElement);
 /* دقة متكيّفة: منبلش بدقة معقولة، وإذا الفريمات بطيئة منخفّض الدقة، وإذا في مجال منرجّعها.
    على الموبايل الدقة ×3 بتكلّف 9 أضعاف البكسلات وما بينفرق كتير على شاشة صغيرة، فسقفها 1.5 */
 const COARSE=matchMedia('(pointer:coarse)').matches,Q={max:Math.min(devicePixelRatio||1,COARSE?1.5:2),min:.75,pr:0,ft:16.7,t:0,prev:0,up:0,ok:0,locked:false,shadowOff:false};

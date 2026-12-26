@@ -6058,7 +6058,7 @@ function buildHouse(){const nat=new Set([...trees.map(t=>t.c),...rocks.map(r=>r.
  for(const [x,z] of [[-1.6,.6],[1.6,.2],[1.4,D2+1.6]]){spawnEnemy('field');const e=en[en.length-1],p=L2W(x,z);e.g.position.set(p.x,0,p.z)}}
 function clearHouse(){const h=HOUSE;if(!h)return;scene.remove(h.g,h.mk);if(h.rub)scene.remove(h.rub);for(const o of h.cv){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}for(const o of h.hid){o.v.visible=true;if(!cov.includes(o.c))cov.push(o.c)}HOUSE=null}
 const inHouse=(p,m)=>{const h=HOUSE,dx=p.x-h.X,dz=p.z-h.Z,lx=dx*h.cs-dz*h.sn,lz=dx*h.sn+dz*h.cs;return Math.abs(lx)<h.W2+(m||0)&&Math.abs(lz)<h.D2+(m||0)};
-const INTEL=geo('intel',()=>new THREE.CylinderGeometry(.2,0,.42,8)),INTELM=new THREE.MeshBasicMaterial({color:0xff3b30});
+const MINEMK=new THREE.RingGeometry(.75,.95,24),INTEL=geo('intel',()=>new THREE.CylinderGeometry(.2,0,.42,8)),INTELM=new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.92,depthTest:false,depthWrite:false,fog:false});
 function houseTick(dt){const h=HOUSE;if(!h){txt('side','');return}h.t+=dt;
  const veh=CAR&&CAR.on||heliOn()||jetOn()||tankOn()||boatOn();
  /* لما تكون جوّا: السقف بيختفي والحيطان بتصير شفافة لتشوف حالك */
@@ -6074,11 +6074,13 @@ function houseTick(dt){const h=HOUSE;if(!h){txt('side','');return}h.t+=dt;
   const k=Math.ceil(h.fuse);h.fuse-=dt;if(Math.ceil(h.fuse)!==k&&h.fuse>0)SND.beep(h.fuse<2?1300:900);
   txt('side','💣 '+(inHouse(P.position,1)?tl('اطلع من البيت! ','Get out of the house! '):tl('البيت رح ينفجر: ','House blows in: '))+Math.max(0,Math.ceil(h.fuse)));
   if(h.fuse<=0)houseBoom()}
- if(h.done){if(h.smoke>0){h.smoke-=dt;if(Math.random()<dt*6)puff(h.X+rnd(-3,3),rnd(.5,2.5),h.Z+rnd(-3,3),rnd(1,1.6))}txt('side',state==='play'?'📜 ✅ '+tl('الخريطة معك: الأعداء مكشوفين 🔻','Map secured: enemies revealed 🔻'):'')}
- if(MS.intel)for(const e of en)if(e.hp>0&&!e.tag){e.tag=mesh(INTEL,INTELM,0,2.75,0,e.g);e.tag.castShadow=false}}
+ if(h.done){if(h.smoke>0){h.smoke-=dt;if(Math.random()<dt*6)puff(h.X+rnd(-3,3),rnd(.5,2.5),h.Z+rnd(-3,3),rnd(1,1.6))}txt('side',state==='play'?'📜 ✅ '+tl('الخريطة معك: الأعداء والألغام مكشوفين 🔻','Map secured: enemies and mines revealed 🔻'):'')}
+ /* الخريطة: الأعداء بيبيّنوا من ورا الحيطان، والألغام عليها دواير حمرا */
+ if(MS.intel){const k=1+.15*Math.sin(performance.now()/180);for(const e of en)if(e.hp>0){if(!e.tag){e.tag=mesh(INTEL,INTELM,0,2.9,0,e.g);e.tag.castShadow=false;e.tag.renderOrder=998}e.tag.scale.setScalar(1.7*k)}
+  if(!MS.mineMk){MS.mineMk=1;for(const m of mines){const r=new THREE.Mesh(MINEMK,INTELM);r.rotation.x=-Math.PI/2;r.position.y=.12;r.renderOrder=998;m.g.add(r)}}}}
 function startOpen(){const h=HOUSE;if(!h||h.got||h.open>0)return;h.open=.001;h.lastHp=hp;SND.pick()}
 function takeMap(){const h=HOUSE;h.got=true;h.open=0;h.fuse=6;h.mk.visible=false;MS.side=1;MS.intel=true;const g=25+mission*2;gold+=g;SND.gem();hud();
- toast('📜 '+tl('أخدت الخريطة! الأعداء مكشوفين 🔻 +','Map taken! Enemies revealed 🔻 +')+g+' 🪙 · 💣 '+tl('اطلع بسرعة!','Get out fast!'));save()}
+ toast('📜 '+tl('أخدت الخريطة! الأعداء والألغام مكشوفين 🔻 +','Map taken! Enemies and mines revealed 🔻 +')+g+' 🪙 · 💣 '+tl('اطلع بسرعة!','Get out fast!'));save()}
 function houseBoom(){const h=HOUSE;h.done=true;h.smoke=6;boomAt(h.X,1.5,h.Z,true);shakeT=.9;
  for(let i=0;i<5;i++)setTimeout(()=>{if(HOUSE===h)blast3d(h.X+rnd(-3,3),rnd(.8,2.4),h.Z+rnd(-2.5,2.5),1.1)},i*130);
  if(inHouse(P.position,1.2)&&!(CAR&&CAR.on||tankOn())){hp-=45*armM();SND.hurt();toast(tl('💥 كنت جوّا البيت!','💥 You were still inside!'))}

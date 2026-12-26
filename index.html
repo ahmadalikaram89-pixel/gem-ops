@@ -5439,7 +5439,30 @@ const MZ=[],MZN=10;for(let i=0;i<MZN;i++){const sp=new THREE.Sprite(new THREE.Sp
 const CSG=new THREE.CylinderGeometry(.025,.025,.09,5),CSM=new THREE.MeshPhongMaterial({color:0xd4a030,specular:0xffe7a0,shininess:60}),CS=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(CSG,CSM);m.visible=false;scene.add(m);CS.push({m,t:0,vx:0,vy:0,vz:0})}let CSI=0;
 function muzzle(x,y,z,a,team,big){const o=MZ[MZI++%MZN];o.sp.position.set(x+Math.sin(a)*.95,y,z+Math.cos(a)*.95);const k=(big?.75:.48)*rnd(.8,1.1);o.sp.scale.set(k,k,k);o.sp.material.rotation=Math.random()*6.28;o.sp.material.opacity=1;o.sp.visible=true;o.t=.06;
  if(team){const c=CS[CSI++%CS.length],sd=a-Math.PI/2;c.m.position.set(x+Math.sin(a)*.3,y-.1,z+Math.cos(a)*.3);c.vx=Math.sin(sd)*rnd(1.6,2.6);c.vz=Math.cos(sd)*rnd(1.6,2.6);c.vy=rnd(2,3);c.t=.9;c.m.visible=true}}
-function gunFxTick(dt){for(const o of MZ)if(o.t>0){o.t-=dt;o.sp.material.opacity=Math.max(0,o.t/.06);if(o.t<=0)o.sp.visible=false}
+/* ===== غبار وآثار دواليب: غبار تحت إجرين المقاتل وهو راكض، ورا الشاحنة والدبابة والحصان، وتحت الهليكوبتر قريب من الأرض، وآثار دواليب بتضل عالأرض. مخزون ثابت ===== */
+const DSTT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');for(let i=0;i<7;i++){const x=20+Math.random()*24,y=20+Math.random()*24,r=g.createRadialGradient(x,y,0,x,y,22);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
+const DST=[];for(let i=0;i<56;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:DSTT,transparent:true,depthWrite:false,opacity:0}));sp.visible=false;scene.add(sp);DST.push({sp,t:0,L:1,s0:1,s1:2,vx:0,vy:0,vz:0,a:.5})}let DSI=0;
+const DCOL={forest:0x9a8a66,coast:0xe0cfa0,mountain:0xa49e92,city:0xaaa69e,colony:0xc09470,moon:0xc4c4c8,tower:0xa0a0a0};
+function puff(x,y,z,s0,s1,L,a,vx,vz,vy){const o=DST[DSI++%DST.length];o.sp.position.set(x,y,z);o.sp.material.color.setHex(DCOL[curTh]||0xa89878);o.sp.material.rotation=Math.random()*6.28;o.t=L;o.L=L;o.s0=s0;o.s1=s1;o.a=a;o.vx=vx||0;o.vz=vz||0;o.vy=vy==null?.5:vy;o.sp.visible=true}
+const TRKG=new THREE.PlaneGeometry(.32,.55);TRKG.rotateX(-Math.PI/2);const TRKM=new THREE.MeshBasicMaterial({color:0x2a2218,transparent:true,opacity:.4,depthWrite:false});
+const TRK=[];for(let i=0;i<160;i++){const m=new THREE.Mesh(TRKG,TRKM);m.visible=false;m.renderOrder=1;scene.add(m);TRK.push(m)}let TKI=0;
+function track(x,z,h,w){const m=TRK[TKI++%TRK.length];m.position.set(x,.035,z);m.rotation.y=h;m.scale.x=w||1;m.visible=true}
+const DSL={p:null,c:null,t:null,h:null,ht:0};
+function dustClear(){for(const o of DST){o.t=0;o.sp.visible=false}for(const m of TRK)m.visible=false;DSL.p=DSL.c=DSL.t=DSL.h=null}
+function dustTick(dt){for(const o of DST)if(o.t>0){o.t-=dt;const k=1-o.t/o.L,s=o.s0+(o.s1-o.s0)*Math.sqrt(k);o.sp.scale.set(s,s,s);o.sp.position.x+=o.vx*dt;o.sp.position.z+=o.vz*dt;o.sp.position.y+=o.vy*dt;o.vx*=1-dt*2;o.vz*=1-dt*2;
+  o.sp.material.opacity=o.a*(k<.15?k/.15:1-(k-.15)/.85);if(o.t<=0)o.sp.visible=false}
+ if(state!=='play'||curTh==='tower'||(typeof isTrain==='function'&&isTrain()))return;const far=(a,b,d)=>!a||Math.hypot(a.x-b.x,a.z-b.z)>d;
+ /* المقاتل ماشي عالأرض */
+ if(!vehNow()&&P.visible&&P.position.y<.15&&!P.userData.swim&&!P.userData.climb){const p=P.position;if(far(DSL.p,p,6))DSL.p={x:p.x,z:p.z};else if(far(DSL.p,p,(P.userData.st||0)?1.6:1.05)){const st=P.userData.st||0;if(!st)puff(p.x,.25,p.z,.45,1.5,.8,.62,(DSL.p.x-p.x)*.8,(DSL.p.z-p.z)*.8,.35);DSL.p={x:p.x,z:p.z}}}else DSL.p=null;
+ /* الشاحنة والدبابة: آثار + غبار */
+ for(const [V,on,key,wo,back,w] of [[CAR,CAR&&CAR.on,'c',.85,2.2,1],[TANK,typeof tankOn==='function'&&tankOn(),'t',1.25,2.8,1.5]]){if(!on||!V){DSL[key]=null;continue}const p=V.m.position,h=V.h,sx=Math.cos(h),sz=-Math.sin(h),bx=-Math.sin(h)*back,bz=-Math.cos(h)*back;
+  if(far(DSL[key],p,8))DSL[key]={x:p.x,z:p.z};else if(far(DSL[key],p,.5)){for(const k of [wo,-wo])track(p.x+bx+sx*k,p.z+bz+sz*k,h,w);DSL[key]={x:p.x,z:p.z};
+   if(Math.abs(V.v)>3.5&&curTh!=='city')for(const k of [wo,-wo])puff(p.x+bx*1.1+sx*k,.4,p.z+bz*1.1+sz*k,.7,2.6+Math.abs(V.v)*.08,1.1,.42,-Math.sin(h)*V.v*.15+rnd(-.4,.4),-Math.cos(h)*V.v*.15+rnd(-.4,.4),.6)}}
+ /* الحصان */
+ if(typeof horseOn==='function'&&horseOn()&&HRS){const p=HRS.m.position;if(far(DSL.h,p,8))DSL.h={x:p.x,z:p.z};else if(far(DSL.h,p,1.3)){if(Math.abs(HRS.v)>4)puff(p.x-Math.sin(HRS.h)*.9,.3,p.z-Math.cos(HRS.h)*.9,.5,1.7,.8,.45,rnd(-.3,.3),rnd(-.3,.3),.4);DSL.h={x:p.x,z:p.z}}}else DSL.h=null;
+ /* الهليكوبتر قريبة من الأرض: الهوا بيطيّر غبار حواليها */
+ if(typeof heliOn==='function'&&heliOn()&&HELI&&HELI.alt>.4&&HELI.alt<8){DSL.ht-=dt;if(DSL.ht<=0){DSL.ht=.05;const a=Math.random()*6.28,r=rnd(1.5,3),p=HELI.m.position,k=1-HELI.alt/8;puff(p.x+Math.cos(a)*r,.3,p.z+Math.sin(a)*r,.8,3.2,1,.5*k,Math.cos(a)*7*k,Math.sin(a)*7*k,.3)}}}
+function gunFxTick(dt){dustTick(dt);for(const o of MZ)if(o.t>0){o.t-=dt;o.sp.material.opacity=Math.max(0,o.t/.06);if(o.t<=0)o.sp.visible=false}
  for(const c of CS)if(c.t>0){c.t-=dt;const p=c.m.position;if(p.y>.03){c.vy-=18*dt;p.x+=c.vx*dt;p.y=Math.max(.03,p.y+c.vy*dt);p.z+=c.vz*dt;c.m.rotation.x+=dt*18;c.m.rotation.z+=dt*11;if(p.y<=.03){c.vy=0;c.vx*=.2;c.vz*=.2;c.m.rotation.set(Math.PI/2,0,Math.random()*6)}}if(c.t<=0)c.m.visible=false}}
 const SPM={};function spark(x,y,z,color,n,sp,life,size){if(QM==='low')n=Math.ceil(n/2);const m=SPM[color]||(SPM[color]=new THREE.MeshBasicMaterial({color}));for(let i=0;i<n;i++){const o=new THREE.Mesh(geo('p',()=>new THREE.BoxGeometry(.12,.12,.12)),m);o.position.set(x,y,z);o.scale.setScalar(size||1);scene.add(o);fxs.push({m:o,vx:rnd(-sp,sp),vy:rnd(0,sp),vz:rnd(-sp,sp),t:rnd(life*.5,life)})}}
 /* ===== انفجارات حقيقية: كرة نار مضيئة بتكبر وبتطفى، دخان أسود بيطلع ويتوسّع، موجة ضغط عالأرض، شرارات، وأثر حريق ===== */
@@ -6108,7 +6131,7 @@ function grenTick(dt){GRN.cd=Math.max(0,GRN.cd-dt);if(GAIM){if(grenOK())gaimDraw
   else{o.fuse-=dt;o.L.visible=Math.floor(o.fuse*14)%2===0;o.ring.material.opacity=.35+.3*Math.sin(o.fuse*30);if(o.fuse<=0){grenBoom(o);scene.remove(o.g);scene.remove(o.ring);GRN.list.splice(i,1)}}}
  const b=$('grenB'),on=grenOK();b.style.display=on?'flex':'none';if(on){if(!GRN.hint&&!localStorage.getItem('mk_ghint')&&MS.t>13){GRN.hint=1;localStorage.setItem('mk_ghint','1');toast(tl('💣 جديد: قنابل يدوية! اكبس الزر واسحب لتختار مكان الرمي، أو كبسة سريعة عأقرب عدو. معك 3 بكل مرحلة','💣 New: hand grenades! Press and drag the button to pick the spot, or tap to hit the nearest enemy. 3 per level'),6500)}txt('grenN',GRN.n);b.classList.toggle('none',GRN.n<=0);b.classList.toggle('cd',GRN.n>0&&GRN.cd>0);
   const now=performance.now();if(!(now<b._pt)){b._pt=now+700;const w=$('swap').getBoundingClientRect();if(w.width){b.style.right=Math.round(innerWidth-w.left+12)+'px';b.style.bottom=Math.round(innerHeight-w.bottom+(w.height-b.offsetHeight)/2)+'px'}}}}
-function grenClear(){if(typeof GAIM!=='undefined'&&GAIM)gaimEnd(false);for(const o of GRN.list){scene.remove(o.g);scene.remove(o.ring)}GRN.list.length=0;GRN.n=GRN.max;GRN.cd=0}
+function grenClear(){dustClear();if(typeof GAIM!=='undefined'&&GAIM)gaimEnd(false);for(const o of GRN.list){scene.remove(o.g);scene.remove(o.ring)}GRN.list.length=0;GRN.n=GRN.max;GRN.cd=0}
 /* التصويب بالسحب: كبسة وسحب = دايرة عالأرض + خط الطيران، بتشيل إصبعك بيرمي عليها. كبسة سريعة = أقرب عدو. ترجع عالزر وتشيل = إلغاء */
 let GAIM=null;const GA_K=.035,GA_MAX=20;
 function gaimMake(){const g=new THREE.Group(),M=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});

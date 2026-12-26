@@ -5431,7 +5431,16 @@ function lowClear(a,b,over){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i+
 function sight(a,b,skip){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;if(cov.some(o=>o!==skip&&!o.low&&inside(o,x,z,.05)))return false}return true}
 
 /* ===== الرصاص والأعداء والغنائم ===== */
-const bg=new THREE.CylinderGeometry(.05,.05,.7,6);bg.rotateX(Math.PI/2);const bmP=new THREE.MeshBasicMaterial({color:0xffe066}),bmE=new THREE.MeshBasicMaterial({color:0xff6a3a});
+const bg=new THREE.CylinderGeometry(.045,.045,1.5,5);bg.rotateX(Math.PI/2);const bmP=new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}),bmE=new THREE.MeshBasicMaterial({color:0xff7a40,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
+/* ===== وميض الفوّهة + فشك فاضي: مخزون ثابت (ما في إنشاء بكل طلقة)، ومن غير أضواء حقيقية لحتى ما تتقل ===== */
+const MZT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,235,1)');r.addColorStop(.25,'rgba(255,215,120,.95)');r.addColorStop(.6,'rgba(255,130,30,.35)');r.addColorStop(1,'rgba(255,90,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
+ g.globalCompositeOperation='lighter';g.strokeStyle='rgba(255,240,190,.9)';g.lineWidth=3;for(let i=0;i<4;i++){const a=i*Math.PI/4+.3;g.beginPath();g.moveTo(32-Math.cos(a)*30,32-Math.sin(a)*30);g.lineTo(32+Math.cos(a)*30,32+Math.sin(a)*30);g.stroke()}return new THREE.CanvasTexture(c)})();
+const MZ=[],MZN=10;for(let i=0;i<MZN;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:MZT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.visible=false;sp.renderOrder=6;scene.add(sp);MZ.push({sp,t:0})}let MZI=0;
+const CSG=new THREE.CylinderGeometry(.025,.025,.09,5),CSM=new THREE.MeshPhongMaterial({color:0xd4a030,specular:0xffe7a0,shininess:60}),CS=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(CSG,CSM);m.visible=false;scene.add(m);CS.push({m,t:0,vx:0,vy:0,vz:0})}let CSI=0;
+function muzzle(x,y,z,a,team,big){const o=MZ[MZI++%MZN];o.sp.position.set(x+Math.sin(a)*.95,y,z+Math.cos(a)*.95);const k=(big?.75:.48)*rnd(.8,1.1);o.sp.scale.set(k,k,k);o.sp.material.rotation=Math.random()*6.28;o.sp.material.opacity=1;o.sp.visible=true;o.t=.06;
+ if(team){const c=CS[CSI++%CS.length],sd=a-Math.PI/2;c.m.position.set(x+Math.sin(a)*.3,y-.1,z+Math.cos(a)*.3);c.vx=Math.sin(sd)*rnd(1.6,2.6);c.vz=Math.cos(sd)*rnd(1.6,2.6);c.vy=rnd(2,3);c.t=.9;c.m.visible=true}}
+function gunFxTick(dt){for(const o of MZ)if(o.t>0){o.t-=dt;o.sp.material.opacity=Math.max(0,o.t/.06);if(o.t<=0)o.sp.visible=false}
+ for(const c of CS)if(c.t>0){c.t-=dt;const p=c.m.position;if(p.y>.03){c.vy-=18*dt;p.x+=c.vx*dt;p.y=Math.max(.03,p.y+c.vy*dt);p.z+=c.vz*dt;c.m.rotation.x+=dt*18;c.m.rotation.z+=dt*11;if(p.y<=.03){c.vy=0;c.vx*=.2;c.vz*=.2;c.m.rotation.set(Math.PI/2,0,Math.random()*6)}}if(c.t<=0)c.m.visible=false}}
 const SPM={};function spark(x,y,z,color,n,sp,life,size){if(QM==='low')n=Math.ceil(n/2);const m=SPM[color]||(SPM[color]=new THREE.MeshBasicMaterial({color}));for(let i=0;i<n;i++){const o=new THREE.Mesh(geo('p',()=>new THREE.BoxGeometry(.12,.12,.12)),m);o.position.set(x,y,z);o.scale.setScalar(size||1);scene.add(o);fxs.push({m:o,vx:rnd(-sp,sp),vy:rnd(0,sp),vz:rnd(-sp,sp),t:rnd(life*.5,life)})}}
 /* ===== انفجارات حقيقية: كرة نار مضيئة بتكبر وبتطفى، دخان أسود بيطلع ويتوسّع، موجة ضغط عالأرض، شرارات، وأثر حريق ===== */
 const fireTex=(()=>{const c=document.createElement('canvas'),z=128;c.width=c.height=z;const g=c.getContext('2d');
@@ -5469,7 +5478,7 @@ function blocked(b,x,z){for(const o of cov){if(o===b.skip||!inside(o,x,z,.05))co
   return true}return false}
 function shoot(from,x,z,team,d,sp,skip,vy){const a=Math.atan2(x,z)+(Math.random()-.5)*sp*2,s=Math.sin(a),c=Math.cos(a),m=new THREE.Mesh(bg,team?bmP:bmE);
  /* الرصاصة تبدأ من جسم المطلق حتى لا تخترق جداراً ملاصقاً له */
- m.position.set(from.x,(from.y>1?from.y:0)+1.35,from.z);m.rotation.y=a;if(d>1)m.scale.set(3,3,1.2);scene.add(m);
+ m.position.set(from.x,(from.y>1?from.y:0)+1.35,from.z);m.rotation.y=a;if(d>1)m.scale.set(1.7,1.7,1.3);scene.add(m);muzzle(from.x,m.position.y,from.z,a,team,d>1);
  bul.push({m,vx:s*34,vz:c*34,t:1.1,team,d,skip,vy:vy||0,over:nextTo(from),exposed:team?[]:nextTo(P.position)})}
 /* مواقع الحراس فوق السور */
 const POSTS=[[-6.5,GZ,'l'],[6.5,GZ,'r'],[-13,-24,'w'],[13,-24,'e']];
@@ -6446,7 +6455,7 @@ function hurtDir(vx,vz){const y=camYaw,fx_=-Math.sin(y),fz_=-Math.cos(y),rx=Math
 let OBJS='',OBJT=0;
 /* لوحة المهمة بتصغر لحالها بعد كم ثانية لحتى ما تغطّي الشوفة، وبتكبر لما تتغيّر المهمة أو لما تكبس عليها */
 function objTick(dt){const o=$('obj');if(!o)return;const sig=($('on').textContent+'|'+$('side').textContent).replace(/[\d٠-٩\/·.%]+/g,'');if(sig!==OBJS){OBJS=sig;OBJT=12}OBJT-=dt;o.classList.toggle('mini',OBJT<=0)}
-function fxTick(dt){objTick(dt);const W_=innerWidth,H_=innerHeight,play=state!=='menu'&&state!=='over';if(state!=='play'){sty('chopB','display','none');sty('fireB','display','none')}
+function fxTick(dt){gunFxTick(dt);objTick(dt);const W_=innerWidth,H_=innerHeight,play=state!=='menu'&&state!=='over';if(state!=='play'){sty('chopB','display','none');sty('fireB','display','none')}
  for(const d of FXL){if(!d.on)continue;d.t+=dt;const k=d.t/.8;if(k>=1||!play){d.on=0;d.el.style.display='none';continue}
   FXV.set(d.x,d.y+k*1.1,d.z).project(cam);if(FXV.z>1){d.el.style.display='none';continue}d.el.style.display='';
   const sc=k<.15?1.5-k/.15*.5:1;d.el.style.transform='translate('+((FXV.x+1)/2*W_)+'px,'+((1-FXV.y)/2*H_)+'px) translate(-50%,-50%) scale('+sc+')';d.el.style.opacity=k<.6?1:1-(k-.6)/.4}

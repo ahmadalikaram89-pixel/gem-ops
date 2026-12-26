@@ -5787,6 +5787,8 @@ const sigil=size=>decal(size,size,c=>{[58,44].forEach(r=>{c.beginPath();c.arc(64
 function place(m,x,y,z){m.position.set(x,y,z);hg.add(m);return m}
 /* أدوات يحملها المقاتل */
 const held={};
+/* لكل أداة: نقطة المسكة (بإحداثياتها)، ميلتها لقدّام، وحجمها بإيد المقاتل */
+const TGRIP={pick:[[0,-.13,-.09],-.15],axe:[[0,-.13,-.09],-.15],bomb:[[0,0,.1],0,.55],key:[[0,0,-.12],-.2,.8],stick:[[0,-.12,-.08],.5],sword:[[0,-.12,-.08],.35]};
 (function(){const ag=P.userData.ag,mk=n=>{const g=new THREE.Group();g.position.set(.1,.5,.7);g.visible=false;ag.add(g);held[n]=g;return g};
  const haft=g=>{cyl(.04,.05,1,M_wood,0,.15,.15,g).rotation.x=.7;cyl(.058,.058,.26,M_grip,0,-.13,-.09,g).rotation.x=.7};
  const head=g=>{const h=new THREE.Group();h.position.set(0,.5,.45);h.rotation.x=.7;g.add(h);return h};
@@ -5814,7 +5816,7 @@ function setUV(v){uv=v;goggles.visible=v;
 function setTool(t){if(state!=='hunt')return;if(t==='uv'){setUV(!uv);SND.uv();return}
  if(t==='key'&&!(H&&H.hasKey)){toast('🔑 ما معك مفتاح بعد');return}tool=t;SND.step();toolUI()}
 function toolUI(){const on=(state==='hunt'||state==='brief')&&PH.st!=='ext'&&PH.st!=='mid';$('tools').style.display=on?'flex':'none';
- put('fire',ico(on?tool:W[wi].ic));P.userData.gun.visible=!on;if(on){P.userData.hold.forEach((q,k)=>q.visible=k===0);P.userData.w=-1}else arm(P,W[wi].slot);for(const n in held)held[n].visible=on&&n===tool;
+ put('fire',ico(on?tool:W[wi].ic));P.userData.gun.visible=!on;if(on){P.userData.hold.forEach((q,k)=>q.visible=k===0);P.userData.w=-1}else arm(P,W[wi].slot);for(const n in held)held[n].visible=on&&n===tool&&!(n==='hand'&&P.userData.sol); /* الكفوف القديمة: المقاتل الحقيقي إلو إيدين */
  for(const b of $('tools').children){const t=b.dataset.t;b.className=(t==='uv'?uv:t===tool)?'on':'';b.style.opacity=t==='key'&&!(H&&H.hasKey)?.35:1}}
 function spot(){let x,z,i=0;do{x=rnd(-34,34);z=rnd(-34,32)}while((!free(x,z,1.8)||dd({x,z},P.position)<14)&&++i<400);return{x,z}}
 const where=p=>(p.z<-8?'الشمالية':p.z>12?'الجنوبية':'الوسطى')+(p.x<-8?' من جهة اليسار':p.x>8?' من جهة اليمين':' قرب الطريق');
@@ -7533,6 +7535,18 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
  gunFit(g,S,u);
  if(g===P&&u.climb&&u.climb.mode!=='anim'&&u.climb.t/u.climb.dur<.86&&!((S.cw||0)>.5)){const b=S.b;[[b.la,b.lf,b.lh,1,0],[b.ra,b.rf,b.rh,-1,1]].forEach(([s,e,h,side,i])=>{if(!s)return;
    s.getWorldPosition(_Pl);_Pl.add(g.localToWorld(_v1.set(side*.5,-.6,-.5)).sub(g.position));ik2(s,e,h,u.climb.hands[i].clone(),_Pl.clone())});return}
+ /* أدوات البحث (معول، فاس، قنبلة، مفتاح…): الأداة بتنحط بكف الإيد الحقيقية، ووقت الضربة الدراع كلها بترفع معها */
+ if(g===P&&typeof held==='object'){let t=null,tn;for(const n in held)if(held[n].visible){t=held[n];tn=n;break}
+  if(t&&TGRIP[tn]){const b=S.b,R=u.hand<0?[b.ra,b.rf,b.rh,-1]:[b.la,b.lf,b.lh,1],[sh,,h,side]=R;if(!sh||!h)return;
+   if(t.parent!==g){g.add(t);t.scale.setScalar(TGRIP[tn][2]||1)}
+   let sw=(u.arms?u.arms.rotation.x:0)*1.25,ta=TGRIP[tn][1]+sw;
+   if(state==='hunt'&&H&&H.swing>0&&(tn==='pick'||tn==='axe')){const ph=1-H.swing/.35,K=[0,.35,.65,1],AR=[0,-2.3,-.6,0],TA=[.55,-.5,2.3,.55],i=ph<K[1]?0:ph<K[2]?1:2,x=(ph-K[i])/(K[i+1]-K[i]),e=x*x*(3-2*x); /* ضربة: رفع فوق الراس، نزلة لقدّام عالأرض، ورجعة */
+    sw=AR[i]+(AR[i+1]-AR[i])*e;ta=TA[i]+(TA[i+1]-TA[i])*e-.7}
+   _v1.set(1,0,0).applyQuaternion(g.quaternion);if(sw)rotW(sh,_v1,sw);
+   grasp(g,S,h,t,0,side);h.updateMatrixWorld(true);
+   const mid=h.getObjectByName(h.name+'Middle1');h.getWorldPosition(_hp);if(mid)_hp.lerp(mid.getWorldPosition(_mp),.75);
+   t.quaternion.setFromAxisAngle(_v2.set(1,0,0),ta);const G=TGRIP[tn][0];
+   t.position.copy(g.worldToLocal(_hp)).sub(_v2.set(G[0],G[1],G[2]).multiplyScalar(t.scale.x).applyQuaternion(t.quaternion));t.updateMatrixWorld(true);return}}
  const q=u.guns[u.w],gp=S.grip[u.w],b=S.b;if(!q||!gp||!q.visible)return;
  /* الإيد الخلفية على المقبض حسب الجهة اللي فيها السلاح */
  const rear=u.hand<0?[b.ra,b.rf,b.rh,-1]:[b.la,b.lf,b.lh,1],front=u.hand<0?[b.la,b.lf,b.lh,1]:[b.ra,b.rf,b.rh,-1];

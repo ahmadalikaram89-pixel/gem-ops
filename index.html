@@ -331,6 +331,7 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 #lmap.open{display:flex}
 #lmh{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;border-bottom:1px solid #ffffff1a;background:#0008}
 #lmh h2{margin:0;font-size:19px;flex:1}
+#lmb .lhint{margin:10px 4px 2px;padding:8px 12px;border-radius:12px;background:#ffd25a1f;border:1px solid #ffd25a55;color:#ffe9a8;font-weight:700;font-size:13px;text-align:center}
 #lmh .tot{font-weight:800;color:#ffd23a;font-size:15px;white-space:nowrap}
 #lmh button{background:#ffffff14;border:1px solid #ffffff2a;color:#fff;border-radius:10px;width:38px;height:38px;font-size:18px;padding:0}
 #lmb{flex:1;overflow:auto;padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 20px);-webkit-overflow-scrolling:touch;touch-action:pan-y}
@@ -4625,7 +4626,11 @@ const GVI=[{id:'g1',n:'🔫 M4 الذهبية',t:'أسرع 30% وأقوى 20% (�
 const SECRET={k:'lion',c:1,fur:0xffcf3a,muz:0xfff0b0,mane:0xd49a12};
 const beastOf=m=>GV.eq.g2?SECRET:BEAST[m],goldM4=()=>!!GV.eq.g1&&W[wi]&&W[wi].m==='m4';
 let STARS={}; /* أحسن عدد نجوم بكل مرحلة */
-try{const sv=JSON.parse(localStorage.getItem('mk_save'));if(sv){if(sv.gv&&sv.gv.own)GV={own:sv.gv.own,eq:sv.gv.eq||{}};if(sv.mel&&sv.mel.own){MEL={own:[...new Set(['fist',...sv.mel.own])],eq:sv.mel.eq||'fist'};if(!MW[MEL.eq]||!MEL.own.includes(MEL.eq))MEL.eq='fist'}cash=sv.cash|0;gold=sv.gold|0;Object.assign(U,sv.U);if(sv.wr&&sv.wr.own){WR={own:[...new Set(['o0',...sv.wr.own])],eq:Object.assign({outfit:'o0'},sv.wr.eq)}}TOP=Math.max(1,sv.top|0);CUR=Math.min(TOP,Math.max(1,sv.cur|0||TOP));HAS=true;LG=sv.gems|0;KILLS=sv.kills|0;EARN=sv.earn|0;if(sv.st&&typeof sv.st==='object')STARS=sv.st}}catch(e){}
+/* مكافأة الفصل: ⭐⭐⭐ بكل مراحل الفصل (30/30) بتفتح 5 مراحل لقدّام، مرة وحدة لكل فصل */
+let CB=[];
+function chapBonus(){const got=[];for(let c=1;c<=10;c++){if(CB.includes(c))continue;let ok=true;for(let m=(c-1)*10+1;m<=c*10;m++)if((STARS[m]||0)<3){ok=false;break}
+  if(ok){CB.push(c);const a=TOP;TOP=Math.min(LV.length,TOP+5);if(TOP>a)got.push([c,a+1,TOP])}}return got}
+try{const sv=JSON.parse(localStorage.getItem('mk_save'));if(sv){if(sv.gv&&sv.gv.own)GV={own:sv.gv.own,eq:sv.gv.eq||{}};if(sv.mel&&sv.mel.own){MEL={own:[...new Set(['fist',...sv.mel.own])],eq:sv.mel.eq||'fist'};if(!MW[MEL.eq]||!MEL.own.includes(MEL.eq))MEL.eq='fist'}cash=sv.cash|0;gold=sv.gold|0;Object.assign(U,sv.U);if(sv.wr&&sv.wr.own){WR={own:[...new Set(['o0',...sv.wr.own])],eq:Object.assign({outfit:'o0'},sv.wr.eq)}}TOP=Math.max(1,sv.top|0);CUR=Math.min(TOP,Math.max(1,sv.cur|0||TOP));HAS=true;LG=sv.gems|0;KILLS=sv.kills|0;EARN=sv.earn|0;if(sv.st&&typeof sv.st==='object')STARS=sv.st}if(Array.isArray(sv.cb))CB=sv.cb;}catch(e){}
 LC=cash;
 /* ===== مهمة اليوم: وحدة كل يوم بالتاريخ المحلي، جايزتها ذهب وكاش، وكل ما تكمّل أيام ورا بعض بتكبر الجايزة ===== */
 const DAYK={kill:['☠️ اقتل %n عدو','☠️ Kill %n enemies',n=>25+n*5],win:['🏁 خلّص %n مراحل','🏁 Complete %n levels',n=>2+(n>2)],star3:['⭐ خلّص مرحلة بـ3 نجوم','⭐ Finish a level with 3 stars',()=>1],
@@ -4669,7 +4674,7 @@ function dayUI(){const el=$('iday');if(!el||!DAY)return;el.dir=LANG==='en'?'ltr'
 /* نص المقدمة المتحرّك لازم يخلص فوق الأزرار وبطاقة مهمة اليوم، مهما كان طولها */
 function crawlFit(){const ib=document.querySelector('#intro .ibtns'),cr=document.querySelector('#intro .icrawl');if(!ib||!cr||$('intro').style.display==='none')return;const t=ib.getBoundingClientRect().top;if(t>0)cr.style.bottom=Math.max(0,innerHeight-t+10)+'px'}
 addEventListener('resize',()=>setTimeout(crawlFit,400));
-function save(){try{localStorage.setItem('mk_save',JSON.stringify({cash,gold,U,wr:WR,gv:GV,top:TOP,gems:typeof gems==='number'?gems:LG,kills:KILLS,earn:EARN,cur:mission,st:STARS,mel:MEL}))}catch(e){}}
+function save(){try{localStorage.setItem('mk_save',JSON.stringify({cash,gold,U,wr:WR,gv:GV,top:TOP,gems:typeof gems==='number'?gems:LG,kills:KILLS,earn:EARN,cur:mission,st:STARS,cb:CB,mel:MEL}))}catch(e){}}
 /* شرط كل مرحلة لتنفتح يلي بعدها (بدل معادلة الجواهر والمصاري والقتلى). MS = إحصاءات المهمة الحالية */
 let MS={k:{},rush:0,snipFar:0,stealth:0,boss:0,t:0,minHp:1,won:false};
 const GOALS=[{t:'دمّر القاعدة ولاقي الجوهرة 💎',n:1,v:()=>MS.won?1:0},
@@ -6412,11 +6417,11 @@ function fireTick(dt){const play=state==='play';
 /* ===== لوحة المراحل: نجومك بكل مرحلة، وفيك ترجع تلعب أي مرحلة مفتوحة ===== */
 const THI={forest:'🌲',coast:'🏖️',mountain:'⛰️',city:'🏙️',colony:'🏜️',moon:'🌕',tower:'🏢'};
 const CHN={1:['العمليات الأولى','First Operations'],2:['فرقة الحيوانات','The Beast Squad']};
-function openLevels(){const b=$('lmb');let h='',tot=0;
+function openLevels(){const b=$('lmb');let h='<div class="lhint">🎁 '+tl('⭐⭐⭐ بكل مراحل الفصل = بتنفتحلك 5 مراحل لقدّام','⭐⭐⭐ on every level of a chapter = 5 more levels unlocked')+'</div>',tot=0;
  for(let c=1;c<=10;c++){let got=0,row='';
   for(let m=(c-1)*10+1;m<=c*10;m++){const st=STARS[m]||0,L=LV[m-1],open=m<=TOP,boss=m%10===0||(L.boss&&!L.gen&&m<=20&&m>=5&&m%5===0);got+=st;
    row+='<button class="lt'+(open?'':' lock')+(m===CUR?' cur':'')+(boss?' boss':'')+(st===3?' full':'')+'" data-m="'+m+'"'+(open?'':' disabled')+'><i>'+(open?THI[L.tower?'tower':themeOf(m)]||'':'🔒')+'</i>'+m+'<span class="ls">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span></button>'}
-  tot+=got;const nm=CHN[c]||CHAP[c];h+='<div class="lch"><span>'+tl('الفصل ','Chapter ')+c+' · '+tl(nm[0],nm[1])+'</span><small>★ '+got+'/30</small></div><div class="lgr">'+row+'</div>'}
+  tot+=got;const nm=CHN[c]||CHAP[c];h+='<div class="lch"><span>'+tl('الفصل ','Chapter ')+c+' · '+tl(nm[0],nm[1])+'</span><small>★ '+got+'/30 '+(CB.includes(c)?'· 🔓+5 ✅':'· 🎁 +5')+'</small></div><div class="lgr">'+row+'</div>'}
  b.innerHTML=h;$('lmh').querySelector('h2').textContent=tl('⭐ المراحل','⭐ Levels');$('lmh').querySelector('.tot').textContent='★ '+tot+'/300';
  $('lmap').classList.add('open');const cur=b.querySelector('.lt.cur')||b.querySelector('.lt:not(.lock):last-of-type');if(cur)b.scrollTop=Math.max(0,cur.offsetTop-b.clientHeight/2)}
 function closeLevels(){$('lmap').classList.remove('open')}
@@ -7178,10 +7183,11 @@ function recHTML(){const ts=Object.entries(REC.t).map(([m,t])=>[+m,t]).sort((a,b
   +(ts.length?'<div class="rtab"><div class="rh"><span>'+tl('المرحلة','Level')+'</span><span>⏱️ '+tl('أسرع وقت','Best time')+'</span><span>💀 '+tl('أكتر قتلى','Most kills')+'</span><span>★</span></div>'+ts.map(([m,t])=>'<div><span>'+m+'</span><span>'+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'</span><span>'+(REC.k[m]||0)+'</span><span>'+'★'.repeat(STARS[m]||0)+'</span></div>').join('')+'</div>':'<p>'+tl('خلّص مرحلة لتبلّش أرقامك','Finish a level to start your records')+'</p>')
   +'<p class="rnote">'+tl('🌍 لوحة العالم (أونلاين) جاية قريباً','🌍 Online world board coming soon')+'</p></div>'}
 function winHTML(c,g,t,up){const sr=starRows(),ns=sr.filter(r=>r[0]).length;STARS[mission]=Math.max(STARS[mission]||0,ns);
+ const cbn=chapBonus().map(([ch,a,b])=>'<div class="newrec">🎁 '+tl('الفصل '+ch+' كامل ⭐30/30','Chapter '+ch+' complete ⭐30/30')+'<small>🔓 '+tl('انفتحت المراحل '+a+'–'+b,'Unlocked levels '+a+'–'+b)+'</small></div>').join('');if(cbn)setTimeout(()=>{if(!play('record',.9))SND.win()},1600);
  const stars='<div class="stars">'+sr.map(r=>'<i class="'+(r[0]?'on':'')+'">★</i>').join('')+'</div>'+(ns<3?'<div class="srow">'+sr.filter(r=>!r[0]).map(r=>'<span>✗ '+r[1]+'</span>').join('')+'</div>':'');const rq=reqRows(mission).filter(r=>!r[0]).map(([o,x,h,w])=>'<div class="rq'+(o?' ok':'')+'"><span>'+(o?'✅ ':'🎯 ')+x.replace(/^🎯 /,'')+'</span>'+(w>1?'<i class="pb"><i style="width:'+Math.min(100,h/w*100)+'%"></i></i><em>'+Math.min(h,w)+'/'+w+'</em>':'')+'</div>').join('');
  const L=lvl(mission+1),nx=up?'<div class="nx">🔓 '+tl('المرحلة ','Level ')+(mission+1)+': <b>'+L.f+'</b></div>':'<div class="nx lock">🔒 '+tl('كمّل الشرط لتنفتح المرحلة الجاية','Complete the objective to unlock the next level')+'</div>';
  const tile=(v,k)=>'<div><b'+(/^\+?\d+$/.test(v)?' data-cu="'+v+'"':'')+'>'+v+'</b><small>'+k+'</small></div>';
- return stars+(window._RB&&_RB.length?'<div class="newrec">🏆 '+tl('رقم قياسي جديد!','New record!')+'<small>'+_RB.join('<br>')+'</small></div>':'')+'<div class="rw">'+tile('+'+c,ico('cash'))+tile('+'+g,ico('coin'))+tile(gems,ico('gem'))+tile(t+tl('ث','s'),'⏱️')+'</div>'+rq+nx}
+ return stars+cbn+(window._RB&&_RB.length?'<div class="newrec">🏆 '+tl('رقم قياسي جديد!','New record!')+'<small>'+_RB.join('<br>')+'</small></div>':'')+'<div class="rw">'+tile('+'+c,ico('cash'))+tile('+'+g,ico('coin'))+tile(gems,ico('gem'))+tile(t+tl('ث','s'),'⏱️')+'</div>'+rq+nx}
 /* أصوات النجوم + عدّاد الأرقام بشاشة الفوز */
 function winFx(){const on=[...document.querySelectorAll('#op .stars i')].map(i=>i.classList.contains('on'));on.forEach((o,i)=>{if(o)setTimeout(()=>{if(state!=='menu')tone(660+i*220,990+i*260,.16,.09,'triangle')},520+i*300)});
  for(const b of document.querySelectorAll('#op [data-cu]')){const s=b.dataset.cu,plus=s[0]==='+',n=+s.replace('+',''),t0=performance.now()+1150;b.textContent=(plus?'+':'')+0;

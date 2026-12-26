@@ -350,7 +350,7 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 #tmr b{font-size:17px}#tmr small{font-size:11px;font-weight:700}#tmr.warn{color:#ffd54a}#tmr.hot{color:#ff6b5a;animation:tmrp 1s infinite}#tmr.out{color:#ff6b5a;opacity:.85}
 @keyframes tmrp{50%{transform:scale(1.12)}}
 #grenB{position:fixed;right:210px;bottom:calc(env(safe-area-inset-bottom,0px) + 46px);width:58px;height:58px;border-radius:50%;border:1px solid var(--line,#fff4)!important;background:var(--glass,#000a)!important;padding:0;display:none;touch-action:none;align-items:center;justify-content:center;color:#fff;z-index:4}
-#grenB .ic{width:34px;height:34px}#grenB b{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:#e8b923;color:#111;font-size:12px;line-height:20px;text-align:center;padding:0 4px}
+#grenB .ic{width:34px;height:34px}#grenB.aim{background:#ff5a2a66!important;transform:scale(1.12)}#grenB b{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:#e8b923;color:#111;font-size:12px;line-height:20px;text-align:center;padding:0 4px}
 #grenB.cd{opacity:.45}#grenB.none{opacity:.35;filter:grayscale(1)}
 #gearP #rstB,#gearP #homeB{position:static;width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--glass);font-size:17px;padding:0;color:#fff;display:none}
 #gearP #rstB.ask,#gearP #homeB.ask{background:#c0392b;border-color:#fff;animation:tmrp .8s infinite}
@@ -6075,7 +6075,7 @@ const GRN={n:3,max:3,cd:0,list:[]},GRN_LV=2,GR_R=4.4;
 function grenOK(){return state==='play'&&mission>=GRN_LV&&!vehNow()&&!P.userData.climb&&!P.userData.swim&&!CHOP&&!SCOPE}
 function grenTarget(){const p=P.position;let best=null,bd=24;for(const e of en){if(e.hp<=0||e.wc)continue;const q=e.g.position,d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd&&d>2.5&&sight(p,q)){bd=d;best=e}}
  if(best)return{x:best.g.position.x,z:best.g.position.z};const ry=P.rotation.y;let d=13;while(d>3&&!free(p.x+Math.sin(ry)*d,p.z+Math.cos(ry)*d,.3))d-=1;return{x:p.x+Math.sin(ry)*d,z:p.z+Math.cos(ry)*d}}
-function grenThrow(){if(!grenOK()||GRN.n<=0||GRN.cd>0)return;const t=grenTarget(),p=P.position,dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);
+function grenThrow(tt){if(!grenOK()||GRN.n<=0||GRN.cd>0)return;const t=tt||grenTarget(),p=P.position,dx=t.x-p.x,dz=t.z-p.z,d=Math.hypot(dx,dz);
  P.rotation.y=Math.atan2(dx,dz);GRN.n--;GRN.cd=1;const g=new THREE.Group();const b=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),new THREE.MeshPhongMaterial({color:0x4f6a30,shininess:20}));b.scale.y=1.2;g.add(b);
  const c=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.08,8),new THREE.MeshPhongMaterial({color:0x9aa3ab}));c.position.y=.2;g.add(c);const L=new THREE.Mesh(new THREE.SphereGeometry(.035,6,4),new THREE.MeshBasicMaterial({color:0xff3322}));L.position.y=.26;g.add(L);
  const y0=p.y+1.7;g.position.set(p.x+Math.sin(P.rotation.y)*.4,y0,p.z+Math.cos(P.rotation.y)*.4);scene.add(g);
@@ -6087,13 +6087,31 @@ function grenBoom(o){const x=o.x1,z=o.z1;boomAt(x,.5,z,true);spark(x,.4,z,0x6a5a
  if(base&&base.hp>0&&Math.abs(x-base.position.x)<6&&Math.abs(z-base.position.z)<6)base.hp-=Math.max(4,base.hp*.25);
  for(let mi=mines.length-1;mi>=0;mi--){const m=mines[mi];if(Math.hypot(m.x-x,m.z-z)<GR_R){boomAt(m.x,.3,m.z,false);scene.remove(m.g);mines.splice(mi,1)}}
  const pd=Math.hypot(P.position.x-x,P.position.z-z);if(pd<GR_R*.8&&INV<=0&&!tankOn()){{const v=(o.foe?40*EDM():26)*(1-pd/(GR_R*.8))*armM();if(o.foe)pHit(v);else hp-=v}SND.hurt();if(o.foe)hurtDir(P.position.x-x,P.position.z-z)}}
-function grenTick(dt){GRN.cd=Math.max(0,GRN.cd-dt);for(let i=GRN.list.length-1;i>=0;i--){const o=GRN.list[i];
+function grenTick(dt){GRN.cd=Math.max(0,GRN.cd-dt);if(GAIM){if(grenOK())gaimDraw();else gaimEnd(false)}for(let i=GRN.list.length-1;i>=0;i--){const o=GRN.list[i];
   if(o.fuse<0){o.t+=dt;const k=Math.min(1,o.t/o.T);o.g.position.set(o.x0+(o.x1-o.x0)*k,o.y0*(1-k)+.15*k+Math.sin(k*Math.PI)*o.h,o.z0+(o.z1-o.z0)*k);o.g.rotation.x+=dt*12;o.g.rotation.z+=dt*7;if(k>=1){o.fuse=o.foe?1:.55;o.g.rotation.set(0,0,Math.PI/2);noise(.06,.12,2600,'bandpass')}}
   else{o.fuse-=dt;o.L.visible=Math.floor(o.fuse*14)%2===0;o.ring.material.opacity=.35+.3*Math.sin(o.fuse*30);if(o.fuse<=0){grenBoom(o);scene.remove(o.g);scene.remove(o.ring);GRN.list.splice(i,1)}}}
- const b=$('grenB'),on=grenOK();b.style.display=on?'flex':'none';if(on){if(!GRN.hint&&!localStorage.getItem('mk_ghint')&&MS.t>13){GRN.hint=1;localStorage.setItem('mk_ghint','1');toast(tl('💣 جديد: قنابل يدوية! اكبس الزر (أو G) بترميها عأقرب عدو. معك 3 بكل مرحلة','💣 New: hand grenades! Tap the button (or G) to throw at the nearest enemy. 3 per level'),6000)}txt('grenN',GRN.n);b.classList.toggle('none',GRN.n<=0);b.classList.toggle('cd',GRN.n>0&&GRN.cd>0);
+ const b=$('grenB'),on=grenOK();b.style.display=on?'flex':'none';if(on){if(!GRN.hint&&!localStorage.getItem('mk_ghint')&&MS.t>13){GRN.hint=1;localStorage.setItem('mk_ghint','1');toast(tl('💣 جديد: قنابل يدوية! اكبس الزر واسحب لتختار مكان الرمي، أو كبسة سريعة عأقرب عدو. معك 3 بكل مرحلة','💣 New: hand grenades! Press and drag the button to pick the spot, or tap to hit the nearest enemy. 3 per level'),6500)}txt('grenN',GRN.n);b.classList.toggle('none',GRN.n<=0);b.classList.toggle('cd',GRN.n>0&&GRN.cd>0);
   const now=performance.now();if(!(now<b._pt)){b._pt=now+700;const w=$('swap').getBoundingClientRect();if(w.width){b.style.right=Math.round(innerWidth-w.left+12)+'px';b.style.bottom=Math.round(innerHeight-w.bottom+(w.height-b.offsetHeight)/2)+'px'}}}}
-function grenClear(){for(const o of GRN.list){scene.remove(o.g);scene.remove(o.ring)}GRN.list.length=0;GRN.n=GRN.max;GRN.cd=0}
-$('grenB').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(GRN.n<=0)toast(tl('💣 خلصت القنابل، بترجع 3 بالمرحلة الجاية','💣 Out of grenades: 3 more next level'));grenThrow()});
+function grenClear(){if(typeof GAIM!=='undefined'&&GAIM)gaimEnd(false);for(const o of GRN.list){scene.remove(o.g);scene.remove(o.ring)}GRN.list.length=0;GRN.n=GRN.max;GRN.cd=0}
+/* التصويب بالسحب: كبسة وسحب = دايرة عالأرض + خط الطيران، بتشيل إصبعك بيرمي عليها. كبسة سريعة = أقرب عدو. ترجع عالزر وتشيل = إلغاء */
+let GAIM=null;const GA_K=.06,GA_MAX=20;
+function gaimMake(){const g=new THREE.Group(),M=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
+ const ring=new THREE.Mesh(new THREE.RingGeometry(GR_R-.18,GR_R,48),M(0xff5a2a,.85));ring.rotation.x=-Math.PI/2;const disc=new THREE.Mesh(new THREE.CircleGeometry(GR_R-.18,48),M(0xff5a2a,.16));disc.rotation.x=-Math.PI/2;
+ const dot=new THREE.Mesh(new THREE.CircleGeometry(.28,20),M(0xffffff,.9));dot.rotation.x=-Math.PI/2;dot.position.y=.01;const ring2=new THREE.Group();ring2.add(ring,disc,dot);ring2.renderOrder=5;
+ const dots=[];for(let i=0;i<16;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.09,6,4),M(0xffffff,.85));g.add(d);dots.push(d)}g.add(ring2);scene.add(g);return{g,ring:ring2,dots}}
+function gaimDraw(){const a=GAIM,p=P.position;let dx=a.x-p.x,dz=a.z-p.z,d=Math.hypot(dx,dz);
+ if(d>GA_MAX){a.x=p.x+dx/d*GA_MAX;a.z=p.z+dz/d*GA_MAX;dx=a.x-p.x;dz=a.z-p.z;d=GA_MAX}
+ a.v.ring.position.set(a.x,.07,a.z);const y0=p.y+1.7,h=2+d*.14;a.v.dots.forEach((o,i)=>{const t=(i+1)/(a.v.dots.length+1);o.position.set(p.x+dx*t,y0*(1-t)+h*4*t*(1-t)+.1,p.z+dz*t)});
+ a.v.ring.children[0].material.color.setHex(a.cancel?0x888888:0xff5a2a);a.v.dots.forEach(o=>o.visible=!a.cancel)}
+function gaimEnd(throwIt){const a=GAIM;if(!a)return;GAIM=null;scene.remove(a.v.g);$('grenB').classList.remove('aim');if(throwIt)grenThrow(a.moved?{x:a.x,z:a.z}:null)}
+$('grenB').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(GRN.n<=0){toast(tl('💣 خلصت القنابل، بترجع 3 بالمرحلة الجاية','💣 Out of grenades: 3 more next level'));return}
+ if(!grenOK()||GRN.cd>0||GAIM)return;try{e.target.closest('button').setPointerCapture(e.pointerId)}catch(_){}
+ const t=grenTarget();GAIM={id:e.pointerId,sx:e.clientX,sy:e.clientY,bx:t.x,bz:t.z,x:t.x,z:t.z,moved:0,cancel:0,v:gaimMake()};$('grenB').classList.add('aim');gaimDraw()});
+$('grenB').addEventListener('pointermove',e=>{const a=GAIM;if(!a||e.pointerId!==a.id)return;e.preventDefault();const dx=e.clientX-a.sx,dy=e.clientY-a.sy;if(Math.hypot(dx,dy)>10)a.moved=1;
+ const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=Math.cos(camYaw),rz=-Math.sin(camYaw);a.x=a.bx+(rx*dx-fx*dy)*GA_K;a.z=a.bz+(rz*dx-fz*dy)*GA_K;
+ const r=$('grenB').getBoundingClientRect();a.cancel=a.moved&&e.clientX>r.left-6&&e.clientX<r.right+6&&e.clientY>r.top-6&&e.clientY<r.bottom+6;gaimDraw()});
+$('grenB').addEventListener('pointerup',e=>{const a=GAIM;if(!a||e.pointerId!==a.id)return;e.preventDefault();e.stopPropagation();gaimEnd(!a.cancel);if(a.cancel)toast(tl('↩️ لغيت الرمية','↩️ Throw cancelled'),1200)});
+$('grenB').addEventListener('pointercancel',()=>gaimEnd(false));
 addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='g')grenThrow()});
 /* ===== إعادة المرحلة والرجوع للشاشة الرئيسية بنص اللعب (كبستين للتأكيد، لحتى ما تنكبس بالغلط) ===== */
 const playing=()=>state==='play'||state==='fall'||state==='drop';

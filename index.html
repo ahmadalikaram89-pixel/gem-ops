@@ -7051,7 +7051,7 @@ function loadSea(){if(loadSea.l)return;loadSea.l=1;const done=()=>{if(state!=='m
 function seaSpawn(){
  if(!BOAT&&SEAM.boat){const m=SEAM.boat.clone();m.position.set(59,-.35,30);scene.add(m);BOAT={m,on:false,h:Math.PI/2,v:0,hp:200,dead:false};m.rotation.y=BOAT.h}
  if(!SHIP&&SEAM.ship){const m=SEAM.ship.clone();m.position.set(SHIPX,-2.2,SHIPZ);scene.add(m);SHIP={m,hp:300,max:300,cd:5,down:false,t:0,q:4}}
- if(!RIBS.length&&SEAM.rib&&!seaSpawn.r){seaSpawn.r=1;[[75,-50],[75,40],[20,75]].forEach(([x,z],i)=>{const m=SEAM.rib.clone();m.position.set(x,-.45,z);scene.add(m);RIBS.push({m,hp:45,wp:i*2,cd:rnd(1,3),h:0,sink:0})})}
+ if(!RIBS.length&&SEAM.rib&&!seaSpawn.r){seaSpawn.r=1;[[75,-50],[75,40],[20,75]].forEach(([x,z],i)=>{const m=SEAM.rib.clone();m.position.set(x,-.45,z);scene.add(m);const tg=new THREE.Mesh(INTEL,new THREE.MeshBasicMaterial({color:0xff3b30,fog:false})),ws=m.scale.x||1;tg.scale.setScalar(6/ws);tg.position.y=6/ws;m.add(tg);RIBS.push({m,hp:45,wp:i*2,cd:rnd(1,3),h:0,sink:0,tg})})}
  if(SEAM.pby&&!seaSpawn.p){seaSpawn.p=1;const m=SEAM.pby.clone();m.position.set(76,-.6,-48);m.rotation.y=.9;scene.add(m);RIBS.deco=m}}
 function seaClear(){if(BOAT){scene.remove(BOAT.m);if(BOAT.on){engineStop();P.visible=true}}BOAT=null;if(SHIP)scene.remove(SHIP.m);SHIP=null;RIBS.forEach(r=>scene.remove(r.m));if(RIBS.deco)scene.remove(RIBS.deco);RIBS.deco=null;RIBS.length=0;seaSpawn.r=seaSpawn.p=0;sty('boatB','display','none')}
 const nearBoat=()=>BOAT&&!BOAT.dead&&!BOAT.on&&dd(P.position,BOAT.m.position)<6.5&&!P.userData.climb&&!(CAR&&CAR.on)&&!heliOn()&&!jetOn()&&!tankOn();
@@ -7075,11 +7075,13 @@ function seaTick(dt){const t=performance.now()/1000,pp=P.position;
  if(BOAT&&!BOAT.on&&!BOAT.dead){BOAT.m.position.y=-.35+Math.sin(t*2)*.05}
  if(RIBS.deco)RIBS.deco.position.y=-.6+Math.sin(t*1.3)*.08;
  for(let i=RIBS.length-1;i>=0;i--){const r=RIBS[i],m=r.m;
-  if(r.hp<=0){if(!r.sink){r.sink=1;MS.ribk=(MS.ribk||0)+1;cash+=60;boomAt(m.position.x,.8,m.position.z,true);toast('🚤 غرّقت زورق عدو! +60 💵')}m.position.y-=dt*.8;m.rotation.z+=dt*.3;if(m.position.y<-4){scene.remove(m);RIBS.splice(i,1)}continue}
+  if(r.hp<=0){if(!r.sink){r.sink=1;if(r.tg)r.tg.visible=false;MS.ribk=(MS.ribk||0)+1;cash+=60;boomAt(m.position.x,.8,m.position.z,true);toast('🚤 غرّقت زورق عدو! +60 💵')}m.position.y-=dt*.8;m.rotation.z+=dt*.3;if(m.position.y<-4){scene.remove(m);RIBS.splice(i,1)}continue}
   const dP=dd(m.position,pp),chase=dP<38&&state==='play';let tx,tz;
-  if(chase){const a=Math.atan2(m.position.x-pp.x,m.position.z-pp.z)+dt*.4;tx=pp.x+Math.sin(a)*13;tz=pp.z+Math.cos(a)*13}else{const w=RIBWP[r.wp%RIBWP.length];tx=w[0];tz=w[1];if(Math.hypot(tx-m.position.x,tz-m.position.z)<4)r.wp=(r.wp+1)%RIBWP.length}
+  if(chase){const a=Math.atan2(m.position.x-pp.x,m.position.z-pp.z)+dt*.4;tx=pp.x+Math.sin(a)*13;tz=pp.z+Math.cos(a)*13}else{/* الطريق رايح جاي عالبحر (مش لفّة): من آخر نقطة ما في بحر لأول نقطة، فكانت الزوارق تنزلق لبرّا الخريطة */
+   if(!r.dir)r.dir=1;if(Math.hypot(m.position.x,m.position.z)>104||m.position.x<-62){let bi=0,bd=1e9;RIBWP.forEach((w,k)=>{const d=Math.hypot(w[0]-m.position.x,w[1]-m.position.z);if(d<bd){bd=d;bi=k}});r.wp=bi}
+   r.wp=clamp(r.wp,0,RIBWP.length-1);const w=RIBWP[r.wp];tx=w[0];tz=w[1];if(Math.hypot(tx-m.position.x,tz-m.position.z)<4){if(r.wp+r.dir<0||r.wp+r.dir>=RIBWP.length)r.dir=-r.dir;r.wp+=r.dir}}
   const want=Math.atan2(tx-m.position.x,tz-m.position.z),d=Math.atan2(Math.sin(want-r.h),Math.cos(want-r.h));r.h+=clamp(d,-1,1)*1.6*dt;
-  const q={x:m.position.x+Math.sin(r.h)*10*dt,z:m.position.z+Math.cos(r.h)*10*dt};if(seaOK(q)&&!(BOAT&&dd(q,BOAT.m.position)<4)){m.position.x=q.x;m.position.z=q.z}else r.h+=dt*2;
+  const q={x:m.position.x+Math.sin(r.h)*10*dt,z:m.position.z+Math.cos(r.h)*10*dt};if(seaOK(q)&&Math.hypot(q.x,q.z)<106&&q.x>-64&&!(BOAT&&dd(q,BOAT.m.position)<4)){m.position.x=q.x;m.position.z=q.z}else r.h+=dt*2;
   m.position.y=-.45+Math.sin(t*2+i)*.06;m.rotation.set(0,r.h,Math.sin(t*1.6+i)*.05);if(Math.random()<.4)spark(m.position.x-Math.sin(r.h)*3.5,.15,m.position.z-Math.cos(r.h)*3.5,0xe8f6ff,2,1.5,.4,.7);
   r.cd-=dt;if(r.cd<=0&&dP<34&&state==='play'){r.cd=rnd(1.8,2.8);for(let k=0;k<3;k++)setTimeout(()=>{if(r.hp<=0||state!=='play')return;const ax=P.position.x-m.position.x,az=P.position.z-m.position.z,l=Math.hypot(ax,az)||1;shoot({x:m.position.x,y:0,z:m.position.z},ax/l,az/l,false,1,.07,null,0);bul[bul.length-1].pd=3;bul[bul.length-1].t=1.4},k*130)}}
  if(SHIP&&!SHIP.down){const S=SHIP;S.m.position.y=-2.2+Math.sin(t*.8)*.1;S.m.rotation.z=Math.sin(t*.6)*.015;

@@ -6981,12 +6981,13 @@ function airBlast(p,team){boomAt(p.x,Math.max(.6,p.y),p.z,true);if(!team){if(jet
  for(const r of RIBS)if(r.hp>0&&dd(r.m.position,p)<5)r.hp-=45;if(SHIP&&!SHIP.down&&inShip(p.x,p.z,3))SHIP.hp-=50;
  if(!jetOn()&&dd(P.position,p)<2.5&&p.y<3){hp-=12*armM();SND.hurt()}}
 function jetFly(dt,mx,mz){const J=JET,m=J.m,cc=Math.cos(camYaw),sn=Math.sin(camYaw),wx=mx*cc+mz*sn,wz=mz*cc-mx*sn,l=Math.min(1,Math.hypot(wx,wz));
- if(J.spT==null)J.spT=30;J.spT=clamp(J.spT+altIn()*dt*12,16,45);J.v+=clamp(J.spT-J.v,-dt*8,dt*(J.v<10?9:6));let turnR=0,pit=0;
+ if(J.spT==null)J.spT=30;J.spT=clamp(J.spT+altIn()*dt*12,16,45);const hard=J.up&&Math.abs(mx)>.55,vt=hard?Math.min(J.spT,24):J.spT; /* بالدورة الحادة بتخفّف سرعتها لحالها لتلف بمساحة أصغر */
+ J.v+=clamp(vt-J.v,-dt*(hard?14:8),dt*(J.v<10?9:6));let turnR=0,pit=0;
  if(!J.up){if(J.v>13){J.alt+=dt*9;pit=.5;if(J.alt>=12)J.up=1}} /* الإقلاع لحالو، بعدين التحكم كلّه إلك */
  else{pit=Math.abs(mz)>.12?-mz:0;J.alt=clamp(J.alt+pit*dt*12,8,70)}
  const r=Math.hypot(m.position.x,m.position.z);if(r>MAPR+55){const want=Math.atan2(-m.position.x,-m.position.z),d=Math.atan2(Math.sin(want-J.h),Math.cos(want-J.h));turnR=clamp(d*2,-1,1)*1.25}
- else if(J.alt>4&&Math.abs(mx)>.12)turnR=-mx*1.3;J.h+=turnR*dt;if(J.up)chase(J.h,dt,1.5)
- m.position.x+=Math.sin(J.h)*J.v*dt;m.position.z+=Math.cos(J.h)*J.v*dt;m.position.y=J.alt;m.rotation.set(0,J.h-Math.PI/2,0);m.rotateX(-turnR*.5);m.rotateZ(pit*.25);
+ else if(J.alt>4&&Math.abs(mx)>.08){const k=Math.sign(mx)*Math.pow(Math.min(1,Math.abs(mx)),.8);turnR=-k*2.4}J.tr=(J.tr||0)+(turnR-(J.tr||0))*Math.min(1,dt*6);turnR=J.tr;J.h+=turnR*dt;if(J.up)chase(J.h,dt,3.2)
+ m.position.x+=Math.sin(J.h)*J.v*dt;m.position.z+=Math.cos(J.h)*J.v*dt;m.position.y=J.alt;m.rotation.set(0,J.h-Math.PI/2,0);m.rotateX(-turnR*.42);m.rotateZ(pit*.25);
  engineVol(.14+J.v*.006,.8+J.v*.009);P.position.set(m.position.x,J.alt+.3,m.position.z);
  J.cd-=dt;const t=jetTarget();lockMark(t.o?t:null,dt);
  if((fb||K[' '])&&J.cd<=0&&J.alt>6){J.cd=.6;J.wing=-(J.wing||1);play('missile',.7,rnd(.93,1.08)); /* صاروخين موجّهين من الجناحين */

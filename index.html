@@ -7459,7 +7459,7 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
  S.A.Idle.setEffectiveWeight(wI*(1-cl));S.A.Walk.setEffectiveWeight(wW*(1-cl));S.A.Run.setEffectiveWeight(wR*(1-cl));S.mx.update(u.dying?0:dt);
  if(!g.visible||u.dying)return;
  /* الأعداء البعاد: بلا IK لتخفيف الحمل */
- if(g!==P&&dd(g.position,P.position)>38)return;
+ if(g!==P&&dd(g.position,P.position)>(SCOPE?38*SZW[wi]:38))return; /* بالسكوب منشوفهن من قريب: لازم الإيدين على السلاح */
  /* الحوض والإجرين بيلفّوا لجهة المشي، والصدر بيرجع يلف لجهة التصويب (موزّع عالضهر) */
  {const ly=(u.lyaw||0)*(1-cl)*(1-(u.pr||0))*(u.ride?0:1),B=S.b;if(Math.abs(ly)>.01&&B.hp&&B.sp0){rotW(B.hp,UPV,ly);rotW(B.sp0,UPV,-ly*.45);if(B.sp1)rotW(B.sp1,UPV,-ly*.3);if(B.sp)rotW(B.sp,UPV,-ly*.25)}}
  /* وضعيات من الكود فوق حركة المشي: جلوس، مشي محني، قفز، انبطاح */
@@ -7482,7 +7482,7 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
  const rear=u.hand<0?[b.ra,b.rf,b.rh,-1]:[b.la,b.lf,b.lh,1],front=u.hand<0?[b.la,b.lf,b.lh,1]:[b.ra,b.rf,b.rh,-1];
  [[0,rear],[1,front]].forEach(([k,[s,e,h,side]])=>{if(!s)return;const T=q.localToWorld(_G.copy(gp[k]));
   s.getWorldPosition(_Pl);if(k===1)reach(S,s,e,h,T,q.localToWorld(_v2.copy(gp[0])));_Pl.add(g.localToWorld(_v1.set(side*.45,-.7,-.3)).sub(g.position));ik2(s,e,h,T.clone(),_Pl.clone());
-  if(g===P||dd(g.position,P.position)<16)grasp(g,S,h,q,k,side)})}
+  if(g===P||dd(g.position,P.position)<(SCOPE?16*SZW[wi]:16))grasp(g,S,h,q,k,side)})}
 /* إذا المسكة القدامية أبعد من طول الإيد، منقرّبها عالسبطانة باتجاه المقبض لحتى ما تنمط الإيد عالفاضي */
 function reach(S,s,e,h,T,T0){if(!S.al)S.al=s.getWorldPosition(_A).distanceTo(e.getWorldPosition(_B))+_B.distanceTo(h.getWorldPosition(_C));const R=S.al*.94;
  s.getWorldPosition(_A);if(_A.distanceTo(T)<=R)return;_v1.subVectors(T0,T);const a=_v1.lengthSq(),_d=_v2.subVectors(T,_A),bq=2*_d.dot(_v1),c=_d.lengthSq()-R*R,D=bq*bq-4*a*c;

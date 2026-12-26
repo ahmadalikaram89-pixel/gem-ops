@@ -301,6 +301,19 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 @keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 #ov{animation:ovIn .28s ease-out}
 #ov .card{animation:cardIn .32s cubic-bezier(.2,.9,.3,1.15)}
+/* شاشة الفوز: النجوم بتطلع وحدة ورا التانية، والأسطر بتدخل بالتدريج */
+@keyframes starIn{0%{opacity:0;transform:scale(.2) rotate(-40deg)}60%{opacity:1;transform:scale(1.35) rotate(8deg)}100%{opacity:1;transform:none}}
+@keyframes starGlow{0%{text-shadow:0 0 0 #ffb300}40%{text-shadow:0 0 26px #ffd54a,0 0 50px #ffb300aa}100%{text-shadow:0 0 14px #ffb30088,0 2px 6px #0006}}
+@keyframes rowIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.stars i{display:inline-block;animation:starIn .5s cubic-bezier(.2,1.3,.4,1) both}
+.stars i:not(.on){filter:grayscale(1) brightness(.45);opacity:.6}.stars i:nth-child(1){animation-delay:.3s}.stars i:nth-child(2){animation-delay:.6s}.stars i:nth-child(3){animation-delay:.9s}
+.stars i.on{animation:starIn .5s cubic-bezier(.2,1.3,.4,1) both,starGlow .9s ease-out both}
+.stars i.on:nth-child(1){animation-delay:.3s,.3s}.stars i.on:nth-child(2){animation-delay:.6s,.6s}.stars i.on:nth-child(3){animation-delay:.9s,.9s}
+#op .srow span,#op .rw div,#op .rq,#op .nx,#op .newrec{animation:rowIn .38s ease-out both}
+#op .srow span:nth-child(1){animation-delay:.45s}#op .srow span:nth-child(2){animation-delay:.75s}#op .srow span:nth-child(3){animation-delay:1.05s}
+#op .rw div:nth-child(1){animation-delay:1.15s}#op .rw div:nth-child(2){animation-delay:1.25s}#op .rw div:nth-child(3){animation-delay:1.35s}#op .rw div:nth-child(4){animation-delay:1.45s}
+#op .rq{animation-delay:1.55s}#op .nx{animation-delay:1.7s}#op .newrec{animation-delay:1.1s}
+#ov .card button{transition:transform .12s ease,filter .12s}#ov .card button:active{transform:scale(.95);filter:brightness(1.15)}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:30;transition:opacity .45s ease}
 #fade.on{opacity:1;transition:none}
 @media (prefers-reduced-motion:reduce){#ov,#ov .card{animation:none}}
@@ -7078,11 +7091,15 @@ function recHTML(){const ts=Object.entries(REC.t).map(([m,t])=>[+m,t]).sort((a,b
 function winHTML(c,g,t,up){const sr=starRows(),ns=sr.filter(r=>r[0]).length;STARS[mission]=Math.max(STARS[mission]||0,ns);
  const stars='<div class="stars">'+sr.map(r=>'<i class="'+(r[0]?'on':'')+'">★</i>').join('')+'</div><div class="srow">'+sr.map(r=>'<span class="'+(r[0]?'on':'')+'">'+(r[0]?'✓ ':'✗ ')+r[1]+'</span>').join('')+'</div>';const rq=reqRows(mission).map(([o,x,h,w])=>'<div class="rq'+(o?' ok':'')+'"><span>'+(o?'✅ ':'🎯 ')+x.replace(/^🎯 /,'')+'</span>'+(w>1?'<i class="pb"><i style="width:'+Math.min(100,h/w*100)+'%"></i></i><em>'+Math.min(h,w)+'/'+w+'</em>':'')+'</div>').join('');
  const L=lvl(mission+1),nx=up?'<div class="nx">🔓 '+tl('المرحلة ','Level ')+(mission+1)+': <b>'+L.f+'</b><small>📍 '+THEMES[themeOf(mission+1)].n+' · '+(L.news||'').split('\n')[0]+'</small></div>':'<div class="nx lock">🔒 '+tl('كمّل الشرط لتنفتح المرحلة الجاية','Complete the objective to unlock the next level')+'</div>';
- const tile=(v,k)=>'<div><b>'+v+'</b><small>'+k+'</small></div>';
+ const tile=(v,k)=>'<div><b'+(/^\+?\d+$/.test(v)?' data-cu="'+v+'"':'')+'>'+v+'</b><small>'+k+'</small></div>';
  return stars+(window._RB&&_RB.length?'<div class="newrec">🏆 '+tl('رقم قياسي جديد!','New record!')+'<small>'+_RB.join('<br>')+'</small></div>':'')+'<div class="rw">'+tile('+'+c,ico('cash'))+tile('+'+g,ico('coin'))+tile(gems,ico('gem'))+tile(t+tl('ث','s'),'⏱️')+'</div>'+rq+nx}
+/* أصوات النجوم + عدّاد الأرقام بشاشة الفوز */
+function winFx(){const on=[...document.querySelectorAll('#op .stars i')].map(i=>i.classList.contains('on'));on.forEach((o,i)=>{if(o)setTimeout(()=>{if(state!=='menu')tone(660+i*220,990+i*260,.16,.09,'triangle')},520+i*300)});
+ for(const b of document.querySelectorAll('#op [data-cu]')){const s=b.dataset.cu,plus=s[0]==='+',n=+s.replace('+',''),t0=performance.now()+1150;b.textContent=(plus?'+':'')+0;
+  const st=()=>{const k=clamp((performance.now()-t0)/700,0,1),e=1-Math.pow(1-k,3);b.textContent=(plus?'+':'')+Math.round(n*e);if(k<1&&b.isConnected)requestAnimationFrame(st)};requestAnimationFrame(st)}}
 function win(){MS.won=true;const RB=window._RB=recWin(Math.round(H.time));if(RB.length)setTimeout(()=>{if(!play('record',.9))SND.win()},900);if(DTH[mission]){delete DTH[mission];try{localStorage.setItem('mk_dth',JSON.stringify(DTH))}catch(e){}}const c=150*mission,g=3*mission,t=Math.round(H.time),bonus=Math.max(5,30-Math.floor(t/6));{const ns=starRows().filter(r=>r[0]).length;dayAdd('win',1);dayAdd('star3',ns===3?1:0);dayAdd('fast',MS.t<120+phExtra()?1:0);dayAdd('hp',MS.minHp>=.5?1:0)}cash+=c;gold+=g+bonus;gems++;hud();const up=UNL=reqOk(mission);if(up)TOP=Math.max(TOP,mission+1);loadChar(up?chOf(mission+1):wantChar());if(up)TWCP=0;SND.win();setUV(false);toolUI();
  if(mission>=100&&ENDC){save();CG.call('game','gameplayStop');endScene();return}
- show('✅ '+tl('تمت المهمة ','Mission complete ')+mission,winHTML(c,g+bonus,t,up),up?'تابع للمرحلة التالية 🕳️':'عيد المرحلة 🔁',openPortal);save();offerShop(false);offerDouble(c,g+bonus);CG.call('game','gameplayStop');CG.call('game','happytime')}
+ show('✅ '+tl('تمت المهمة ','Mission complete ')+mission,winHTML(c,g+bonus,t,up),up?'تابع للمرحلة التالية 🕳️':'عيد المرحلة 🔁',openPortal);winFx();save();offerShop(false);offerDouble(c,g+bonus);CG.call('game','gameplayStop');CG.call('game','happytime')}
 /* ===== الانتقال بين المراحل: حفرة ثم سقوط من السماء وفتح المظلة ===== */
 let hole=null,sky=[],vfall=0,windT=0;
 const intoHole=()=>{if(!hole||!UNL||P.userData.climb||dd(P.position,hole.m.position)>=1.5)return false;setScope(false);state='dive';T=0;SND.chute();return true};

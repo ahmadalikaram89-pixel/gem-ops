@@ -5144,7 +5144,20 @@ const gate={open:false,c:{x:0,z:GZ,hx:2.5,hz:.45,low:false,fort:1,h:2.9},doors:[
 cov.push(gate.c);
 function openGate(blown){if(gate.open)return;gate.open=true;if(!blown)SND.gate();const i=cov.indexOf(gate.c);if(i>=0)cov.splice(i,1);
  for(const d of gate.doors){d.h.rotation.y=-d.s*1.75;d.h.visible=!blown}}
-function closeGate(){gate.open=false;if(!cov.includes(gate.c))cov.push(gate.c);for(const d of gate.doors){d.h.rotation.y=0;d.h.visible=true}}
+/* الباب بيتكسّر لقطع: ألواح خشب بأطوال مختلفة وقطع حديد، بتطير باتجاه الضربة وبتوقع وبتضل مرمية عالأرض */
+const GWR=[];const GWG=new THREE.BoxGeometry(1,1,1);let GWM=null;
+function gateWreck(dx,dz,pow){if(!GWM)GWM=[M_wood&&M_wood.isMaterial?M_wood:new THREE.MeshPhongMaterial({color:0x6b4a2a}),new THREE.MeshPhongMaterial({color:0x33363a,shininess:40})];
+ const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const add=(mat,w,h,d,x,y,z,s)=>{const m=new THREE.Mesh(GWG,mat);m.rotation.order='YXZ';m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=true;scene.add(m);
+  GWR.push({m,vx:dx*pow*rnd(.5,1.1)+s*rnd(.5,2.5)+rnd(-1,1),vz:dz*pow*rnd(.5,1.1)+rnd(-1,1),vy:rnd(2,5.5),ax:rnd(-9,9),ay:rnd(-6,6),az:rnd(-9,9),hh:Math.min(w,h,d)/2,rest:0,fx:Math.random()<.5?1:-1})};
+ for(const s of [-1,1]){const hx=s*2.45;for(let i=0;i<5;i++){const x=hx-s*(i*.48+.24),cut=rnd(.7,2.2);add(GWM[0],.44,cut,.28,x,cut/2,GZ,s);add(GWM[0],.44,2.9-cut,.28,x,cut+(2.9-cut)/2,GZ,s)}
+  for(const y of [.55,1.5,2.45]){const cut=rnd(.7,1.7);add(GWM[1],cut,.16,.36,hx-s*cut/2,y,GZ,s);add(GWM[1],2.4-cut,.16,.36,hx-s*(cut+(2.4-cut)/2),y,GZ,s)}}}
+function gateWreckTick(dt){for(const o of GWR){const m=o.m;if(o.rest>=1)continue;
+ if(!o.rest){o.vy-=20*dt;m.position.x+=o.vx*dt;m.position.y+=o.vy*dt;m.position.z+=o.vz*dt;m.rotation.x+=o.ax*dt;m.rotation.y+=o.ay*dt;m.rotation.z+=o.az*dt;
+  if(m.position.y<=o.hh+.05&&o.vy<0){if(Math.abs(o.vy)>3){o.vy*=-.3;o.vx*=.55;o.vz*=.55;o.ax*=.5;o.az*=.5;m.position.y=o.hh+.05}else{o.rest=.01;const W=a=>Math.atan2(Math.sin(a),Math.cos(a));m.rotation.x=W(m.rotation.x);m.rotation.z=W(m.rotation.z);const pl=m.scale.y>m.scale.x,x=m.rotation.x;o.tx=pl?(x>=0?1:-1)*Math.PI/2:(Math.abs(x)<Math.PI/2?0:Math.sign(x)*Math.PI);o.tz=Math.abs(m.rotation.z)<Math.PI/2?0:Math.sign(m.rotation.z)*Math.PI}}}
+ else{o.rest=Math.min(1,o.rest+dt*3);const k=Math.min(1,dt*10);m.position.x+=o.vx*dt*.3;m.position.z+=o.vz*dt*.3;m.rotation.x+=(o.tx-m.rotation.x)*k;m.rotation.z+=(o.tz-m.rotation.z)*k;
+  const lie=m.scale.y>m.scale.x?Math.min(m.scale.z,m.scale.x)/2:Math.min(m.scale.y,m.scale.z)/2;m.position.y+=(lie+.01-m.position.y)*k}}}
+function gateWreckClear(){for(const o of GWR)scene.remove(o.m);GWR.length=0}
+function closeGate(){gateWreckClear();gate.open=false;if(!cov.includes(gate.c))cov.push(gate.c);for(const d of gate.doors){d.h.rotation.y=0;d.h.visible=true}}
 /* صخور */
 /* صخور طبيعية: كرة منبعجة بشكل عشوائي بدل شكل النرد */
 const rockGs=[0,1,2].map(k=>{const g=new THREE.IcosahedronGeometry(1,2),pa=g.attributes.position,v=new THREE.Vector3(),seed=k*17.3;
@@ -5475,7 +5488,7 @@ function dustTick(dt){for(const o of DST)if(o.t>0){o.t-=dt;const k=1-o.t/o.L,s=o
  if(typeof horseOn==='function'&&horseOn()&&HRS){const p=HRS.m.position;if(far(DSL.h,p,8))DSL.h={x:p.x,z:p.z};else if(far(DSL.h,p,1.3)){if(Math.abs(HRS.v)>4)puff(p.x-Math.sin(HRS.h)*.9,.3,p.z-Math.cos(HRS.h)*.9,.5,1.7,.8,.45,rnd(-.3,.3),rnd(-.3,.3),.4);DSL.h={x:p.x,z:p.z}}}else DSL.h=null;
  /* الهليكوبتر قريبة من الأرض: الهوا بيطيّر غبار حواليها */
  if(typeof heliOn==='function'&&heliOn()&&HELI&&HELI.alt>.4&&HELI.alt<8){DSL.ht-=dt;if(DSL.ht<=0){DSL.ht=.05;const a=Math.random()*6.28,r=rnd(1.5,3),p=HELI.m.position,k=1-HELI.alt/8;puff(p.x+Math.cos(a)*r,.3,p.z+Math.sin(a)*r,.8,3.2,1,.5*k,Math.cos(a)*7*k,Math.sin(a)*7*k,.3)}}}
-function gunFxTick(dt){dustTick(dt);for(const o of MZ)if(o.t>0){o.t-=dt;o.sp.material.opacity=Math.max(0,o.t/.06);if(o.t<=0)o.sp.visible=false}
+function gunFxTick(dt){dustTick(dt);if(GWR.length)gateWreckTick(dt);for(const o of MZ)if(o.t>0){o.t-=dt;o.sp.material.opacity=Math.max(0,o.t/.06);if(o.t<=0)o.sp.visible=false}
  for(const c of CS)if(c.t>0){c.t-=dt;const p=c.m.position;if(p.y>.03){c.vy-=18*dt;p.x+=c.vx*dt;p.y=Math.max(.03,p.y+c.vy*dt);p.z+=c.vz*dt;c.m.rotation.x+=dt*18;c.m.rotation.z+=dt*11;if(p.y<=.03){c.vy=0;c.vx*=.2;c.vz*=.2;c.m.rotation.set(Math.PI/2,0,Math.random()*6)}}if(c.t<=0)c.m.visible=false}}
 const SPM={};function spark(x,y,z,color,n,sp,life,size){if(QM==='low')n=Math.ceil(n/2);const m=SPM[color]||(SPM[color]=new THREE.MeshBasicMaterial({color}));for(let i=0;i<n;i++){const o=new THREE.Mesh(geo('p',()=>new THREE.BoxGeometry(.12,.12,.12)),m);o.position.set(x,y,z);o.scale.setScalar(size||1);scene.add(o);fxs.push({m:o,vx:rnd(-sp,sp),vy:rnd(0,sp),vz:rnd(-sp,sp),t:rnd(life*.5,life)})}}
 /* ===== انفجارات حقيقية: كرة نار مضيئة بتكبر وبتطفى، دخان أسود بيطلع ويتوسّع، موجة ضغط عالأرض، شرارات، وأثر حريق ===== */
@@ -5547,7 +5560,7 @@ function breachUpdate(dt){const b=breach;if(!b)return;b.t-=dt;b.tick-=dt;b.f.vis
  if(b.t>0)return;
  if(b.type==='bomb'){const p=b.m.position;SND.boom();blast3d(0,1.2,GZ,1.4);spark(0,1,GZ,0x6a4a28,12,8,1.4,1.6);
   if(dd(p,P.position)<4.5){hp=Math.max(1,hp-30);SND.hurt();toast('💥 كنت قريب كتير! −30 صحة')}else toast('💥 انفتح الباب، اقتحم!');
-  openGate(true);scene.remove(b.m);breach=null}
+  openGate(true);gateWreck(0,-1,9);scene.remove(b.m);breach=null}
  else if(!b.active){b.active=true;b.t=10;openGate(false);toast('📻 الأعداء طالعين من السور!')}
  else{scene.remove(b.m);breach=null;toast('⚠️ انتبهوا للخدعة!')}}
 function breachUI(){const on=state==='play'&&!gate.open&&!breach,bomb=on&&dd(P.position,{x:0,z:GZ+1})<=4.5,lu=on&&dd(P.position,GP)<=28&&!inFort(P.position);
@@ -6698,7 +6711,7 @@ function altUI(){const hl=heliOn()&&!HELI.land,j=jetOn(),on=state==='play'&&(hl|
 /* اقتحام باب القاعدة بالشاحنة (أو الدبابة): إذا ضربته بسرعة بينكسر وبتطير درفاته، وإذا كنت بطيء بتخبط وبس */
 function ramGate(c,np,fr,minV){if(!gate||gate.open||!cov.includes(gate.c))return;const fx=np.x+Math.sin(c.h)*Math.sign(c.v||1)*fr,fz=np.z+Math.cos(c.h)*Math.sign(c.v||1)*fr,g=gate.c;
  if(Math.abs(fx-g.x)>g.hx+.6||Math.abs(fz-g.z)>g.hz+.9)return;const v=Math.abs(c.v),need=minV||7;
- if(v>=need){openGate(true);if(breach){scene.remove(breach.m);breach=null}breachUI();MS.ram=1;
+ if(v>=need){openGate(true);gateWreck(Math.sin(c.h)*Math.sign(c.v),Math.cos(c.h)*Math.sign(c.v),Math.min(12,v*.8));if(breach){scene.remove(breach.m);breach=null}breachUI();MS.ram=1;
   for(const d of gate.doors){const w=d.h.getWorldPosition(new THREE.Vector3());spark(w.x,1.4,w.z,0x6b4a2a,14,7,1.5,1.4);spark(w.x,1,w.z,0x8a8a8a,8,6,1.2,1.1)}
   play('impact',.9,.6);SND.boom();shakeT=Math.max(shakeT||0,.45);buzz(120);c.v*=.55;c.hp-=minV?0:15;toast(tl('🚚💥 كسرت باب القاعدة! اقتحم','🚚💥 You smashed the gate! Storm in'))}
  else if(!(ramGate.t>performance.now())){ramGate.t=performance.now()+4000;play('impact',.6,.8);shakeT=Math.max(shakeT||0,.15);toast(tl('🚚 أسرع أكتر لتكسر الباب!','🚚 Hit it faster to break the gate!'))}}

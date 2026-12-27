@@ -205,7 +205,7 @@ body.desk #wrap{cursor:crosshair}
 #keys h3{margin:0;color:#ffd45a;font-size:20px}#keys small{opacity:.6}
 #keys .kg{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;background:#0d131bdd;border:1px solid #ffd45a55;border-radius:16px;padding:16px 20px;max-width:min(720px,94vw)}
 #keys .kg div{display:flex;align-items:center;gap:10px;font-size:14px}
-#keys kbd{min-width:44px;text-align:center;padding:3px 8px;border-radius:7px;background:#2a3340;border:1px solid #fff4;border-bottom-width:3px;font:700 12px ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;direction:ltr}
+#keys kbd.ps{font:900 18px system-ui,sans-serif;padding:0 8px}#keys kbd{min-width:44px;text-align:center;padding:3px 8px;border-radius:7px;background:#2a3340;border:1px solid #fff4;border-bottom-width:3px;font:700 12px ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;direction:ltr}
 #intro.v2 #ikeys i{font-style:normal;font-size:20px}
 
 /* ===== الدخول السينمائي والشاشة الرئيسية الجديدة ===== */
@@ -8584,6 +8584,8 @@ document.addEventListener('pointerup',e=>{const b=e.target.closest&&e.target.clo
 /* ===== يد التحكم (Xbox / PlayStation / أي يد بالترتيب القياسي) =====
    العصا اليسار حركة · اليمين كاميرا · RT إطلاق · LT سكوب · A قفز/تسلّق/إنزال/مظلة · B جلوس · ↓ انبطاح · X اركب/انزل/فجّر/الزر يلي بيطلع
    Y بدّل السلاح · LB قنبلة · RB ضربة يد · ←→ أدوات الجوهرة · Start الإعدادات · Back المفاتيح. وبالقوائم: الأسهم/العصا للتنقل، A اختيار، B رجوع */
+/* أسماء الأزرار: إذا القبضة بلايستيشن منكتب ✕ ◯ □ △ بدل أسماء الإكس بوكس */
+const GPN={A:'✕',B:'◯',X:'□',Y:'△',LB:'L1',RB:'R1',LT:'L2',RT:'R2',Start:'Options',Back:'Share'},gpN=k=>GPD.ps&&GPN[k]||k;
 const GPD={on:false,prev:[],f:false,mv:false,foc:null,sx:0,sy:0};
 const gpVis=el=>{if(!el||el.disabled)return false;const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(el).visibility!=='hidden'&&el.offsetParent!==null};
 function gpLayer(){const d=id=>$(id)&&getComputedStyle($(id)).display!=='none';
@@ -8604,7 +8606,7 @@ function gpNav(L,dx,dy){const bs=[...L.c.querySelectorAll('button,.lt:not(.lock)
 function gpTick(dt){const pads=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of pads)if(p&&p.connected&&p.buttons&&p.buttons.length>9){g=p;break}
  if(!g){if(GPD.on){GPD.on=false;if(GPD.f)fb=false;GPD.f=false;if(GPD.mv&&jid===null){jx=jy=0}GPD.mv=false;gpFocus(null)}return}
  const B=i=>!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.5)),E=i=>B(i)&&!GPD.prev[i],A=i=>{const v=g.axes[i]||0;return Math.abs(v)<.2?0:v};
- if(!GPD.on){GPD.on=true;setDesk(true);toast('🎮 '+tl('يد التحكم جاهزة · Back لتشوف الأزرار','Controller ready · press Back to see the buttons'),3500)}
+ if(!GPD.on){GPD.on=true;GPD.ps=/054c|playstation|dualsense|dualshock|wireless controller/i.test(g.id||'');setDesk(true);toast('🎮 '+tl('يد التحكم جاهزة · '+gpN('Back')+' لتشوف الأزرار','Controller ready · press '+gpN('Back')+' to see the buttons'),3500)}
  const lx=A(0),ly=A(1),rx=A(2),ry=A(3);
  /* العصا كأسهم بالقوائم: ضربة وحدة لكل ميلة */
  const sx=lx>.6?1:lx<-.6?-1:0,sy=ly>.6?1:ly<-.6?-1:0,nx=(E(15)?1:E(14)?-1:0)||(sx!==GPD.sx?sx:0),ny=(E(13)?1:E(12)?-1:0)||(sy!==GPD.sy?sy:0);GPD.sx=sx;GPD.sy=sy;
@@ -8630,14 +8632,14 @@ addEventListener('gamepadconnected',()=>{try{gpTick(0)}catch(e){}});
 let DESK=false;function setDesk(on){if(DESK===on)return;DESK=on;document.body.classList.toggle('desk',on);const b=$('ikeys');if(b)b.style.display=on?'':'none'}
 try{setDesk(!matchMedia('(pointer:coarse)').matches&&!(navigator.maxTouchPoints>0))}catch(e){}
 addEventListener('touchstart',()=>setDesk(false),{passive:true,capture:true});
-function keysShow(ms){const k=$('keys');const r=(a,b)=>'<div><kbd>'+a+'</kbd><span>'+b+'</span></div>';
+function keysShow(ms){const k=$('keys');const r=(a,b)=>'<div><kbd'+({'✕':' class="ps" style="color:#7fb2ff"','◯':' class="ps" style="color:#ff6b6b"','□':' class="ps" style="color:#ff8ad8"','△':' class="ps" style="color:#5fe0b0"'}[a]||'')+'>'+a+'</kbd><span>'+b+'</span></div>';
  k.innerHTML='<h3>⌨️ '+tl('التحكم بالكيبورد والماوس','Keyboard & mouse')+'</h3><div class="kg">'+
  r('WASD / ↑↓←→',tl('الحركة والسواقة','Move & drive'))+r('🖱️ '+tl('كبسة يسار','Left click'),tl('إطلاق عالعدو يلي تحت الماوس','Shoot the enemy under the cursor'))+
  r('Space',tl('إطلاق عأقرب عدو','Shoot the nearest enemy'))+r('🖱️ '+tl('يمين واسحب','Right-drag'),tl('دوّر الكاميرا','Turn the camera'))+r('🖱️ '+tl('العجلة','Wheel'),tl('تقريب وتبعيد','Zoom'))+
  r('J',tl('قفز','Jump'))+r('C',tl('جلوس','Crouch'))+r('Z',tl('انبطاح','Prone'))+r('G',tl('قنبلة','Grenade'))+r('F',tl('ضربة يد','Melee'))+r('Q',tl('بدّل السلاح','Swap weapon'))+r('E',tl('سكوب القنّاصة','Sniper scope'))+
- r('?',tl('هالشاشة','This screen'))+'</div><h3>🎮 '+tl('يد التحكم','Controller')+'</h3><div class="kg">'+
- r(tl('العصا اليسار','Left stick'),tl('الحركة والسواقة','Move & drive'))+r(tl('العصا اليمين','Right stick'),tl('الكاميرا والسكوب','Camera & scope'))+r('RT',tl('إطلاق','Shoot'))+r('LT',tl('سكوب القنّاصة','Sniper scope'))+
- r('A',tl('قفز · تسلّق · إنزال · مظلة','Jump · climb · drop · parachute'))+r('B',tl('جلوس','Crouch'))+r('D-pad ↓',tl('انبطاح','Prone'))+r('X',tl('اركب · انزل · فجّر الباب','Board · exit · breach'))+r('Y',tl('بدّل السلاح','Swap weapon'))+r('LB',tl('قنبلة','Grenade'))+r('RB',tl('ضربة يد','Melee'))+r('D-pad ← →',tl('أدوات الجوهرة','Gem tools'))+r('Start',tl('الإعدادات','Settings'))+r('Back',tl('هالشاشة','This screen'))+'</div><small>'+tl('كبسة بأي مكان لتسكّر','Click anywhere to close')+'</small>';
+ r('?',tl('هالشاشة','This screen'))+'</div><h3>🎮 '+(GPD.ps?tl('قبضة البلايستيشن','PlayStation controller'):tl('يد التحكم','Controller'))+'</h3><div class="kg">'+
+ r(tl('العصا اليسار','Left stick'),tl('الحركة والسواقة','Move & drive'))+r(tl('العصا اليمين','Right stick'),tl('الكاميرا والسكوب','Camera & scope'))+r(gpN('RT'),tl('إطلاق','Shoot'))+r(gpN('LT'),tl('سكوب القنّاصة','Sniper scope'))+
+ r(gpN('A'),tl('قفز · تسلّق · إنزال · مظلة','Jump · climb · drop · parachute'))+r(gpN('B'),tl('جلوس','Crouch'))+r('D-pad ↓',tl('انبطاح','Prone'))+r(gpN('X'),tl('اركب · انزل · فجّر الباب','Board · exit · breach'))+r(gpN('Y'),tl('بدّل السلاح','Swap weapon'))+r(gpN('LB'),tl('قنبلة','Grenade'))+r(gpN('RB'),tl('ضربة يد','Melee'))+r('D-pad ← →',tl('أدوات الجوهرة','Gem tools'))+r(gpN('Start'),tl('الإعدادات','Settings'))+r(gpN('Back'),tl('هالشاشة','This screen'))+'</div><small>'+tl('كبسة بأي مكان لتسكّر','Click anywhere to close')+'</small>';
  k.style.display='flex';clearTimeout(k._t);if(ms)k._t=setTimeout(()=>k.style.display='none',ms)}
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='?'||e.key==='F1'){e.preventDefault();const k=$('keys');if(k.style.display==='flex')k.style.display='none';else keysShow()}else if(e.key==='Escape')$('keys').style.display='none'});
 /* شاشة البداية */

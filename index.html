@@ -7077,6 +7077,22 @@ function trArrive(dt){const V=TRV;T+=dt;const k=Math.min(1,T/6),e=1-Math.pow(1-k
   document.body.classList.remove('cine');V.ph='go';V.t=0;toast('🎯 '+NAMES[(mission-1)%3]);follow()}}
 function trLeave(dt){const V=TRV;V.t+=dt;V.m.position.z+=Math.min(14,V.t*3)*dt;if(V.t>12)trvClear()}
 function trvClear(){if(!TRV)return;scene.remove(TRV.g);scene.remove(TRV.m);TRV=null}
+/* ===== الدبابة بتدمّر كل شي: بتدعس الصناديق والأكياس والحواجز والشجر والصخور، وقذائفها كمان ===== */
+const COV0=new Set(cov);let SMASH=[];const _sv=new THREE.Vector3(),_sm=new THREE.Matrix4(),_sm0=new THREE.Matrix4().makeScale(0,0,0);
+function tkCanSmash(c){if(!c||c.fort||c===BASE_COV||c===gate.c||(FV.rg&&c===FV.rg.c))return false;const h=Math.max(c.r||0,c.hx||0,c.hz||0);return h<=6.5}
+function tkSmash(c){if(!tkCanSmash(c))return;const i=cov.indexOf(c);if(i<0)return;cov.splice(i,1);const rec={c,ms:[],inst:[]};SMASH.push(rec);
+ for(const cp of camps)if(cp.dc===c&&cp.hp>0)cp.hp=0;for(const t of turrets)if(!t.down&&inside(c,t.x,t.z,.6))t.hp=0;
+ const rk=rocks.find(r=>r.c===c),tr=trees.find(t=>t.c===c);
+ if(rk){rk.m.visible=false}else if(tr){tr.g.visible=false}
+ else{const ex=new Set([P,...en.map(e=>e.g)]);[CAR,TANK,HELI,JET,HRS].forEach(v=>{if(v&&v.m)ex.add(v.m)});const hx=(c.r||c.hx)+.35,hz=(c.r||c.hz)+.35,lim=Math.max(hx,hz)*2+2.5;
+  const walk=o=>{if(ex.has(o)||!o.visible)return;if(o.isMesh&&!o.isSkinnedMesh){if(o.isInstancedMesh){let ch=0;for(let k=0;k<o.count;k++){o.getMatrixAt(k,_sm);_sv.setFromMatrixPosition(_sm).applyMatrix4(o.matrixWorld);if(_sv.y<7&&Math.abs(_sv.x-c.x)<hx&&Math.abs(_sv.z-c.z)<hz){rec.inst.push([o,k,_sm.clone()]);o.setMatrixAt(k,_sm0);ch=1}}if(ch)o.instanceMatrix.needsUpdate=true}
+    else{o.getWorldPosition(_sv);if(_sv.y<7&&Math.abs(_sv.x-c.x)<hx&&Math.abs(_sv.z-c.z)<hz){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const sc=Math.max(o.scale.x,o.scale.y,o.scale.z);if(g.boundingSphere.radius*sc*2<lim){o.visible=false;rec.ms.push(o)}}}}
+   for(const k of o.children)walk(k)};walk(scene)}
+ const col=DCOL[curTh]||0x8a7a60;spark(c.x,.8,c.z,0x6b4a2a,14,6,1.2,1.2);spark(c.x,.6,c.z,col,10,5,1,1.4);play('impact',.7,rnd(.7,.9));shakeT=Math.max(shakeT,.25);buzz(40)}
+function tkArea(x,z,r){for(const c of cov.slice())if(tkCanSmash(c)&&(c.r?Math.hypot(c.x-x,c.z-z)<c.r+r:Math.abs(c.x-x)<c.hx+r&&Math.abs(c.z-z)<c.hz+r))tkSmash(c)}
+function tkPlow(T,np){if(Math.abs(T.v)<1.2)return;const sg=Math.sign(T.v),fx=np.x+Math.sin(T.h)*sg*3.1,fz=np.z+Math.cos(T.h)*sg*3.1;
+ for(const c of cov.slice()){if(!inside(c,fx,fz,1.7))continue;if(tkCanSmash(c))tkSmash(c);else if(c.fort&&c!==gate.c&&Math.abs(T.v)>3){if(FV.rg&&c===FV.rg.c)rgOpen();else if(fortBreach({x:fx,z:fz}))T.v*=.6}}}
+function smashReset(){for(const r of SMASH){for(const o of r.ms)o.visible=true;for(const [o,k,m] of r.inst){o.setMatrixAt(k,m);o.instanceMatrix.needsUpdate=true}if(COV0.has(r.c)&&!cov.includes(r.c))cov.push(r.c)}SMASH=[]}
 /* انفجار قذيفة القاذف: بيضرب كل الأعداء حوالين مكان الضربة */
 function rpgBlast(p){boomAt(p.x,Math.max(.6,p.y),p.z,true);nxBlast(p.x,p.z,3.6,8*dmgM());for(const e of en)if(e.hp>0&&dd(e.g.position,p)<3.6){e.hp-=8*dmgM();e.lw=4;e.ld=dd(P.position,e.g.position)}
  if(dd(P.position,p)<2.5){hp-=12*armM();SND.hurt()}}
@@ -7259,7 +7275,7 @@ $('carB').addEventListener('pointerdown',e=>{e.preventDefault();CAR&&CAR.on?carO
 const _cp={x:0,y:0,z:0};
 /* ===== قيادة يدوية كاملة: ⬆️ بنزين · ⬇️ فرامل وبعدين ورا · ⬅️➡️ دركسيون (بالنسبة للمركبة مش للكاميرا). الكاميرا بترجع لورا المركبة لحالها إلا إذا عم تسحبها ===== */
 let CAMDT=0;function chase(h,dt,k){if(performance.now()-CAMDT<1600)return;const w=h-Math.PI,d=Math.atan2(Math.sin(w-camYaw),Math.cos(w-camYaw));camYaw+=d*Math.min(1,dt*(k||2.2))}
-function manDrive(c,dt,mx,mz,o){const thr=-mz,str=Math.abs(mx)>.12?mx:0;let tv=0,r=o.coast;
+function manDrive(c,dt,mx,mz,o){const thr=-mz,str=Math.abs(mx)>.1?Math.sign(mx)*Math.min(1,Math.abs(mx)*1.35):0;let tv=0,r=o.coast;
  if(o.skid){if(thr<-.12&&c.v>7){if(!c.sk){c.sk=1;play('brake',.6*Math.min(1,c.v/14),rnd(.92,1.06))}}else if(c.v<3||thr>-.05)c.sk=0} /* صريخ فرامل لما توقف فجأة */
  if(thr>.12){tv=o.max*Math.min(1,thr);r=c.v<-.3?o.brk:o.acc}else if(thr<-.12){if(c.v>.5){tv=0;r=o.brk}else{tv=-o.rev*Math.min(1,-thr);r=o.acc}}
  c.v+=clamp(tv-c.v,-r*dt,r*dt);const k=o.inPlace?1:Math.max(o.min||0,clamp(Math.abs(c.v)/3,0,1));c.h-=str*o.turn*dt*k*(!o.inPlace&&c.v<-.2?-1:1);return thr}
@@ -7276,7 +7292,7 @@ function ramGate(c,np,fr,minV){if(!gate||gate.open||!cov.includes(gate.c))return
   play('impact',.9,.6);SND.boom();shakeT=Math.max(shakeT||0,.45);buzz(120);c.v*=.55;c.hp-=minV?0:15;toast(tl('🚚💥 كسرت باب القاعدة! اقتحم','🚚💥 You smashed the gate! Storm in'))}
  else if(!(ramGate.t>performance.now())){ramGate.t=performance.now()+4000;play('impact',.6,.8);shakeT=Math.max(shakeT||0,.15);toast(tl('🚚 أسرع أكتر لتكسر الباب!','🚚 Hit it faster to break the gate!'))}}
 function carDrive(dt,mx,mz){const c=CAR,m=c.m,cc=Math.cos(camYaw),sn=Math.sin(camYaw),wx=mx*cc+mz*sn,wz=mz*cc-mx*sn,l=Math.min(1,Math.hypot(wx,wz));
- manDrive(c,dt,mx,mz,{max:16,rev:6,acc:8,brk:22,coast:3.5,turn:2.1,skid:1});chase(c.h,dt);
+ manDrive(c,dt,mx,mz,{max:16,rev:6,acc:8,brk:22,coast:3.5,turn:c.truck?2.6:3.1,min:.4,skid:1});chase(c.h,dt);
  const ox=m.position.x,oz=m.position.z;_cp.x=ox+Math.sin(c.h)*c.v*dt;_cp.y=0;_cp.z=oz+Math.cos(c.h)*c.v*dt;ramGate(c,_cp,c.truck?3:2.2);push(_cp,c.truck?1.5:1.45);
  if(c.truck)for(const k of [2.4,-2.4]){const sx=Math.sin(c.h)*k,sz=Math.cos(c.h)*k,q={x:_cp.x+sx,y:0,z:_cp.z+sz};push(q,1.4);_cp.x=q.x-sx;_cp.z=q.z-sz} /* الشاحنة طويلة: منفحص قدّامها ووراها كمان */
  const moved=Math.hypot(_cp.x-ox,_cp.z-oz),want=Math.abs(c.v)*dt;
@@ -7379,7 +7395,7 @@ function horseOut(quiet){if(HOOF)hoofTick(0);if(!HRS||!HRS.on)return;HRS.on=fals
  P.position.y=0;pjv=0;P.userData.st=0;if(!quiet)SND.step();hud()}
 function horseIdle(dt){if(HOOF&&(!HRS||!HRS.on))hoofTick(0);if(!HRS||HRS.on)return;HRS.v*=Math.max(0,1-dt*3);horseAnim(HRS.m,dt,HRS.v)}
 function horseDrive(dt,mx,mz){const c=HRS,m=c.m,cc=Math.cos(camYaw),sn=Math.sin(camYaw),wx=mx*cc+mz*sn,wz=mz*cc-mx*sn,l=Math.min(1,Math.hypot(wx,wz));
- manDrive(c,dt,mx,mz,{max:13,rev:3,acc:9,brk:20,coast:6,turn:2.7,min:.45});chase(c.h,dt);
+ manDrive(c,dt,mx,mz,{max:13,rev:3,acc:9,brk:20,coast:6,turn:3.8,min:.85});chase(c.h,dt);
  const ox=m.position.x,oz=m.position.z;_cp.x=ox+Math.sin(c.h)*c.v*dt;_cp.y=0;_cp.z=oz+Math.cos(c.h)*c.v*dt;push(_cp,.75);
  for(const k of [1.1,-1.1]){const sx=Math.sin(c.h)*k,sz=Math.cos(c.h)*k,q={x:_cp.x+sx,y:0,z:_cp.z+sz};push(q,.6);_cp.x=q.x-sx;_cp.z=q.z-sz}
  const moved=Math.hypot(_cp.x-ox,_cp.z-oz);if(c.v*dt>.02&&moved<c.v*dt*.4)c.v*=.8;
@@ -7473,9 +7489,9 @@ function missileTick(dt){for(let i=MIS.length-1;i>=0;i--){const q=MIS[i],p=q.m.p
  const dir=q.team&&q.d?q.d:{x:dx/d,y:dy/d,z:dz/d},st=Math.min(d,q.v*dt);p.x+=dir.x*st;p.y+=dir.y*st;p.z+=dir.z*st;q.m.lookAt(p.x+dir.x,p.y+dir.y,p.z+dir.z);
  if(Math.random()<.7)spark(p.x,p.y,p.z,0xcccccc,1,.5,.5);
  if(q.tk&&p.y<FH+.5&&dd(p,q.o0)>3){let o=null;for(let k=1;k<=6&&!o;k++){const f=k/6,x=p.x-dir.x*st*(1-f),z=p.z-dir.z*st*(1-f);o=cov.find(c=>!c.low&&inside(c,x,z,.1));if(o){p.x=x;p.z=z}}if(o){scene.remove(q.m);MIS.splice(i,1);
-  if(o===gate.c&&!gate.open){openGate(true);gateWreck(dir.x,dir.z,11);MS.ram=1;if(breach){scene.remove(breach.m);breach=null}breachUI();toast(tl('💥 القذيفة كسرت باب القاعدة! اقتحم','💥 The shell smashed the gate! Storm in'),3000)}else if(o.fort)fortBreach(p);
-  airBlast(p,true);continue}}
- if(d<(q.team?2.2:1.2)||q.t<=0||p.y<=.2){scene.remove(q.m);MIS.splice(i,1);airBlast(p,q.team,q)}}}
+  if(o===gate.c&&!gate.open){openGate(true);gateWreck(dir.x,dir.z,11);MS.ram=1;if(breach){scene.remove(breach.m);breach=null}breachUI();toast(tl('💥 القذيفة كسرت باب القاعدة! اقتحم','💥 The shell smashed the gate! Storm in'),3000)}else if(o.fort)fortBreach(p);else tkSmash(o);
+  tkArea(p.x,p.z,2.6);airBlast(p,true);continue}}
+ if(d<(q.team?2.2:1.2)||q.t<=0||p.y<=.2){scene.remove(q.m);MIS.splice(i,1);if(q.tk)tkArea(p.x,p.z,2.6);airBlast(p,q.team,q)}}}
 function airBlast(p,team,q){boomAt(p.x,Math.max(.6,p.y),p.z,true);if(!team){if(jetOn()&&Math.hypot(p.x-JET.m.position.x,p.z-JET.m.position.z)<5&&Math.abs(p.y-JET.m.position.y)<5)JET.hp-=35;else if(!jetOn()&&dd(P.position,p)<3&&p.y<4){hp-=14*armM();SND.hurt()}return}
  if(p.y<5)nxBlast(p.x,p.z,6,40*dmgM());for(const e of en)if(e.hp>0&&dd(e.g.position,p)<6&&p.y<5){e.hp-=40*dmgM();e.lw=4;e.ld=dd(P.position,e.g.position)}
  for(const c of camps)if(!c.down&&dd(c,p)<6.5&&p.y<5)c.hp-=110;if(base.hp>0&&Math.abs(p.x-base.position.x)<6&&Math.abs(p.z-base.position.z)<6&&p.y<6){base.hp-=q&&q.hb?110:60;if(q&&q.hb&&base.hp<=0&&!MS.hbase){MS.hbase=1;toast(tl('🚁💥 دمّرت مقر العدو من الجو!','🚁💥 You destroyed the enemy HQ from the air!'),3000)}}for(const t of turrets)if(!t.down&&dd(t,p)<5)t.hp-=80;
@@ -7533,8 +7549,8 @@ function tankTarget(){const T=TANK,p=T.m.position,fx=Math.sin(T.h),fz=Math.cos(T
  if(base.hp>0)cand(base.position.x,1.5,base.position.z,null,gate.open?.8:1.1);if(!gate.open)cand(gate.c.x,1.4,gate.c.z,null,.75);EH.forEach(h=>{if(h.hp>0)cand(h.m.position.x,h.m.position.y,h.m.position.z,h,1.2)});
  return best||{x:p.x+fx*35,y:1,z:p.z+fz*35}}
 function tankDrive(dt,mx,mz){const T=TANK,m=T.m,cc=Math.cos(camYaw),sn=Math.sin(camYaw),wx=mx*cc+mz*sn,wz=mz*cc-mx*sn,l=Math.min(1,Math.hypot(wx,wz));
- manDrive(T,dt,mx,mz,{max:7.5,rev:3.5,acc:4,brk:10,coast:5,turn:1.3,inPlace:true});chase(T.h,dt,1.6); /* الدبابة بتلف بمحلها */
- const ox=m.position.x,oz=m.position.z;_cp.x=ox+Math.sin(T.h)*T.v*dt;_cp.y=0;_cp.z=oz+Math.cos(T.h)*T.v*dt;ramGate(T,_cp,3.4,5);push(_cp,2);
+ manDrive(T,dt,mx,mz,{max:8,rev:4,acc:5,brk:10,coast:5,turn:2.2,inPlace:true});chase(T.h,dt,1.6); /* الدبابة بتلف بمحلها */
+ const ox=m.position.x,oz=m.position.z;_cp.x=ox+Math.sin(T.h)*T.v*dt;_cp.y=0;_cp.z=oz+Math.cos(T.h)*T.v*dt;ramGate(T,_cp,3.4,5);tkPlow(T,_cp);push(_cp,2);
  for(const k of [3,-3]){const sx=Math.sin(T.h)*k,sz=Math.cos(T.h)*k,q={x:_cp.x+sx,y:0,z:_cp.z+sz};push(q,1.8);_cp.x=q.x-sx;_cp.z=q.z-sz}
  const moved=Math.hypot(_cp.x-ox,_cp.z-oz),want=Math.abs(T.v)*dt;if(want>.02&&moved<want*.4){T.st+=dt;T.v*=.9}else T.st=0;
  m.position.x=_cp.x;m.position.z=_cp.z;m.rotation.y=T.h;m.position.y=Math.abs(T.v)>.5?Math.sin(performance.now()/55)*.025:0;
@@ -7662,7 +7678,7 @@ function startMission(live){if(live!==true)fadeIn();if(mission===1&&!TU.on){let 
 function startMission0(){
  CG.call('game','gameplayStart');P.userData.dying=false;P.visible=true;if(P.userData.climb){P.userData.climb=null;P.userData.gun.visible=true}P.rotation.order='XYZ';
  en.forEach(e=>{if(e.laser)scene.remove(e.laser)});[...en.map(e=>e.g),...dead.filter(e=>e.g!==P).map(e=>e.g),...[bul,coins,crates,fxs,meds].flatMap(a=>a.map(o=>o.m))].forEach(o=>scene.remove(o));
- en.length=dead.length=bul.length=coins.length=crates.length=fxs.length=meds.length=0;if(breach){scene.remove(breach.m);breach=null}if(base)scene.remove(base);if(plane){scene.remove(plane);plane=null;engineStop()}if(chute)scene.remove(chute);if(hole){scene.remove(hole.m);hole=null}evClear();trvClear();nxClear();clearSky();P.rotation.x=P.rotation.z=0;
+ en.length=dead.length=bul.length=coins.length=crates.length=fxs.length=meds.length=0;if(breach){scene.remove(breach.m);breach=null}if(base)scene.remove(base);if(plane){scene.remove(plane);plane=null;engineStop()}if(chute)scene.remove(chute);if(hole){scene.remove(hole.m);hole=null}smashReset();evClear();trvClear();nxClear();clearSky();P.rotation.x=P.rotation.z=0;
  resetHunt();closeGate();twClear();TW=null;trClear();carClear();horseClear();heliClear();jetClear();tankClear();seaClear();if(!isTower())TWCP=0;
  base=new THREE.Group();
  bx(9,4,9,M_conc,0,2,0,base);bx(10,.5,10,0x5a3028,0,4.25,0,base);bx(2,2.6,.2,0x1d1d1d,0,1.3,4.55,base);

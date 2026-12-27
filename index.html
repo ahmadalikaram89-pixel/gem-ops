@@ -5171,7 +5171,7 @@ function fortWall(x,z,w,d){const horiz=w>d,L=horiz?w:d,n=Math.max(1,Math.round(L
   [-.3,.3].forEach(k=>ms.push(bx(horiz?.5:.18,.45,horiz?.18:.5,M_fort,px+(horiz?k*s:(x<0?-.42:.42)),FH+.22,pz+(horiz?(z<-30?-.42:.42):k*s),scene)))}
  rect(x,z,w,d,false);const c=cov[cov.length-1];c.fort=1;for(const f of FSEG)if(!f.o)f.o=c;return c}
 const inHole=(o,x,z)=>{const a=o.hx>o.hz?x:z;for(const h of o.holes)if(Math.abs(a-h.c)<h.w)return true;return false};
-function fortBreach(p){let hit=false;for(const f of FSEG){if(f.broken||Math.hypot(p.x-f.px,p.z-f.pz)>2.4)continue;f.broken=hit=true;for(const m of f.ms)m.visible=false;(f.o.holes||(f.o.holes=[])).push({c:f.horiz?f.px:f.pz,w:f.s/2+.05});
+function fortBreach(p){if(typeof FV!=='undefined'&&FV.rg&&!FV.rg.open&&Math.hypot(p.x,p.z+43)<3.5){rgOpen();return true}let hit=false;for(const f of FSEG){if(f.broken||Math.hypot(p.x-f.px,p.z-f.pz)>2.4)continue;f.broken=hit=true;for(const m of f.ms)m.visible=false;(f.o.holes||(f.o.holes=[])).push({c:f.horiz?f.px:f.pz,w:f.s/2+.05});
   for(let k=0;k<7;k++){const r=bx(rnd(.4,.9),rnd(.25,.55),rnd(.4,.8),M_fort,f.px+rnd(-1.3,1.3),.2,f.pz+rnd(-1.1,1.1),scene);r.rotation.set(rnd(-.4,.4),rnd(0,3),rnd(-.4,.4));FRUB.push(r)}
   for(const e of en)if(e.wc===f.o&&e.hp>0&&Math.hypot(e.g.position.x-f.px,e.g.position.z-f.pz)<3.2){e.hp=0;e.lw=4}
   spark(f.px,1.5,f.pz,0x8d8b82,16,7,1.4,1.5);blast3d(f.px,1.4,f.pz,1.3)}
@@ -6901,7 +6901,7 @@ function nxBul(b,p){for(const d of DOGS)if(!d.dead&&p.y<1.5&&Math.hypot(p.x-d.g.
  for(const d of DRN)if(!d.dead&&Math.hypot(p.x-d.g.position.x,p.z-d.g.position.z)<1.2&&Math.abs(p.y-d.g.position.y)<2.4){d.hp-=b.wi===4?99:b.d;spark(p.x,d.g.position.y,p.z,0xffcc66,5,2,.3);SND.wall(near(p));return true}
  for(const a of APCS)if(!a.dead&&p.y<2.8&&Math.hypot(p.x-a.m.position.x,p.z-a.m.position.z)<2.1){if(b.wi===4)a.hp-=14*dmgM();else{spark(p.x,p.y,p.z,0xffdd88,4,2,.25);if(!APHINT){APHINT=1;toast(tl('🚙 المدرّعة ما بيخرقها الرصاص · قنبلة أو قاذف أو دبابة','🚙 Bullets bounce off the armored car · use a grenade, rocket or tank'),3500)}}SND.wall(near(p));return true}
  return false}
-function nxBlast(x,z,r,dm){for(const d of DOGS)if(!d.dead&&Math.hypot(x-d.g.position.x,z-d.g.position.z)<r)d.hp-=dm;for(const a of APCS)if(!a.dead&&Math.hypot(x-a.m.position.x,z-a.m.position.z)<r+1.5)a.hp-=dm;for(const d of DRN)if(!d.dead&&Math.hypot(x-d.g.position.x,z-d.g.position.z)<r&&d.g.position.y<9)d.hp-=dm}
+function nxBlast(x,z,r,dm){if(FV.rg&&!FV.rg.open&&Math.hypot(x,z+43)<r+1.5)rgOpen();for(const d of DOGS)if(!d.dead&&Math.hypot(x-d.g.position.x,z-d.g.position.z)<r)d.hp-=dm;for(const a of APCS)if(!a.dead&&Math.hypot(x-a.m.position.x,z-a.m.position.z)<r+1.5)a.hp-=dm;for(const d of DRN)if(!d.dead&&Math.hypot(x-d.g.position.x,z-d.g.position.z)<r&&d.g.position.y<9)d.hp-=dm}
 function nxTarget(){let best=null,bd=30;for(const d of DOGS){if(d.dead)continue;const q=d.g.position,dist=dd(q,P.position);if(dist<bd&&sight(P.position,q)){bd=dist;best={pos:q,skip:null,vy:(.6-1.35)/Math.max(1,dist)*34}}}for(const d of DRN){if(d.dead)continue;const q=d.g.position,dist=dd(q,P.position);if(dist<bd){bd=dist;best={pos:q,skip:null,vy:(q.y-1.1)/Math.max(1,dist)*34}}}
  for(const a of APCS){if(a.dead)continue;const q=a.m.position,dist=dd(q,P.position);if(dist<bd&&sight(P.position,q)){bd=dist;best={pos:q,skip:null,vy:0}}}return best}
 function nxTick(dt){nx2Tick(dt);if(PK.reg&&hp>0&&hp<MAXHP())hp=Math.min(MAXHP(),hp+.5*PK.reg*dt);airUI();
@@ -7030,15 +7030,29 @@ function bsTick(dt){const e=en.find(e=>e.bs);
    if(ok){const o=e.g.position;spark(o.x,1,o.z,0x9a9a9a,16,3,.9,1.3);o.set(x,0,z);e.aim=0;laser(e,false);e.mv=null;toast(tl('🎯 القنّاص غيّر مكانه!','🎯 The sniper moved!'),1500)}}
   if(e.lh0==null)e.lh0=e.hp}
  if(e.bs==='heli'&&e.spot){e.hc-=dt;if(e.hc<=0&&BHC<4){e.hc=24;BHC++;spawnEH(1);play('alert',.7);toast(tl('📻 الزعيم طلب هليكوبتر!','📻 The boss called in a helicopter!'),2400)}}}
-function nx2Setup(){if(mission<22||isTower()||isTrain())return;const m=mission,cand=en.filter(e=>!e.boss&&!e.queen&&!e.shd&&(e.kind==='field'||e.kind==='yard'||e.kind==='rush'));
+function nx2Setup(){if(mission<22||isTower()||isTrain())return fvClear();const m=mission,cand=en.filter(e=>!e.boss&&!e.queen&&!e.shd&&(e.kind==='field'||e.kind==='yard'||e.kind==='rush'));
  if(m>=23){const n=m>=45?3:2;let k=0;for(let i=0;i<40&&k<n;i++){const a=Math.random()*6.28,r=rnd(14,30),x=Math.sin(a)*r,z=-26+Math.cos(a)*r;if(okSpot(x,z,1)){dogMake(x,z);k++}}}
  if(m>=26)for(let i=0;i<(m>=55?2:1)&&cand.length;i++)medMark(cand.splice(Math.floor(Math.random()*cand.length),1)[0]);
- NEVT=rnd(35,60);bsSetup()}
-function nx2Clear(){for(const d of DOGS)scene.remove(d.g);DOGS=[];MEDS=[];RVQ=[];nevEnd();NEVT=1e9;if(BTK){scene.remove(BTK.g);BTK=null}BHC=0}
+ NEVT=rnd(35,60);bsSetup();fvSetup()}
+function nx2Clear(){fvClear();for(const d of DOGS)scene.remove(d.g);DOGS=[];MEDS=[];RVQ=[];nevEnd();NEVT=1e9;if(BTK){scene.remove(BTK.g);BTK=null}BHC=0}
 function nx2Tick(dt){for(const e of en)if(e.burn>0){e.burn-=dt;e.hp-=dt*.5*(PK.inc||0)*(1+ML()/40);if(Math.random()<dt*14){const q=e.g.position;spark(q.x+rnd(-.3,.3),rnd(.6,1.7),q.z+rnd(-.3,.3),Math.random()<.5?0xff7a1a:0xffc23a,2,1.5,.4,.5)}}
  if(mission<22)return;dogTick(dt);medTick(dt);nevTick(dt);bsTick(dt)}
 {const mk=(id,css)=>{const d=document.createElement('div');d.id=id;d.style.cssText='display:none;position:fixed;inset:0;pointer-events:none;z-index:6;'+css;document.body.appendChild(d)};
  mk('nvov','background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.85) 100%),repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 4px)');mk('sandov','transition:opacity .4s')}
+/* أشكال قواعد مختلفة: باب خلفي بينفتح بالتفجير، وسور داخلي حوالين المقر */
+let FV={ms:[],cv:[],rg:null};
+function fvClear(){for(const m of FV.ms)scene.remove(m);for(const c of FV.cv){const i=cov.indexOf(c);if(i>=0)cov.splice(i,1)}FV={ms:[],cv:[],rg:null}}
+function fvBox(w,h,d,x,z,mat){const m=bx(w,h,d,mat||M_fort,x,h/2,z,scene);FV.ms.push(m);return m}
+function fvSetup(){fvClear();if(mission<22||isTower()||isTrain())return;const v=mission%4;if(!v)return;
+ if(v&1){for(const f of FSEG)if(!f.horiz||Math.abs(f.pz+43)>.1||Math.abs(f.px)>2)continue;else{f.broken=true;for(const m of f.ms)m.visible=false;(f.o.holes||(f.o.holes=[])).push({c:f.px,w:f.s/2+.05})}
+  [-2.9,2.9].forEach(x=>{fvBox(.7,3.9,1.3,x,-43,M_conc)});const doors=[-1,1].map(k=>{const h=new THREE.Group();h.position.set(k*2.55,0,-43);scene.add(h);FV.ms.push(h);bx(2.5,2.9,.26,0x4a4f55,-k*1.25,1.45,0,h);[.5,1.45,2.4].forEach(y=>bx(2.5,.14,.34,0x2a2d31,-k*1.25,y,0,h));return h});
+  const c={x:0,z:-43,hx:2.6,hz:.45,low:false,fort:1,h:2.9};cov.push(c);FV.cv.push(c);FV.rg={doors,c,open:false}}
+ if(v&2){const g=(mission%8<4?1:-1)*4.4,Z=-22.4,X=7.6,H=2.2,wall=(x0,x1,z0,z1)=>{const w=Math.max(.8,x1-x0),d=Math.max(.8,z1-z0),x=(x0+x1)/2,z=(z0+z1)/2;fvBox(w,H,d,x,z);cov.push({x,z,hx:w/2,hz:d/2,low:false});FV.cv.push(cov[cov.length-1])};
+  wall(-X,g-1.6,Z-.4,Z+.4);wall(g+1.6,X,Z-.4,Z+.4);wall(-X-.4,-X+.4,-36,Z+.4);wall(X-.4,X+.4,-36,Z+.4)}
+ for(const e of en){const q=e.g.position;if(!FV.cv.some(o=>inside(o,q.x,q.z,.4)))continue;for(let i=1;i<40;i++){const a=i*2.4,r=.6+i*.25,x=q.x+Math.sin(a)*r,z=q.z+Math.cos(a)*r;if(!cov.some(o=>!o.low&&inside(o,x,z,.4))){q.x=x;q.z=z;break}}}
+ setTimeout(()=>{if(state==='play'||state==='drop')toast(v===1?tl('🏰 القاعدة هالمرة إلها باب خلفي · فجّره وفوت من ورا','🏰 This base has a back gate · blow it and sneak in'):v===2?tl('🏰 في سور داخلي حوالين المقر','🏰 There is an inner wall around the HQ'):tl('🏰 باب خلفي وسور داخلي هالمرة','🏰 Back gate and an inner wall this time'),3200)},6000)}
+function rgOpen(){const G=FV.rg;if(!G||G.open)return;G.open=true;const i=cov.indexOf(G.c);if(i>=0)cov.splice(i,1);G.doors.forEach((h,k)=>{h.rotation.x=-1.45;h.position.z=-43+(k?1.4:1.6)});
+ spark(0,1.5,-43,0x8d8b82,18,7,1.4,1.5);blast3d(0,1.4,-43,1.3);play('gate_smash',.9,.8);shakeT=Math.max(shakeT,.5);toast(tl('💥 فتحت الباب الخلفي!','💥 Back gate blown open!'),2400)}
 /* انفجار قذيفة القاذف: بيضرب كل الأعداء حوالين مكان الضربة */
 function rpgBlast(p){boomAt(p.x,Math.max(.6,p.y),p.z,true);nxBlast(p.x,p.z,3.6,8*dmgM());for(const e of en)if(e.hp>0&&dd(e.g.position,p)<3.6){e.hp-=8*dmgM();e.lw=4;e.ld=dd(P.position,e.g.position)}
  if(dd(P.position,p)<2.5){hp-=12*armM();SND.hurt()}}

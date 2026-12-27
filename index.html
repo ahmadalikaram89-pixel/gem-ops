@@ -5992,7 +5992,7 @@ const chapOf=m=>Math.floor((m-1)/10)+1;
   else if(ty==='naval')g={t:tl('غرّق زوارق العدو التلاتة والبارجة 🚢','Sink the three enemy boats and the battleship 🚢'),n:4,v:()=>Math.min(3,MS.ribk||0)+(MS.ship?1:0)};
   else {const h=L.ehel;g={t:tl('زعيم القيادة: اقتل الزعيم وأسقط '+h+' هليكوبترات ☠️🚁','Chapter boss: kill the boss and down '+h+' helicopters ☠️🚁'),n:1+h,v:()=>(MS.boss?1:0)+Math.min(h,MS.ehk||0)}}
   const vs=veh.split(' ').map(k=>VE[k]).join(' ');
-  L.news=(i===0?tl('📖 الفصل '+c+': '+C[0]+'\n','📖 Chapter '+c+': '+C[1]+'\n'):'')+'🎯 '+g.t+'\n'+(vs?tl('🚘 المركبات: ','🚘 Vehicles: ')+vs:tl('🚆 قطار عدو ماشي بالصحرا: نطّ عليه ووقّفه','🚆 An enemy train crossing the desert: board it and stop it'))+(L.ehel?tl('\n🚁 هليكوبترات عدو بالجو','\n🚁 Enemy helicopters overhead'):'')+(L.boss?tl('\n☠️ زعيم مدرّع','\n☠️ Armored boss'):'')+(m===100?tl('\n👑 المرحلة الأخيرة!','\n👑 The final level!'):'');
+  L.news=(i===0?tl('📖 الجبهة '+c+': '+C[0]+'\n','📖 Chapter '+c+': '+C[1]+'\n'):'')+'🎯 '+g.t+'\n'+(vs?tl('🚘 المركبات: ','🚘 Vehicles: ')+vs:tl('🚆 قطار عدو ماشي بالصحرا: نطّ عليه ووقّفه','🚆 An enemy train crossing the desert: board it and stop it'))+(L.ehel?tl('\n🚁 هليكوبترات عدو بالجو','\n🚁 Enemy helicopters overhead'):'')+(L.boss?tl('\n☠️ زعيم مدرّع','\n☠️ Armored boss'):'')+(m===100?tl('\n👑 المرحلة الأخيرة!','\n👑 The final level!'):'');
   if(L.cboss)L.news+=tl('\n💀 زعيم القيادة: قنابل، تعزيزات، وبيعصّب لما يتصاوب','\n💀 Chapter boss: grenades, reinforcements, and rage when wounded');
   LV.push(L);GOALS[m-1]=g}})();
 /* الصعوبة: لحد المرحلة 20 متل ما هي، وبعدها بتطلع أبطأ (ما بيصير العدو أسرع من البرق بالمرحلة 100) */
@@ -6599,11 +6599,11 @@ function fireTick(dt){const play=state==='play';
 /* ===== لوحة المراحل: نجومك بكل مرحلة، وفيك ترجع تلعب أي مرحلة مفتوحة ===== */
 const THI={forest:'🌲',coast:'🏖️',mountain:'⛰️',city:'🏙️',colony:'🏜️',moon:'🌕',tower:'🏢'};
 const CHN={1:['العمليات الأولى','First Operations'],2:['فرقة الحيوانات','The Beast Squad']};
-function openLevels(){const b=$('lmb');let h='<div class="lhint">🎁 '+tl('⭐⭐⭐ بكل مراحل الفصل = بتنفتحلك 5 مراحل لقدّام','⭐⭐⭐ on every level of a chapter = 5 more levels unlocked')+'</div>',tot=0;
+function openLevels(){const b=$('lmb');let h='<div class="lhint">🎁 '+tl('⭐⭐⭐ بكل مراحل الجبهة = بتنفتحلك 5 مراحل لقدّام','⭐⭐⭐ on every level of a chapter = 5 more levels unlocked')+'</div>',tot=0;
  for(let c=1;c<=10;c++){let got=0,row='';
   for(let m=(c-1)*10+1;m<=c*10;m++){const st=STARS[m]||0,L=LV[m-1],open=m<=TOP,boss=m%10===0||(L.boss&&!L.gen&&m<=20&&m>=5&&m%5===0);got+=st;
    row+='<button class="lt'+(open?'':' lock')+(m===CUR?' cur':'')+(boss?' boss':'')+(st===3?' full':'')+'" data-m="'+m+'"'+(open?'':' disabled')+'><i>'+(open?THI[L.tower?'tower':themeOf(m)]||'':'🔒')+'</i>'+m+'<span class="ls">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span></button>'}
-  tot+=got;const nm=CHN[c]||CHAP[c];h+='<div class="lch"><span>'+tl('الفصل ','Chapter ')+c+' · '+tl(nm[0],nm[1])+'</span><small>★ '+got+'/30 '+(CB.includes(c)?'· 🔓+5 ✅':'· 🎁 +5')+'</small></div><div class="lgr">'+row+'</div>'}
+  tot+=got;const nm=CHN[c]||CHAP[c];h+='<div class="lch"><span>'+tl('الجبهة ','Chapter ')+c+' · '+tl(nm[0],nm[1])+'</span><small>★ '+got+'/30 '+(CB.includes(c)?'· 🔓+5 ✅':'· 🎁 +5')+'</small></div><div class="lgr">'+row+'</div>'}
  b.innerHTML=h;$('lmh').querySelector('h2').textContent=tl('⭐ المراحل','⭐ Levels');$('lmh').querySelector('.tot').textContent='★ '+tot+'/300';
  $('lmap').classList.add('open');const cur=b.querySelector('.lt.cur')||b.querySelector('.lt:not(.lock):last-of-type');if(cur)b.scrollTop=Math.max(0,cur.offsetTop-b.clientHeight/2)}
 function closeLevels(){$('lmap').classList.remove('open')}
@@ -7570,7 +7570,7 @@ function recHTML(){const ts=Object.entries(REC.t).map(([m,t])=>[+m,t]).sort((a,b
   +(ts.length?'<div class="rtab"><div class="rh"><span>'+tl('المرحلة','Level')+'</span><span>⏱️ '+tl('أسرع وقت','Best time')+'</span><span>💀 '+tl('أكتر قتلى','Most kills')+'</span><span>★</span></div>'+ts.map(([m,t])=>'<div><span>'+m+'</span><span>'+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'</span><span>'+(REC.k[m]||0)+'</span><span>'+'★'.repeat(STARS[m]||0)+'</span></div>').join('')+'</div>':'<p>'+tl('خلّص مرحلة لتبلّش أرقامك','Finish a level to start your records')+'</p>')
   +'<p class="rnote">'+tl('🌍 لوحة العالم (أونلاين) جاية قريباً','🌍 Online world board coming soon')+'</p></div>'}
 function winHTML(c,g,t,up){const sr=starRows(),ns=sr.filter(r=>r[0]).length;STARS[mission]=Math.max(STARS[mission]||0,ns);
- const cbn=chapBonus().map(([ch,a,b])=>'<div class="newrec">🎁 '+tl('الفصل '+ch+' كامل ⭐30/30','Chapter '+ch+' complete ⭐30/30')+'<small>🔓 '+tl('انفتحت المراحل '+a+'–'+b,'Unlocked levels '+a+'–'+b)+'</small></div>').join('');if(cbn)setTimeout(()=>{if(!play('record',.9))SND.win()},1600);
+ const cbn=chapBonus().map(([ch,a,b])=>'<div class="newrec">🎁 '+tl('الجبهة '+ch+' كاملة ⭐30/30','Chapter '+ch+' complete ⭐30/30')+'<small>🔓 '+tl('انفتحت المراحل '+a+'–'+b,'Unlocked levels '+a+'–'+b)+'</small></div>').join('');if(cbn)setTimeout(()=>{if(!play('record',.9))SND.win()},1600);
  const stars='<div class="stars">'+sr.map(r=>'<i class="'+(r[0]?'on':'')+'">★</i>').join('')+'</div>'+(ns<3?'<div class="srow">'+sr.filter(r=>!r[0]).map(r=>'<span>✗ '+r[1]+'</span>').join('')+'</div>':'');const rq=reqRows(mission).filter(r=>!r[0]).map(([o,x,h,w])=>'<div class="rq'+(o?' ok':'')+'"><span>'+(o?'✅ ':'🎯 ')+x.replace(/^🎯 /,'')+'</span>'+(w>1?'<i class="pb"><i style="width:'+Math.min(100,h/w*100)+'%"></i></i><em>'+Math.min(h,w)+'/'+w+'</em>':'')+'</div>').join('');
  const L=lvl(mission+1),nx=up?'<div class="nx">🔓 '+tl('المرحلة ','Level ')+(mission+1)+': <b>'+L.f+'</b></div>':'<div class="nx lock">🔒 '+tl('كمّل الشرط لتنفتح المرحلة الجاية','Complete the objective to unlock the next level')+'</div>';
  const tile=(v,k)=>'<div><b'+(/^\+?\d+$/.test(v)?' data-cu="'+v+'"':'')+'>'+v+'</b><small>'+k+'</small></div>';

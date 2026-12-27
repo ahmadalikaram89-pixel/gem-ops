@@ -17,3 +17,10 @@
 - three.js r128 is self-hosted at `lib/three.min.js` (cdnjs is only a fallback: some players' networks can't reach it,
   which left the game stuck on an empty card). Headless tests just serve the repo; no CDN routing needed.
 - An inline script at the top of `<body>` shows uncaught errors in red boxes on screen, to debug on phones.
+- All `.glb` models are compressed (EXT_meshopt_compression + WebP textures). `lib/meshopt_decoder.js` decodes them, and a
+  `GLTFLoader.parse` wrapper turns every attribute back into Float32 (game code reads model vertices).
+  New models: `gltf-transform webp in.glb tmp.glb --quality 85`, then:
+  - static models: `gltf-transform meshopt tmp.glb out.glb --level high`
+  - skinned models (fighters, soldier, horse) and the train: compress **without** position quantization
+    (it changes the bind-pose box that `charFor` uses to scale fighters): reorder + quantize only
+    NORMAL/TANGENT/TEXCOORD/WEIGHTS/COLOR, then EXT_meshopt_compression (FILTER method).

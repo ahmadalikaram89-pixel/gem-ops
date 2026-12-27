@@ -226,7 +226,7 @@ html[lang=en] #intro.v2 .ititle{right:auto;left:5%;text-align:left;letter-spacin
 #intro.v2 .ibtns{display:contents}
 #intro.v2 #iplay{position:absolute;right:5%;bottom:calc(env(safe-area-inset-bottom,0px) + 9% + 22px);font-size:clamp(18px,3vw,24px);font-weight:900;padding:14px 34px;border-radius:18px;background:linear-gradient(#ffd45a,#f39a1e);color:#3a2100;box-shadow:0 6px 0 #9a5a00,0 0 30px #ffb34766;animation:ifade .8s ease-out .3s both}
 html[lang=en] #intro.v2 #iplay{right:auto;left:5%}
-#intro.v2 #isub{position:absolute;right:5%;bottom:calc(env(safe-area-inset-bottom,0px) + 9% - 2px);min-width:120px;text-align:center;font-size:12px;font-weight:700;opacity:.85;color:#ffe9a8;text-shadow:0 1px 4px #000}
+#intro.v2 #isub .ss{font-size:11px;letter-spacing:1px;color:#ffd45a;margin:0 4px}#intro.v2 #isub{white-space:nowrap;position:absolute;right:5%;bottom:calc(env(safe-area-inset-bottom,0px) + 9% - 2px);min-width:120px;text-align:center;font-size:12px;font-weight:700;opacity:.85;color:#ffe9a8;text-shadow:0 1px 4px #000}
 html[lang=en] #intro.v2 #isub{right:auto;left:5%}
 #intro.v2 #ibar{position:absolute;left:3%;bottom:calc(env(safe-area-inset-bottom,0px) + 9%);display:flex;gap:10px;align-items:flex-end;animation:ifade .8s ease-out .5s both}
 html[lang=en] #intro.v2 #ibar{left:auto;right:3%}
@@ -235,6 +235,13 @@ html[lang=en] #intro.v2 #ibar{left:auto;right:3%}
 #intro.v2 #isnd{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 9% + 10px);transform:translateX(-50%);font-size:12px}
 #intro.v2:not(.dayon) #iday{display:none!important}
 #intro.v2 #iday{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,86vw);max-width:none;z-index:3;padding:12px 16px;background:rgba(10,14,20,.88)}
+@media (orientation:portrait){
+#intro.v2 .ititle,html[lang=en] #intro.v2 .ititle{left:0;right:0;text-align:center;top:calc(env(safe-area-inset-top,0px) + 7%);font-size:clamp(30px,10.5vw,50px);letter-spacing:.02em}
+#intro.v2 #iplay,html[lang=en] #intro.v2 #iplay{left:8%;right:8%;bottom:calc(env(safe-area-inset-bottom,0px) + 5% + 22px);padding:13px 10px;font-size:clamp(17px,5vw,22px)}
+#intro.v2 #isub,html[lang=en] #intro.v2 #isub{left:0;right:0;display:flex;justify-content:center;align-items:center;gap:4px;bottom:calc(env(safe-area-inset-bottom,0px) + 5%)}
+#intro.v2 #ibar,html[lang=en] #intro.v2 #ibar{left:0;right:0;justify-content:center;gap:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 5% + 96px);flex-wrap:wrap;padding:0 10px}
+#intro.v2 #ibar button{min-width:0;width:62px;height:56px;padding:3px 2px;font-size:10.5px;border-radius:14px}
+#intro.v2 #isnd{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 7% + 104px)}}
 #intro.hold{visibility:hidden!important}#intro.hold *{animation:none!important}
 #intro.reveal .ititle{animation:ititle2 1.6s cubic-bezier(.2,.8,.2,1) both}@keyframes ititle2{0%{opacity:0;transform:scale(1.25);filter:blur(10px)}60%{opacity:1;filter:blur(0)}100%{transform:none}}
 #intro.reveal #iplay{animation:ifade .7s ease-out .9s both}#intro.reveal #ibar,#intro.reveal #isub{animation:ifade .7s ease-out 1.2s both}
@@ -8563,7 +8570,7 @@ function menuV2(){const it=$('intro');if(!it.classList.contains('v2')){it.classL
  const g=document.createElement('button');g.id='igift';bar.insertBefore(g,bar.firstChild);g.onclick=e=>{e.stopPropagation();SND.pick&&SND.pick();it.classList.toggle('dayon')};
  it.addEventListener('click',e=>{if(it.classList.contains('dayon')&&!e.target.closest('#iday,#igift'))it.classList.remove('dayon');setTimeout(giftBadge,60)});
  const sb=document.createElement('div');sb.id='isub';$('iplay').after(sb);const sk=document.createElement('div');sk.className='bars';}
- giftBadge();const st=STARS[CUR]||0;$('isub').textContent=HAS?'★'.repeat(st)+'☆'.repeat(3-st)+' · '+tl('المرحلة ','Level ')+CUR+' / 100':''}
+ giftBadge();const st=STARS[CUR]||0;$('isub').innerHTML=HAS?'<bdi>'+tl('المرحلة ','Level ')+CUR+' / 100</bdi> <span class="ss">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span>':''}
 function giftBadge(){const b=$('igift');if(!b)return;const d=$('iday'),gi=d&&d.querySelector('.gift');b.innerHTML='<i>🎁</i><span>'+tl('اليوم','Daily')+'</span>'+(gi?'<b>1</b>':'')}
 /* موسيقى المقدمة: المتصفح ما بيسمح بالصوت قبل أول لمسة، فبتبلّش مع أول كبسة عالشاشة، وبتطفى بالتدريج لما تبلّش اللعب */
 const IMUS=new Audio('sfx/intro.mp3?v=3');IMUS.loop=true;IMUS.preload='none';IMUS.volume=1;IMUS.setAttribute('playsinline','');

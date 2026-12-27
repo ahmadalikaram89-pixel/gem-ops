@@ -8046,10 +8046,10 @@ function deathUpdate(dt){for(let i=dead.length-1;i>=0;i--){const e=dead[i],g=e.g
 /* ===== جنود واقعيين (Soldier.glb من أمثلة three.js) للمقاتل وللأعداء، مع حركات Mixamo من anims.json ===== */
 let SRC=null;const CLIPS={},DEATHS=[],FOEMAT=new Map();
 /* ===== مقاتل خاص لكل مرحلة (شخصيات Mixamo من المستخدم)، بينفتح مع مرحلته ===== */
-const CHARS=[null,'c06','c35','ely','uriel','aj','pmm','surv','c19','c14','robot']; /* null = الجندي الأصلي (نفس شكل الأعداء بس بلا لون أحمر) */let CCL=null;
+const CHARS=[null,'c06','c35','ely','uriel','aj','pmm','surv','c19','c14','robot','guard','granny']; /* 11 حارس القلعة، 12 الجدّة الرياضية (Mixamo) · null = الجندي الأصلي (نفس شكل الأعداء بس بلا لون أحمر) */let CCL=null;
 /* المراحل 11-13: جسم مقاتل من عنا وراس حيوان مصمّم بالكود (بلا ملفات من برّا) */
 const BEAST={11:{k:'bear',c:2,fur:0x4b3020,muz:0xa77f58},12:{k:'wolf',c:6,r:.9,up:.1,fur:0x6f7178,muz:0xd8d2c6},13:{k:'lion',c:1,fur:0xc99440,muz:0xedd3a0,mane:0x7b4517}};
-const chOf=m=>beastOf(m)?beastOf(m).c:m>=100?10:(m-1)%10,MENUCH=9 /* شاشة البداية: الفأر البرتقالي (اختيار المالك، نفس صورة الكرت) */,wantChar=()=>state==='menu'?MENUCH:chOf(mission),beastKey=()=>state==='menu'?'':beastOf(mission)?beastOf(mission).k+(GV.eq.g2?'G':''):'';
+const CHPOOL=[0,1,2,3,4,5,6,7,8,9,11,12] /* بالدور؛ 10 = الروبوت للمرحلة 100 بس */,chOf=m=>beastOf(m)?beastOf(m).c:m>=100?10:CHPOOL[(m-1)%CHPOOL.length],MENUCH=9 /* شاشة البداية: الفأر البرتقالي (اختيار المالك، نفس صورة الكرت) */,wantChar=()=>state==='menu'?MENUCH:chOf(mission),beastKey=()=>state==='menu'?'':beastOf(mission)?beastOf(mission).k+(GV.eq.g2?'G':''):'';
 /* مخزن الشخصيات: منحمّل شخصية المرحلة الجاية من بكّير (وقت شاشة الفوز والبحث)، ومنعيد المحاولة إذا فشل التحميل */
 const CHC={},CHL={};const curCh=()=>CHC[wantChar()]||null;
 function loadChar(i,tries){if(!CHARS[i]||CHC[i]||CHL[i])return;CHL[i]=1;tries=tries||0;

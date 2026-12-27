@@ -5120,11 +5120,11 @@ function gait(ph,r){const p=((ph%TAU)+TAU)%TAU,cut=Math.PI*.75,stance=p<cut;
  return{hip,knee,ankle,stance,low:.95-.48*Math.cos(hip)-.47*Math.cos(hip+knee)}}
 function anim(g,dt,crouch){const u=g.userData,p=g.position,l=u.last||(u.last={x:p.x,z:p.z});
  /* السرعة تُحسب من الحركة الفعلية، فلا يركض المقاتل في مكانه أمام الجدار */
- const dx=p.x-l.x,dz=p.z-l.z;l.x=p.x;l.z=p.z;let dist=Math.hypot(dx,dz);if(dist>1)dist=0;
+ const dx=p.x-l.x,dz=p.z-l.z;l.x=p.x;l.z=p.z;let dist=Math.hypot(dx,dz);if(dist>1||(g===P&&typeof gliderOn==='function'&&(gliderOn()||boatOn())))dist=0; /* بالطيارة الشراعية أو بالزورق: مش عم يركض */
  const speed=dt>0?dist/dt:0,moving=speed>.4,k=Math.min(1,dt*10);
  u.run+=((moving?Math.min(1,speed/6.5):0)-u.run)*k;u.cr+=(((crouch||u.st===1)&&!moving&&u.st!==2?1:0)-u.cr)*Math.min(1,dt*12);
  /* وضعيات: st=1 جلوس، st=2 انبطاح، والقفز من ارتفاع الجسم */
- u.cw=(u.cw||0)+((u.st===1&&moving?1:0)-(u.cw||0))*Math.min(1,dt*10);u.pr=(u.pr||0)+((u.st===2||u.swim?1:0)-(u.pr||0))*Math.min(1,dt*7);u.air=(u.air||0)+((p.y>.05&&g===P?1:0)-(u.air||0))*Math.min(1,dt*14);
+ u.cw=(u.cw||0)+((u.st===1&&moving?1:0)-(u.cw||0))*Math.min(1,dt*10);u.pr=(u.pr||0)+((u.st===2||u.swim?1:0)-(u.pr||0))*Math.min(1,dt*7);u.air=(u.air||0)+((p.y>.05&&g===P&&!(typeof gliderOn==='function'&&(gliderOn()||boatOn()))?1:0)-(u.air||0))*Math.min(1,dt*14);u.hang=g===P&&typeof gliderOn==='function'&&gliderOn();
  /* f = مقدار الحركة للأمام، lat = مقدارها للجانب، بالنسبة لاتجاه الجسم */
  let f=1,lat=0;if(moving){const rel=Math.atan2(dx,dz)-g.rotation.y;f=Math.cos(rel);lat=Math.sin(rel);u.mrel=Math.atan2(lat,f)}
  u.spd=(u.spd||0)+(speed-(u.spd||0))*k; /* السرعة الحقيقية واتجاه المشي بالنسبة للجسم: للإجرين */
@@ -7594,7 +7594,7 @@ function gliderModel(){const g=new THREE.Group(),w=new THREE.Group();g.add(w);
  const N=[0,.15,2.1],L=[-4.6,-.05,-1.1],R=[4.6,-.05,-1.1],C=[0,.3,-.7],LM=[-2.3,.06,.5],RM=[2.3,.06,.5];
  tri(N,LM,C,0xff7a1a);tri(LM,L,C,0xfff2d8);tri(N,C,RM,0xff7a1a);tri(RM,C,R,0xfff2d8);
  const tube=(x1,y1,z1,x2,y2,z2,r)=>{const a=new THREE.Vector3(x1,y1,z1),b=new THREE.Vector3(x2,y2,z2),l=a.distanceTo(b),c=new THREE.Mesh(new THREE.CylinderGeometry(r||.035,r||.035,l,6),M_steel);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize());w.add(c)};
- tube(0,.2,2.1,0,.3,-.9,.05);tube(-4.6,-.05,-1.1,4.6,-.05,-1.1,.03);tube(0,.25,.2,-.75,-1.75,.45);tube(0,.25,.2,.75,-1.75,.45);tube(-.78,-1.75,.45,.78,-1.75,.45,.04);
+ tube(0,.2,2.1,0,.3,-.9,.05);tube(-4.6,-.05,-1.1,4.6,-.05,-1.1,.03);tube(0,.25,.2,-.62,-.42,.5);tube(0,.25,.2,.62,-.42,.5);tube(-.66,-.42,.5,.66,-.42,.5,.04); /* مقبض التحكم: قدّام راس الطيّار، إيديه معلّقين فيه */
  tube(0,.25,.2,0,-.75,-.2,.02);tube(0,.25,.2,-4.6,-.05,-1.1,.012);tube(0,.25,.2,4.6,-.05,-1.1,.012);
  return g}
 function launchTower(){const g=new THREE.Group(),wd=new THREE.MeshLambertMaterial({color:0x7a5534}),H=10;
@@ -7623,7 +7623,7 @@ function gliderIn(){if(state!=='play'||!nearGlider())return;const g=GLD,H=g.home
  if(!gliderIn.hint){gliderIn.hint=1;if(tipOK('gliderIn.hint'))toast(tl('🪁 ⬅️➡️ لف · ⬆️ غطس (سرعة ونزول) · ⬇️ ارفع المقدمة · 🌪️ الهوا الأبيض بيرفعك · زر النار بيسقط قنبلة عالدايرة الحمرا · العدو ما بينتبهلك من فوق','🪁 ⬅️➡️ turn · ⬆️ dive (speed, lose height) · ⬇️ pull up · 🌪️ white rising air lifts you · fire drops a bomb on the red ring · enemies don\'t notice you up high'),6500)}}
 function gliderOut(quiet,chute){const g=GLD;if(!g||!g.on)return;g.on=false;if(GLDA)GLDA.visible=false;
  if(chute&&P.position.y>3){state='fall';vfall=0;SND.chute()}else{P.position.y=0;pjv=0;push(P.position,BODY);if(!quiet)SND.land()}
- P.rotation.x=P.rotation.z=0;gliderHome();hud()}
+ P.rotation.x=P.rotation.z=0;if(P.userData.gun)P.userData.gun.visible=state!=='hunt';gliderHome();hud()}
 function gliderFly(dt,mx,mz){const g=GLD,m=g.m,p=clamp(-mz,-1,1),b=Math.abs(mx)>.08?clamp(mx,-1,1):0;
  let tr=-b*2.1;const r=Math.hypot(m.position.x,m.position.z);if(r>MAPR+4){const want=Math.atan2(-m.position.x,-m.position.z),d=Math.atan2(Math.sin(want-g.h),Math.cos(want-g.h));tr=clamp(d*2,-1,1)*1.4}
  g.tr+=(tr-g.tr)*Math.min(1,dt*4);g.h+=g.tr*dt;chase(g.h,dt,2.4);
@@ -8323,7 +8323,7 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
  /* الحوض والإجرين بيلفّوا لجهة المشي، والصدر بيرجع يلف لجهة التصويب (موزّع عالضهر) */
  {const ly=(u.lyaw||0)*(1-cl)*(1-(u.pr||0))*(u.ride?0:1),B=S.b;if(Math.abs(ly)>.01&&B.hp&&B.sp0){rotW(B.hp,UPV,ly);rotW(B.sp0,UPV,-ly*.45);if(B.sp1)rotW(B.sp1,UPV,-ly*.3);if(B.sp)rotW(B.sp,UPV,-ly*.25)}}
  /* وضعيات من الكود فوق حركة المشي: جلوس، مشي محني، قفز، انبطاح */
- {const B=S.b,cr=u.cr||0,cw=u.cw||0,pr=u.pr||0,ar=u.air||0,ac=ar*(1-(S.cw||0));let hipA=(1.5*cr+.7*cw+1.0*ac)*(1-pr),kneeA=(2.2*cr+1.15*cw+1.6*ac)*(1-pr);if(u.ride){hipA=window.RH??.5;kneeA=window.RK??.7}
+ {const B=S.b,cr=u.cr||0,cw=u.cw||0,pr=u.pr||0,ar=u.air||0,ac=ar*(1-(S.cw||0));let hipA=(1.5*cr+.7*cw+1.0*ac)*(1-pr),kneeA=(2.2*cr+1.15*cw+1.6*ac)*(1-pr);if(u.ride){hipA=window.RH??.5;kneeA=window.RK??.7}if(u.hang){hipA=-.12;kneeA=.38} /* معلّق: الإجرين مدلّيين لورا شوي */
   if(pr>0&&!u.swim)S.rest.forEach((q,b)=>b.quaternion.slerp(q,pr*.92));
   const X=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LX.copy(LEGAX).applyQuaternion(c):LEGAX}, /* محور الجندي بمحاور هالشخصية */
    Z=o=>{const c=S.ax&&o&&S.ax[o.name];return c?_LZ.copy(LEGAZ).applyQuaternion(c):LEGAZ};
@@ -8337,6 +8337,9 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
  gunFit(g,S,u);
  if(g===P&&u.climb&&u.climb.mode!=='anim'&&u.climb.t/u.climb.dur<.86&&!((S.cw||0)>.5)){const b=S.b;[[b.la,b.lf,b.lh,1,0],[b.ra,b.rf,b.rh,-1,1]].forEach(([s,e,h,side,i])=>{if(!s)return;
    s.getWorldPosition(_Pl);_Pl.add(g.localToWorld(_v1.set(side*.5,-.6,-.5)).sub(g.position));ik2(s,e,h,u.climb.hands[i].clone(),_Pl.clone())});return}
+ if(g===P&&u.hang&&GLD&&GLD.m){const b=S.b;if(u.gun)u.gun.visible=false;GLD.m.updateMatrixWorld(true);
+  [[b.la,b.lf,b.lh,1],[b.ra,b.rf,b.rh,-1]].forEach(([sh,el,h,side])=>{if(!sh||!h)return;const T=GLD.m.localToWorld(new THREE.Vector3(side*.34,-.44,.5));
+   sh.getWorldPosition(_Pl);_Pl.add(g.localToWorld(_v1.set(side*.6,-.2,-.35)).sub(g.position));ik2(sh,el,h,T,_Pl.clone())});return}
  /* أدوات البحث (معول، فاس، قنبلة، مفتاح…): الأداة بتنحط بكف الإيد الحقيقية، ووقت الضربة الدراع كلها بترفع معها */
  if(g===P&&typeof held==='object'){let t=null,tn;for(const n in held)if(held[n].visible){t=held[n];tn=n;break}
   if(t&&TGRIP[tn]){const b=S.b,R=u.hand<0?[b.ra,b.rf,b.rh,-1]:[b.la,b.lf,b.lh,1],[sh,,h,side]=R;if(!sh||!h)return;

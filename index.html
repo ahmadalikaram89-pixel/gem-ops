@@ -5284,10 +5284,15 @@ function gateWreckClear(){for(const o of GWR)scene.remove(o.m);GWR.length=0}
 function closeGate(){gateWreckClear();fortRepair();gate.open=false;if(!cov.includes(gate.c))cov.push(gate.c);for(const d of gate.doors){d.h.rotation.y=0;d.h.visible=true}}
 /* صخور */
 /* صخور طبيعية: كرة منبعجة بشكل عشوائي بدل شكل النرد */
-const rockGs=[0,1,2].map(k=>{const g=new THREE.IcosahedronGeometry(1,2),pa=g.attributes.position,v=new THREE.Vector3(),seed=k*17.3;
- const n=(x,y,z)=>Math.sin(x*2.1+seed)*Math.cos(y*2.7+seed*.5)+.5*Math.sin(z*3.3+x*1.7+seed)+.35*Math.cos(y*5.1+z*4.3);
- for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i);const d=1+.16*n(v.x,v.y,v.z);v.multiplyScalar(d);if(v.y<-.35)v.y=-.35+(v.y+.35)*.3;pa.setXYZ(i,v.x,v.y,v.z)}
- g.computeVertexNormals();return g});
+const rockGs=[0,1,2].map(k=>{const g=new THREE.IcosahedronGeometry(1,3),pa=g.attributes.position,v=new THREE.Vector3(),seed=k*17.3,nr=[];
+ const n=(x,y,z)=>Math.sin(x*2.1+seed)*Math.cos(y*2.7+seed*.5)+.5*Math.sin(z*3.3+x*1.7+seed)+.35*Math.cos(y*5.1+z*4.3)+.22*Math.sin(x*9.3+z*7.1+seed)*Math.cos(y*8.7)+.12*Math.sin(z*15.1-y*13.3+x*11.7);
+ for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i);const d=1+.2*n(v.x,v.y,v.z);v.multiplyScalar(d);if(v.y<-.35)v.y=-.35+(v.y+.35)*.3;pa.setXYZ(i,v.x,v.y,v.z)}
+ g.computeVertexNormals();
+ /* الكرة مقسومة لمثلثات منفصلة فبتطلع الصخرة «مقصّصة»: منجمع نورمالات الرؤوس يلي بنفس المكان لتصير ناعمة */
+ {const nm=g.attributes.normal,acc=new Map(),key=i=>Math.round(pa.getX(i)*1e4)+','+Math.round(pa.getY(i)*1e4)+','+Math.round(pa.getZ(i)*1e4);
+  for(let i=0;i<pa.count;i++){const k=key(i),a=acc.get(k)||[0,0,0];a[0]+=nm.getX(i);a[1]+=nm.getY(i);a[2]+=nm.getZ(i);acc.set(k,a)}
+  for(let i=0;i<pa.count;i++){const a=acc.get(key(i)),l=Math.hypot(a[0],a[1],a[2])||1;nm.setXYZ(i,a[0]/l,a[1]/l,a[2]/l)}nm.needsUpdate=true}
+ return g});
 const rockG=rockGs[0];
 function rock(x,z,s){const m=mesh(rockGs[Math.floor(Math.random()*3)],0x75756c,x,s*.55,z,scene);m.scale.set(s*1.15,s,s);m.rotation.y=Math.random()*3;const c={x,z,r:s*1.12};cov.push(c);rocks.push({m,c,x,z,s})}
 for(let i=0,n=0;n<12&&i<500;i++){const x=rnd(-40,40),z=rnd(-40,35),s=rnd(.9,1.7);if(free(x,z,s+1.2)){rock(x,z,s);n++}}
@@ -5329,12 +5334,40 @@ for(let i=0,n=0;n<46&&i<2000;i++){const a=rnd(0,TAU),d=rnd(47,77),x=Math.sin(a)*
 /* نباتات وغابة محيطة (نسخ متكررة لتخفيف الحمل) */
 const dum=new THREE.Object3D();
 function scatter(g,color,n,place){const m=new THREE.InstancedMesh(g,lam(color),n);for(let i=0;i<n;i++){dum.rotation.set(0,Math.random()*6.3,0);place(dum);dum.updateMatrix();m.setMatrixAt(i,dum.matrix)}m.frustumCulled=false;scene.add(m);return m}
-const GRASS=scatter(new THREE.ConeGeometry(.09,.55,4),0x6f9140,4600,o=>{let x,z;do{x=rnd(-82,82);z=rnd(-82,82)}while(Math.abs(x)<3.8||x*x+z*z>82*82);o.position.set(x,.22,z);const s=rnd(.5,1.4);o.scale.set(s,s,s)});
-const BUSH=scatter(leafG,0x35602a,380,o=>{let x,z;do{x=rnd(-78,78);z=rnd(-78,78)}while(Math.abs(x)<4.5||x*x+z*z>78*78||!free(x,z,.5));const s=rnd(.3,.7);o.position.set(x,s*.4,z);o.scale.set(s,s*.65,s)});
+/* ===== عشب حقيقي: خصل من أوراق مرسومة (3 كروت متصالبة) بتتمايل مع الهوا، وشجيرات من كروت أوراق بدل الكرات الملساء ===== */
+const ENV_T={v:{value:0}};
+const grassTex=(()=>{const c=document.createElement('canvas'),W=128,H=128;c.width=W;c.height=H;const g=c.getContext('2d');
+ for(let i=0;i<34;i++){const x0=8+Math.random()*(W-16),h=H*(.45+Math.random()*.55),lean=(Math.random()-.5)*36,w=2+Math.random()*3.5,gr=g.createLinearGradient(0,H,0,H-h);
+  const k=.8+Math.random()*.2;gr.addColorStop(0,'rgb('+(150*k|0)+','+(165*k|0)+','+(110*k|0)+')');gr.addColorStop(1,'rgb('+(255*k|0)+','+(255*k|0)+','+(215*k|0)+')');g.fillStyle=gr;
+  g.beginPath();g.moveTo(x0-w,H);g.quadraticCurveTo(x0-w*.3+lean*.4,H-h*.55,x0+lean,H-h);g.quadraticCurveTo(x0+w*.3+lean*.4,H-h*.55,x0+w,H);g.closePath();g.fill()}
+ const t=new THREE.CanvasTexture(c);return t})();
+function tuftGeo(){const P=[],U=[],N=[],I=[];let b=0;for(let k=0;k<3;k++){const a=k*Math.PI/3,cx=Math.cos(a)*.5,cz=Math.sin(a)*.5;
+  [[-cx,0,-cz,0,0],[cx,0,cz,1,0],[cx,1,cz,1,1],[-cx,1,-cz,0,1]].forEach(([x,y,z,u,v])=>{P.push(x,y,z);U.push(u,v);N.push(0,1,0)});I.push(b,b+1,b+2,b,b+2,b+3);b+=4}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);return g}
+/* الهوا: الطرف الفوقاني بيتمايل، كل خصلة بطورها */
+function windMat(m,amp){m.onBeforeCompile=sh=>{sh.uniforms.uT=ENV_T.v;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+ '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*.37+instanceMatrix[3].z*.23;\n#else\nfloat ph=0.;\n#endif\nfloat sw=(sin(uT*1.7+ph)+.45*sin(uT*3.1+ph*1.9))*'+amp.toFixed(3)+'*position.y;transformed.x+=sw;transformed.z+=sw*.6;')};return m}
+/* الشجيرات: كروت أوراق بكل الاتجاهات، والنورمال لبرّا متل الكرة لحتى الضو يجي ناعم */
+const bushTex=(()=>{const c=document.createElement('canvas'),z=128;c.width=c.height=z;const g=c.getContext('2d');
+ for(let i=0;i<220;i++){const a=Math.random()*6.3,r=Math.sqrt(Math.random())*z*.44,x=z/2+Math.cos(a)*r,y=z/2+Math.sin(a)*r,L=5+Math.random()*8,k=.5+Math.random()*.5*(1-r/(z*.5))+.15;
+  g.fillStyle='rgb('+(150*k|0)+','+(205*k|0)+','+(120*k|0)+')';g.save();g.translate(x,y);g.rotate(Math.random()*6.3);g.beginPath();g.ellipse(0,0,L,L*.45,0,0,6.3);g.fill();g.restore()}
+ return new THREE.CanvasTexture(c)})();
+function bushGeo(){const P=[],U=[],N=[],I=[];let b=0;const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3(),sc=new THREE.Vector3();
+ for(let k=0;k<16;k++){const th=Math.random()*6.3,ph=Math.acos(rnd(-.2,1)),cx=Math.sin(ph)*Math.cos(th)*.55,cy=Math.cos(ph)*.5+.45,cz=Math.sin(ph)*Math.sin(th)*.55,s=rnd(.75,1.05);
+  e.set(rnd(0,3.14),rnd(0,6.28),rnd(0,3.14));q.setFromEuler(e);m.compose(v.set(cx,cy,cz),q,sc.set(s,s,s));
+  [[-.5,-.5,0,0],[.5,-.5,1,0],[.5,.5,1,1],[-.5,.5,0,1]].forEach(([x,y,u,w])=>{v.set(x,y,0).applyMatrix4(m);P.push(v.x,v.y,v.z);U.push(u,w);const n=v.clone().sub(new THREE.Vector3(0,.35,0)).normalize();N.push(n.x,n.y,n.z)});
+  I.push(b,b+1,b+2,b,b+2,b+3);b+=4}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);return g}
+const GRASS=scatter(tuftGeo(),0x6f9140,4600,o=>{let x,z;do{x=rnd(-82,82);z=rnd(-82,82)}while(Math.abs(x)<3.8||x*x+z*z>82*82);o.position.set(x,0,z);const s=rnd(.45,1);o.scale.set(s*.75,s*.6,s*.75)});
+const BUSH=scatter(bushGeo(),0x35602a,380,o=>{let x,z;do{x=rnd(-78,78);z=rnd(-78,78)}while(Math.abs(x)<4.5||x*x+z*z>78*78||!free(x,z,.5));const s=rnd(.55,1.15);o.position.set(x,-.08,z);o.scale.set(s,s*rnd(.7,.95),s)});
+BUSH.material=windMat(new THREE.MeshLambertMaterial({color:0x6f9a55,map:bushTex,alphaTest:.5,side:THREE.DoubleSide}),.035);
+{const c=new THREE.Color();for(let i=0;i<BUSH.count;i++){const k=rnd(.75,1.1);c.setRGB(k*rnd(.9,1.08),k,k*rnd(.8,1));BUSH.setColorAt(i,c)}BUSH.instanceColor.needsUpdate=true}
 const edge=o=>{const a=rnd(0,TAU),d=rnd(85,128);return[Math.sin(a)*d,Math.cos(a)*d]};
 const scatterT=(g,c,n,pl)=>{const m=scatter(g,c,n,pl);m.material=new THREE.MeshLambertMaterial({map:leafTex,color:c===0x244a24?0x9fb890:0xbfd0b0});return m};
 const EDGE=[0x244a24,0x315c29].map(c=>scatterT(pineG,c,470,o=>{const[x,z]=edge(o),h=rnd(4.5,8);o.position.set(x,h/2+.3,z);o.scale.set(h*.28,h,h*.28)}));
-GRASS.material=new THREE.MeshLambertMaterial({color:0x6f9140});GRASS.userData.n=2200;
+GRASS.material=windMat(new THREE.MeshLambertMaterial({color:0x6f9140,map:grassTex,alphaTest:.45,side:THREE.DoubleSide}),.09);GRASS.userData.n=2600;
+{const c=new THREE.Color();for(let i=0;i<GRASS.count;i++){const k=rnd(.78,1.12);c.setRGB(k*rnd(.92,1.05),k,k*rnd(.85,1));GRASS.setColorAt(i,c)}GRASS.instanceColor.needsUpdate=true}
+
 /* ===== المناطق: كل مرحلة بمكان (غابة، قلعة الساحل، الجبال، المدينة، المستعمرة) ===== */
 const TT={};
 function ttex(k,rx,ry){const key=k+'|'+rx+'|'+ry;if(TT[key])return TT[key];const t=new THREE.TextureLoader().load('t/'+k+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);try{t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy())}catch(e){}return TT[key]=t}
@@ -8520,7 +8553,7 @@ function update(dt){
  houseTick(dt);opsTick(dt);nxTick(dt);fireTick(dt);bossTick(dt);meleeTick(dt);grenTick(dt);rstTick();phTick(dt);hud();breachUI();climbUI();carUI();altUI();horseUI();gliderUI();heliUI();jetUI();tankUI();boatUI();follow();
 }
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);if(ADP){last=now;return} /* وقت الإعلان اللعبة واقفة */quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;try{gpTick(dt)}catch(e){}update(dt);cineTick(dt);hqTick(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;const pv=P.visible,hb=[];if(SCOPE){P.visible=false;for(const b of bul)if(b.team&&b.m.visible){b.m.visible=false;hb.push(b.m)}}
+function loop(now){requestAnimationFrame(loop);if(ADP){last=now;return} /* وقت الإعلان اللعبة واقفة */quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;ENV_T.v.value=now/1000;try{gpTick(dt)}catch(e){}update(dt);cineTick(dt);hqTick(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;const pv=P.visible,hb=[];if(SCOPE){P.visible=false;for(const b of bul)if(b.team&&b.m.visible){b.m.visible=false;hb.push(b.m)}}
  fxTick(dt);tutTick(dt);const cf=camFx(dt);if(CINE&&CINE.sp)R.render(CINE.sp.sc,CINE.sp.c);else R.render(scene,cam);if(cf)camFxEnd();P.visible=pv;for(const m of hb)m.visible=true} /* بالسكوب: جسمك ورصاصك ما بيبيّنوا لحتى ما يغطّوا الشوفة */
 hud();follow();
 /* ===== الدخول السينمائي: الفضاء ← الغوص بين الغيم ← المقاتل تحت القمر ← العنوان. وأول إنزال: الملف السرّي =====

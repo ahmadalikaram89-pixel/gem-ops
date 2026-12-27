@@ -5864,11 +5864,12 @@ function chestModel(x,z){const g=new THREE.Group();bx(1.5,.8,1,M_wood,0,.4,0,g);
 
 function prepareHunt(){
  if(!bag.length)bag=['dirt','rock','rubble','chest','tree'].sort(()=>Math.random()-.5);
- let type=bag.pop();if(type==='rock'&&!rocks.length)type='dirt';if(type==='tree'&&!trees.some(t=>t.g.visible&&Math.abs(t.x)<40&&Math.abs(t.z)<40))type='chest';
+ const vrocks=rocks.filter(k=>k.m.visible&&cov.includes(k.c)); /* بس الصخور الظاهرة: بعض المراحل بتخبّي صخور تحت بناياتها */
+ let type=bag.pop();if(type==='rock'&&!vrocks.length)type='dirt';if(type==='tree'&&!trees.some(t=>t.g.visible&&Math.abs(t.x)<40&&Math.abs(t.z)<40))type='chest';
  H={type,marks:[],time:0,hits:0,found:false,hasKey:false,bomb:null,fall:null,t:0,beep:0,piles:[],holes:0};
  let clue;
  if(type==='dirt'){H.p=spot();tool='pick';clue='الجوهرة مدفونة تحت التراب.\nكاشف المعادن شغّال: كل ما صفّر أسرع كنت أقرب.\nاحفر بالمعول ⛏️'}
- if(type==='rock'){const k=rocks[Math.floor(Math.random()*rocks.length)];H.target=k;H.p={x:k.x,z:k.z};tool='bomb';
+ if(type==='rock'){const k=vrocks[Math.floor(Math.random()*vrocks.length)];H.target=k;H.p={x:k.x,z:k.z};tool='bomb';
   const y=k.s*1.75+.15;mark(place(sigil(Math.max(1.4,k.s*1.3)),k.x,y,k.z));
   clue='الجوهرة محبوسة بقلب صخرة بالمنطقة '+where(H.p)+'.\nالنظارة 🕶️ بتكشف علامتها، والقنبلة 💣 بتفجرها.\nابتعد قبل الانفجار!'}
  if(type==='rubble'){const at=[[-6,-26],[6,-25],[-4,-35],[6,-35]];const win=Math.floor(Math.random()*4);
@@ -5919,7 +5920,8 @@ function flat0(x,z,r){const m=new THREE.Mesh(new THREE.CircleGeometry(r,16),lam(
 function explode(){const b=H.bomb,p=b.m.position;hg.remove(b.m);H.bomb=null;SND.boom();blast3d(p.x,.8,p.z,1.1);
  if(dd(p,P.position)<3.5){hp=Math.max(1,hp-25);SND.hurt();say('💥 كنت قريب كتير! −25 صحة')}
  for(const k of rocks){if(!k.m.visible||dd(p,k)>k.c.r+2.2)continue;k.m.visible=false;const i=cov.indexOf(k.c);if(i>=0)cov.splice(i,1);spark(k.x,1,k.z,0x75756c,26,7,1.1,2.5);
-  if(H.type==='rock'&&k===H.target)reveal(k.x,k.z);else say('هالصخرة فاضية')}}
+  if(H.type==='rock'&&k===H.target)reveal(k.x,k.z);else say('هالصخرة فاضية')}
+ if(H.type==='rock'&&!H.found&&!H.target.m.visible)reveal(H.target.x,H.target.z)} /* احتياط: إذا صخرة الجوهرة اختفت بأي طريقة، الجوهرة بتطلع مكانها */
 function huntUpdate(dt,moving){H.time+=dt;useCd-=dt;
  if(!H.found&&(fb||K[' ']||K.e)&&useCd<=0)use();
  anim(P,dt,false);

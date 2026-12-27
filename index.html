@@ -7435,7 +7435,7 @@ function thermal(x,z,r){const g=new THREE.Group(),mt=new THREE.MeshBasicMaterial
  for(let i=0;i<50;i++){const s=new THREE.Mesh(pg,mt);s.userData={a:Math.random()*6.28,rr:Math.random()*r*.8,y:Math.random()*40,sp:rnd(3,6)};g.add(s);ps.push(s)}
  const ring=new THREE.Mesh(new THREE.RingGeometry(r-.35,r,40),new THREE.MeshBasicMaterial({color:0xfff0a8,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.08;g.add(ring);
  g.position.set(x,0,z);scene.add(g);THM.push({x,z,r,g,ps})}
-function spawnGlider(){if(GLD)return;let x=-18,z=32;for(let i=0;i<150;i++){const a=rnd(-28,28),b=rnd(24,38);if(free(a,b,4)&&!cov.some(o=>inside(o,a,b,3.6))&&!(CAR&&dd(CAR.m.position,{x:a,z:b})<8)&&!(HELI&&dd(HELI.m.position,{x:a,z:b})<9)&&!(JET&&dd(JET.m.position,{x:a,z:b})<11)&&!(TANK&&dd(TANK.m.position,{x:a,z:b})<8)&&!(HRS&&dd(HRS.m.position,{x:a,z:b})<5)){x=a;z=b;break}}
+function spawnGlider(){if(GLD)return;let x=-18,z=32;for(let i=0;i<150;i++){const a=rnd(-30,30),b=rnd(22,38);if(Math.hypot(a-OPSX.x,b-OPSX.z)>13&&free(a,b,4)&&!cov.some(o=>inside(o,a,b,3.6))&&!(CAR&&dd(CAR.m.position,{x:a,z:b})<8)&&!(HELI&&dd(HELI.m.position,{x:a,z:b})<9)&&!(JET&&dd(JET.m.position,{x:a,z:b})<11)&&!(TANK&&dd(TANK.m.position,{x:a,z:b})<8)&&!(HRS&&dd(HRS.m.position,{x:a,z:b})<5)){x=a;z=b;break}}
  const bp=base?base.position:{x:0,z:-30},h=Math.atan2(bp.x-x,bp.z-z),tw=launchTower();tw.position.set(x,0,z);tw.rotation.y=h;scene.add(tw);
  const m=gliderModel();scene.add(m);GLD={m,tw,on:false,h,v:0,alt:0,tr:0,cd:0,home:{x,z,h}};gliderHome();
  /* تيارات الهوا: وحدة قدّام البرج، والباقي بأماكن مختلفة بالخريطة */

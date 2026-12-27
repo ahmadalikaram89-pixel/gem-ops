@@ -7,7 +7,7 @@ Code: © Ahmad Saadat. three.js r128 (MIT).
 | Truck URAL-4320 | `vehicles/ural.glb` | zhe_kan — sketchfab.com/3d-models/ural-4320-soviet-army-truck-e3aadc206ef2413c90f350a3f4e8a5cd | CC BY 4.0 (credited in game) | ✅ verified (metadata in file) |
 | Train DRB 01.10 (locomotive, tender, 4 coaches) | `vehicles/train.glb` | Götz von Berlichingen — sketchfab.com/3d-models/drb-0110-steam-locomotive-low-poly-b4e4252632f44492b6c018627a6b4a60 | CC BY 4.0 (credited in game) | ✅ verified (metadata in file) |
 | Horse (animated) | `vehicles/horse.glb` | MAXDESIGN-3D — sketchfab.com/3d-models/horse-d9af6902210645d995e37ba4319957b6 (body mesh re-scaled to match its skeleton, textures shrunk) | CC BY 4.0 (credited in game) | ✅ verified (metadata in file) |
-| C-17 Globemaster III | `vehicles/c17.glb` | Muhamad Mirza Arrafi — sketchfab.com/3d-models/boeing-c-17b-globemaster-iii-2f58a20aa82f404889ff8870f14ddd67 | CC BY 4.0 (credited in game) | ✅ verified; ⚠️ carries "U.S. AIR FORCE" markings (trademark — consider removing for app stores) |
+| C-17 Globemaster III | `vehicles/c17.glb` | Muhamad Mirza Arrafi — sketchfab.com/3d-models/boeing-c-17b-globemaster-iii-2f58a20aa82f404889ff8870f14ddd67 | CC BY 4.0 (credited in game) | ✅ verified; "USAF" / "U.S. AIR FORCE" text, roundels, tail numbers, base names, US flag and unit emblem painted out of the textures |
 | Helicopter AH-1W Cobra | `vehicles/cobra.glb` | Arion Digital — sketchfab.com/3d-models/helicopter-military-b6dca85fb0474f9faa017d761e97bef2 | CC BY 4.0 (credited in game) | ✅ verified (metadata in file; simplified + WebP) |
 | F-14 Tomcat | `vehicles/f14.glb` | Muhamad Mirza Arrafi — sketchfab (grumman_f-14_tomcat_fighter_jet) | CC BY 4.0 (credited in game) | ✅ verified (metadata in file) |
 | Black attack helicopter | `vehicles/cobra2.glb` | DevPoly3D — sketchfab.com/3d-models/copter-with-detail-5dcf02be61c44d6badfca44f71765958 | CC BY 4.0 (credited in game) | ✅ verified (metadata in file; simplified + WebP) |
@@ -32,5 +32,5 @@ Code: © Ahmad Saadat. three.js r128 (MIT).
 | Command HQ radio voice | `sfx/hq/ar_*.mp3`, `sfx/hq/en_*.mp3` | ElevenLabs v4 speech (paid plan, 2026-12-26), voices "Amin" (Arabic) and "Jacob L. – Military" (English), radio-filtered with ffmpeg; `r_on`/`r_off` radio clicks synthesized with ffmpeg | commercial use allowed | ✅ |
 | Commander portrait | `sfx/hq/cmd.jpg` | Rendered in-game from `chars/ely.glb` (beret added) | same as that model | ✅ |
 | Terrain textures | `*.jpg`, `t/*.jpg` | licensed source provided by the owner | licensed | ✅ owner confirmed |
-| Planet textures | `space/earth.jpg`, `space/clouds.jpg`, `space/venus.jpg`, `space/neptune.jpg`, `space/mercury.jpg` | Solar System Scope (solarsystemscope.com/textures), resized to 1024×512 | CC BY 4.0 (credit "Solar System Scope") | ✅ |
+| Planet textures | `space/earth.jpg`, `space/clouds.jpg`, `space/venus.jpg`, `space/neptune.jpg`, `space/mercury.jpg` | Solar System Scope (solarsystemscope.com/textures), resized to 1024×512 | CC BY 4.0 (credited in game) | ✅ |
 | Moon photo | `space/moon.webp` | NASA, Apollo 11 "View of the Moon" (cropped to the disc) | public domain (NASA) | ✅ |

@@ -6780,7 +6780,8 @@ const evacOK=()=>mission>=22&&mission<LV.length&&!TW&&!isTower()&&!isTrain()&&!L
 function evKind(){const nt=themeOf(mission+1);if(curTh==='coast'&&SEAM.boat)return'boat';if(mission%3===1&&curTh!=='moon'&&nt!=='moon'&&TRUCK&&evLane())return'truck';return'heli'}
 /* ممر فاضي للشاحنة من طرف الخريطة الجنوبي لساحة الإنزال */
 function evLane(){for(let i=0;i<23;i++){const x=(i%2?-1:1)*Math.ceil(i/2)*2;if(Array.from({length:23},(_,k)=>24+k*2).every(z=>!cov.some(o=>!o.low&&inside(o,x,z,2.2))))return{x,z:26}}return null}
-const BOAT_SPOT=()=>{const z=clamp(P.position.z,-20,40);return curTh==='coast'&&!inShip(59,z,6)&&!(PIER&&z>PIER.z0-8&&z<PIER.z1+8)?{x:59.5,z}:{x:59.5,z:PIER?PIER.z0-12:30}};
+const BOAT_SPOT=()=>{const z0=clamp(P.position.z,-20,40),ok=z=>!inShip(59,z,6)&&!(PIER&&z>PIER.z0-8&&z<PIER.z1+8)&&!cov.some(c=>!c.low&&inside(c,59.5,z,2.5));
+ for(let i=0;i<24;i++){const z=clamp(z0+(i%2?-1:1)*Math.ceil(i/2)*4,-40,60);if(curTh==='coast'&&ok(z))return{x:59.5,z}}return{x:59.5,z:PIER?PIER.z0-12:30}}; /* مكان القارب: أقرب نقطة فاضية بالبحر */
 function evSpot(){const p=P.position;for(let r=6;r<44;r+=2)for(let k=0;k<12;k++){const a=k*Math.PI/6,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
   if(Math.abs(x)>44||Math.abs(z)>44||inFort({x,z})||Math.hypot(x,z+30)<12||(curTh==='coast'&&(x>50||z>50)))continue;if(!cov.some(o=>!o.low&&inside(o,x,z,4.2)))return{x,z}}return{x:0,z:14}}
 function evSmoke(x,z){EXP.push({o:sprite(smokeTex,0,x+rnd(-.3,.3),.5,z+rnd(-.3,.3),new THREE.Color(.25,.95,.35)),k:'smoke',t:0,life:rnd(2.4,3.4),s0:.8,s1:rnd(3,4.5),vy:rnd(1.2,2.2),vx:rnd(-.4,.4),vz:rnd(-.4,.4),a:.8})}
@@ -7083,7 +7084,7 @@ function rpgBlast(p){boomAt(p.x,Math.max(.6,p.y),p.z,true);nxBlast(p.x,p.z,3.6,8
 function levelUpdate(dt){themeTick(dt);if(state==='play'){MS.t+=dt;MS.minHp=Math.min(MS.minHp,hp/MAXHP())}
  /* أول ما تكمّل الشروط بتنتقل للمرحلة الجاية فوراً، حتى لو بنص المعركة */
  if(state==='play'&&!UNL&&reqOk(mission)){UNL=true;TOP=Math.max(TOP,mission+1);save();loadChar(chOf(mission+1));SND.win();hud();
-  openPortal(true);toast('🔓 كمّلت الشرط! المرحلة '+(mission+1)+' انفتحت · كمّل قتال واكسب، وادخل الحفرة وقت ما بدك 🕳️')}
+  const ev=evacOK()&&!(TW&&TW.heli);openPortal(true);const n=mission+1;toast(isTower()||isTrain()?tl('🔓 كمّلت الشرط! المرحلة '+n+' انفتحت · كمّل المهمة لآخرها','🔓 Objective complete! Level '+n+' unlocked · finish the mission'):ev?tl('🔓 كمّلت الشرط! المرحلة '+n+' انفتحت · روح عالدخان الأخضر وقت ما بدك 🟢','🔓 Objective complete! Level '+n+' unlocked · head to the green smoke whenever you like 🟢'):'🔓 كمّلت الشرط! المرحلة '+n+' انفتحت · كمّل قتال واكسب، وادخل الحفرة وقت ما بدك 🕳️',4000)}
  for(const c of camps){if(c.hp<=0&&!c.down){c.down=true;if(c.pier)MS.pier=1;const i=cov.indexOf(c.dc);if(i>=0)cov.splice(i,1);boomAt(c.x,1,c.z,true);cash+=60;toast('🏕️ تم تدمير مخزن الذخيرة! +60 💵')}
   if(c.down&&c.bt<1.5){c.bt+=dt;c.dep.scale.y=Math.max(.05,1-c.bt*.7);if(Math.random()<dt*10)puff(c.x+rnd(-1,1),rnd(.5,1.5),c.z+rnd(-1,1),rnd(.6,1.1))}}
  for(const t of turrets){if(t.down)continue;if(t.hp<=0){t.down=true;boomAt(t.x,t.y+.5,t.z,false);t.head.visible=false;cash+=30;toast('🗼 سكّتت برج الرشاش! +30 💵');continue}
@@ -7719,7 +7720,8 @@ const intoHole=()=>{if(!hole||!UNL||P.userData.climb||dd(P.position,hole.m.posit
 function holeSpot(){const p=P.position;for(let r=5;r<30;r+=1)for(let k=0;k<16;k++){const a=k*Math.PI/8+Math.PI,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
   if(Math.abs(x)>38||Math.abs(z)>38||inFort({x,z})!==inFort(p))continue;const q={x,y:0,z};push(q,2);if(Math.hypot(q.x-x,q.z-z)<.01)return{x,z}}return{x:0,z:12}}
 /* live = الشرط كمل بنص المعركة: الحفرة بتطلع والقتال بيكمّل */
-function openPortal(live){if(isTrain()){sty('trnB','display','none');if(live===true)return;hide();if(TRN&&TRN.drive){TRN.drive=0;try{engineStop()}catch(e){}}if(!UNL){startMission();return}if(TRN&&trNextOK()){trRide();return}mission++;UNL=false;state='adwait';CG.ad('midgame',()=>startMission());return} /* القطار بعيد عن الخريطة: ما في حفرة، بتنتقل دغري للمرحلة الجاية */
+function openPortal(live){if(isTower()&&live===true)return; /* العمارة: الهليكوبتر بتاخدك بعد شاشة الفوز، ما في حفرة */
+ if(isTrain()){sty('trnB','display','none');if(live===true)return;hide();if(TRN&&TRN.drive){TRN.drive=0;try{engineStop()}catch(e){}}if(!UNL){startMission();return}if(TRN&&trNextOK()){trRide();return}mission++;UNL=false;state='adwait';CG.ad('midgame',()=>startMission());return} /* القطار بعيد عن الخريطة: ما في حفرة، بتنتقل دغري للمرحلة الجاية */
  if(evacOK()&&!(TW&&TW.heli)){if(live!==true){hide();state='portal'}if(EV){toast(tl('🟢 المركبة لسّا ناطرتك عند الدخان الأخضر','🟢 Your ride is still waiting at the green smoke'));return}evStart();$('on').textContent=tl('🟢 روح عالدخان الأخضر للمرحلة الجاية','🟢 Head to the green smoke for the next level');$('bf').style.width='0%';return}
  if(TW&&TW.heli&&live!==true){hide();if(!UNL){startMission();return}state='hfly';T=0;P.visible=false;try{engineStart()}catch(e){}toast(tl('🚁 ركبت الهليكوبتر... يلّا عالمرحلة الجاية','🚁 You boarded the helicopter... on to the next level'));return} /* العمارة: الهليكوبتر بتاخدك، ما في حفرة */
  if(live!==true){hide();state='portal'}if(hole){toolUI();toast('🕳️ الحفرة لسّا ناطرتك');return}const q=holeSpot(),m=new THREE.Group(),flat=(r,h,c,y,o)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o>=1}));k.position.y=y;m.add(k);return k};

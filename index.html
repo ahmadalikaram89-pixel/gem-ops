@@ -4930,15 +4930,13 @@ function limb(a,b,r1,r2,c,par){const v=new THREE.Vector3().subVectors(b,a),len=v
 /* ===== أسلحة حقيقية (Quaternius، رخصة CC0) بدل المكعبات. لحد ما يتحمّل كل ملف منضل عالمكعبات =====
    كل موديل بالملف طوله عـX والسبطانة لـ+X. منقلبه لـ+Z، ومنحط آخره (الأخمص) ومحور سبطانته بنقطة ثابتة لكل خانة،
    وبطول محدد، لحتى تضل مسكة الإيدين وضو الطلقة بمحلّهن. gf = وين المسكتين (نسبة من الطول، من الخلف) */
-const GSLOT={0:{x:.2,y:.66,z:.6},1:{x:.11,y:.54,z:-.1},2:{x:.43,y:.8,z:-.62}};
+const GSLOT={0:{x:.2,y:.66,z:.6},1:{x:.11,y:.54,z:-.1}};
 const GSPEC={m4:{f:'m4',slot:1,L:1.68,gf:[.34,.63]},ak:{f:'rifle',slot:1,L:1.68,gf:[.29,.64]},awp:{f:'sniper',slot:1,L:2.0,gf:[.3,.58]},
  sawn:{f:'shotgun',slot:1,L:1.3,gf:[.15,.66]},rev:{f:'revolver',slot:0,L:.5,gf:[.12,.17]},
- smg:{f:'smg',slot:1,L:1.25,gf:[.64,.83]},sg:{f:'pump',slot:1,L:1.7,gf:[.3,.58]},snp:{f:'sniper2',slot:1,L:2.0,gf:[.33,.6]},
- rpg:{f:'rpg',slot:2,L:1.6,gf:[.3,.62],az:1}}; /* rpg: قاذف RPG-26، طوله عـZ وفمه لـ-Z */
+ smg:{f:'smg',slot:1,L:1.25,gf:[.64,.83]},sg:{f:'pump',slot:1,L:1.7,gf:[.3,.58]},snp:{f:'sniper2',slot:1,L:2.0,gf:[.33,.6]}};
 const GUNM={};
 function loadGuns(){for(const k in GSPEC){const sp=GSPEC[k];fetch('guns/'+sp.f+'.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
-  if(sp.az){const g=new THREE.Group();for(const c of [...m.children])g.add(c);g.rotation.y=-Math.PI/2;m.add(g)}
-  m.traverse(o=>{if(o.isMesh){const c=o.material.color.clone().convertLinearToSRGB();o.material=new THREE.MeshPhongMaterial({color:c,map:o.material.map||null,shininess:35,specular:0x2a2a2a});o.castShadow=true}});
+  m.traverse(o=>{if(o.isMesh){const c=o.material.color.clone().convertLinearToSRGB();o.material=new THREE.MeshPhongMaterial({color:c,shininess:35,specular:0x2a2a2a});o.castShadow=true}});
   /* الطول ومحور السبطانة من نقاط الموديل نفسه: المحور = نص النقاط القريبة من فم السبطانة */
   m.updateMatrixWorld(true);const v=new THREE.Vector3(),P3=[];m.traverse(o=>{if(o.isMesh){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++)P3.push(v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).clone())}});
   let x0=1e9,x1=-1e9;for(const q of P3){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x)}const mz=P3.filter(q=>q.x>x1-(x1-x0)*.06);
@@ -4946,8 +4944,8 @@ function loadGuns(){for(const k in GSPEC){const sp=GSPEC[k];fetch('guns/'+sp.f+'
   const S=sp.L/(x1-x0),ay=(y0+y1)/2,az=(z0+z1)/2,a=GSLOT[sp.slot],w=new THREE.Group();
   m.rotation.y=-Math.PI/2;m.scale.setScalar(S);m.position.set(a.x+az*S,a.y-ay*S,a.z-x0*S);w.add(m);GUNM[k]=w;swapGuns()},e=>console.warn('gun',k,e))).catch(e=>console.warn('gun',k,e))}}
 /* أي موديل لكل خانة: اللاعب M4، الأعداء AK، المقتحم شوتغن، القنّاص قنّاصة، والمسدس للكل Revolver */
-const gunKey=(g,i)=>i===2?'rpg':i===0?'rev':i===1?(g===P?(W[wi].m||'m4'):g.userData.kind==='rush'?'sawn':g.userData.kind==='snip'?'awp':'ak'):null;
-function fitGuns(g){const u=g&&g.userData;if(!u||!u.guns)return;for(const i of [0,1,2]){const k=gunKey(g,i),M=k&&GUNM[k],q=u.guns[i];if(!q)continue;if(!M||q.userData.real===k+(g===P&&k==='m4'&&GV.eq.g1?'G':''))continue;
+const gunKey=(g,i)=>i===0?'rev':i===1?(g===P?(W[wi].m||'m4'):g.userData.kind==='rush'?'sawn':g.userData.kind==='snip'?'awp':'ak'):null;
+function fitGuns(g){const u=g&&g.userData;if(!u||!u.guns)return;for(const i of [0,1]){const k=gunKey(g,i),M=k&&GUNM[k],q=u.guns[i];if(!M||q.userData.real===k+(g===P&&k==='m4'&&GV.eq.g1?'G':''))continue;
   q.userData.real=k+(g===P&&k==='m4'&&GV.eq.g1?'G':'');q.userData.gf=GSPEC[k].gf;for(const c of [...q.children])q.remove(c);q.add(M.clone());if(g===P&&k==='m4'&&GV.eq.g1)q.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color&&o.material.color.setHex(0xe8b923);if(o.material.emissive)o.material.emissive.setHex(0x3a2800)}}); /* الـ M4 الذهبية */
   if(u.sol)u.sol.grip[i]=gripOf(u,q,i)}}
 function swapGuns(){for(const g of [P,...en.map(e=>e.g),...dead.map(d=>d.g)])fitGuns(g)}
@@ -6812,22 +6810,11 @@ function evSpot(){const p=P.position;for(let r=6;r<44;r+=2)for(let k=0;k<12;k++)
   if(Math.abs(x)>44||Math.abs(z)>44||inFort({x,z})||Math.hypot(x,z+30)<12||(curTh==='coast'&&(x>50||z>50)))continue;if(!cov.some(o=>!o.low&&inside(o,x,z,4.2)))return{x,z}}return{x:0,z:14}}
 function evSmoke(x,z){EXP.push({o:sprite(smokeTex,0,x+rnd(-.3,.3),.5,z+rnd(-.3,.3),new THREE.Color(.25,.95,.35)),k:'smoke',t:0,life:rnd(2.4,3.4),s0:.8,s1:rnd(3,4.5),vy:rnd(1.2,2.2),vx:rnd(-.4,.4),vz:rnd(-.4,.4),a:.8})}
 /* ===== من المرحلة 99 للمرحلة 100: مركبة فضائية بتطلع من الأرض، بتمرق بين الغيم بالنهار، بعدين بين النجوم والكواكب، وبتنزل عالقمر ===== */
-/* الصاروخ الحقيقي (vehicles/rocket.glb) وصور الكواكب (space/) بيتحمّلوا بس بالمرحلة 99؛ لحد ما يجهزوا منستعمل الصاروخ المرسوم */
-let ROCKETM=null,SPT=null;
+/* صور الكواكب (space/) بتتحمّل بس بالمرحلة 99 */
+let SPT=null;
 function spaceLoad(){if(SPT)return;SPT={};const L=new THREE.TextureLoader();for(const n of ['earth','clouds','venus','neptune','mercury'])SPT[n]=L.load('space/'+n+'.jpg',t=>{if(n!=='clouds')t.encoding=THREE.sRGBEncoding});
- SPT.moon=L.load('space/moon.webp',t=>{t.encoding=THREE.sRGBEncoding});
- fetch('vehicles/rocket.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;m.updateMatrixWorld(true);
-  /* الموديل فيه عمود دخان أبيض تحت الصاروخ: منشيل المثلثات يلي تحت الجنحات الحمر */
-  let cut=1e9;const v=new THREE.Vector3();m.traverse(o=>{if(o.isMesh&&o.material.color&&o.material.color.r>.8&&o.material.color.g<.2){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++)cut=Math.min(cut,v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).y)}});
-  m.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,a=g.attributes.position,ix=g.index?Array.from(g.index.array):[...Array(a.count).keys()],keep=[];
-   for(let i=0;i<ix.length;i+=3){let y=0;for(let k=0;k<3;k++)y+=v.fromBufferAttribute(a,ix[i+k]).applyMatrix4(o.matrixWorld).y;if(y/3>cut-.05)keep.push(ix[i],ix[i+1],ix[i+2])}
-   g.setIndex(keep);o.castShadow=true;const c=o.material.color?o.material.color.clone().convertLinearToSRGB():new THREE.Color(0xffffff);o.material=new THREE.MeshPhongMaterial({color:c,shininess:50,specular:0x333333})});
-  const b=new THREE.Box3().setFromObject(m),S=11/(b.max.y-cut),w=new THREE.Group(),c=b.getCenter(new THREE.Vector3());m.scale.setScalar(S);m.position.set(-c.x*S,-(cut-.02)*S,-c.z*S);w.add(m);ROCKETM=w},e=>console.warn('rocket',e))).catch(e=>console.warn('rocket',e))}
-function shipModel(){if(!ROCKETM)return shipProc();const g=new THREE.Group();g.add(ROCKETM.clone());
- const fm=new THREE.MeshBasicMaterial({color:0xffa53a,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),fi=new THREE.MeshBasicMaterial({color:0xfff3c0,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
- const o=new THREE.Group();o.position.y=.2;const c1=new THREE.Mesh(new THREE.ConeGeometry(.75,4.4,16,1,true),fm);c1.rotation.x=Math.PI;c1.position.y=-2.2;o.add(c1);
- const c2=new THREE.Mesh(new THREE.ConeGeometry(.4,2.4,12,1,true),fi);c2.rotation.x=Math.PI;c2.position.y=-1.2;o.add(c2);o.visible=false;g.add(o);g.userData.fl=[o];return g}
-function shipProc(){const g=new THREE.Group(),Wm=new THREE.MeshPhongMaterial({color:0xe9edf2,shininess:60}),Dm=new THREE.MeshPhongMaterial({color:0x2a3140,shininess:40}),Gm=new THREE.MeshPhongMaterial({color:0xd8a531,shininess:80}),Rm=new THREE.MeshPhongMaterial({color:0xc8322a,shininess:50});
+ SPT.moon=L.load('space/moon.webp',t=>{t.encoding=THREE.sRGBEncoding});}
+function shipModel(){const g=new THREE.Group(),Wm=new THREE.MeshPhongMaterial({color:0xe9edf2,shininess:60}),Dm=new THREE.MeshPhongMaterial({color:0x2a3140,shininess:40}),Gm=new THREE.MeshPhongMaterial({color:0xd8a531,shininess:80}),Rm=new THREE.MeshPhongMaterial({color:0xc8322a,shininess:50});
  const add=(ge,mt,x,y,z)=>{const o=new THREE.Mesh(ge,mt);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
  add(new THREE.CylinderGeometry(1.1,1.35,6,24),Wm,0,4.2,0);add(new THREE.ConeGeometry(1.1,2.8,24),Wm,0,8.6,0);
  add(new THREE.CylinderGeometry(1.16,1.16,.45,24),Gm,0,6.4,0);add(new THREE.CylinderGeometry(1.39,1.39,.35,24),Rm,0,2.1,0);

@@ -4996,6 +4996,7 @@ function limb(a,b,r1,r2,c,par){const v=new THREE.Vector3().subVectors(b,a),len=v
    كل موديل بالملف طوله عـX والسبطانة لـ+X. منقلبه لـ+Z، ومنحط آخره (الأخمص) ومحور سبطانته بنقطة ثابتة لكل خانة،
    وبطول محدد، لحتى تضل مسكة الإيدين وضو الطلقة بمحلّهن. gf = وين المسكتين (نسبة من الطول، من الخلف) */
 const GSLOT={0:{x:.2,y:.66,z:.6},1:{x:.11,y:.54,z:-.1}};
+const GLEN=.62; /* البنادق الطويلة بحجم حقيقي نسبةً لإيد المقاتل، لحتى الإيد القدّامية توصل لمقدّمة البندقية */
 const GSPEC={m4:{f:'m4',slot:1,L:1.68,gf:[.34,.63]},ak:{f:'rifle',slot:1,L:1.68,gf:[.29,.64]},awp:{f:'sniper',slot:1,L:2.0,gf:[.3,.58]},
  sawn:{f:'shotgun',slot:1,L:1.3,gf:[.15,.66]},rev:{f:'revolver',slot:0,L:.5,gf:[.12,.17]},
  smg:{f:'smg',slot:1,L:1.25,gf:[.64,.83]},sg:{f:'pump',slot:1,L:1.7,gf:[.3,.58]},snp:{f:'sniper2',slot:1,L:2.0,gf:[.33,.6]}};
@@ -5006,7 +5007,7 @@ function loadGuns(){for(const k in GSPEC){const sp=GSPEC[k];fetch('guns/'+sp.f+'
   m.updateMatrixWorld(true);const v=new THREE.Vector3(),P3=[];m.traverse(o=>{if(o.isMesh){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++)P3.push(v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).clone())}});
   let x0=1e9,x1=-1e9;for(const q of P3){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x)}const mz=P3.filter(q=>q.x>x1-(x1-x0)*.06);
   let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const q of mz){y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z)}
-  const S=sp.L/(x1-x0),ay=(y0+y1)/2,az=(z0+z1)/2,a=GSLOT[sp.slot],w=new THREE.Group();
+  const S=sp.L*(sp.slot===1?GLEN:1)/(x1-x0),ay=(y0+y1)/2,az=(z0+z1)/2,a=GSLOT[sp.slot],w=new THREE.Group();
   m.rotation.y=-Math.PI/2;m.scale.setScalar(S);m.position.set(a.x+az*S,a.y-ay*S,a.z-x0*S);w.add(m);GUNM[k]=w;swapGuns()},e=>console.warn('gun',k,e))).catch(e=>console.warn('gun',k,e))}}
 /* أي موديل لكل خانة: اللاعب M4، الأعداء AK، المقتحم شوتغن، القنّاص قنّاصة، والمسدس للكل Revolver */
 const gunKey=(g,i)=>i===0?'rev':i===1?(g===P?(W[wi].m||'m4'):g.userData.kind==='rush'?'sawn':g.userData.kind==='snip'?'awp':'ak'):null;
@@ -8289,7 +8290,7 @@ function gunFit(g,S,u){const i=u.w,q=u.guns[i],sb=u.hand<0?S.b.ra:S.b.la;if(!q||
  const sh=sb.getWorldPosition(new THREE.Vector3());u.ag.worldToLocal(sh);const bb=localBox(q),cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,L=bb.max.z-bb.min.z;
  const st=i===1?new THREE.Vector3(cx,bb.min.y+(bb.max.y-bb.min.y)*.55,bb.min.z+L*.03):new THREE.Vector3(cx,cy,bb.min.z+L*.42);
  q.localToWorld(st);u.ag.worldToLocal(st);const sg=Math.sign(sh.x)||1;
- const des=i===1?new THREE.Vector3(sh.x-sg*.07,sh.y-.07,sh.z+.08):new THREE.Vector3(sh.x+sg*.07,sh.y+.16,sh.z-.02);
+ const des=i===1?new THREE.Vector3(sh.x-sg*.07,sh.y-.07,sh.z-.25) /* الأخمص مسنود عالكتف، مش قدّامه */:new THREE.Vector3(sh.x+sg*.07,sh.y+.16,sh.z-.02);
  const d=des.sub(st);q.position.add(d);u.flash.position.add(d);u.gfo[i]=d;
  A.rotation.set(rx,ry,0);u.gun.rotation.x=gx;g.updateMatrixWorld(true)}
 function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=!foe?curCh():null,src=ch||SRC;

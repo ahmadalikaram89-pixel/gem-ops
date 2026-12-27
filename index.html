@@ -5408,7 +5408,7 @@ const xf=(g,x,y,z,rx,ry,rz,sx,sy,sz)=>{const m=new THREE.Matrix4().compose(new T
 /* جبال/جروف: مخاريط معرّجة، ورؤوسها ثلج إذا بدنا */
 function peaks(list,texk,snow,tint,round){const gs=[];const ct=new THREE.Color(tint||0xffffff),cs=new THREE.Color(0xf4f7fb),cc=new THREE.Color();
  for(const [x,z,r,h,seg] of list){let g=new THREE.ConeGeometry(r,h,Math.max(28,(seg||0)*2),14,true);const p=g.attributes.position,ox=rnd(-.25,.25)*r,oz=rnd(-.25,.25)*r,ph=rnd(0,6);
-  for(let i=0;i<p.count;i++){const y=p.getY(i),f=(y+h/2)/h,a=Math.atan2(p.getZ(i),p.getX(i)),k=1+.3*Math.sin(a*2+ph)+.18*Math.sin(a*5+ph*2+f*3)+.09*Math.sin(a*11+f*7)+rnd(-.07,.07),sh=1-.35*Math.sin(f*Math.PI)*Math.sin(a*3+ph),pr=round?Math.min(2.2,(1-Math.pow(f,1.7))/Math.max(.03,1-f)):1+.25*Math.sin(f*Math.PI)*(.5+.5*Math.sin(a*4+ph)); /* الصخور الكبيرة: راس مدوّر بدل هرم */
+  for(let i=0;i<p.count;i++){const y=p.getY(i),f=(y+h/2)/h,a=Math.atan2(p.getZ(i),p.getX(i)),k=1+.3*Math.sin(a*2+ph)+.18*Math.sin(a*5+ph*2+f*3)+.09*Math.sin(a*11+f*7)+rnd(-.07,.07),sh=1-.35*Math.sin(f*Math.PI)*Math.sin(a*3+ph),pr=round?Math.min(2.2,(1-Math.pow(Math.max(0,Math.min(1,f)),1.7))/Math.max(.03,1-f)):1+.25*Math.sin(f*Math.PI)*(.5+.5*Math.sin(a*4+ph)); /* الصخور الكبيرة: راس مدوّر بدل هرم */
    p.setX(i,p.getX(i)*k*sh*pr+ox*f*f);p.setZ(i,p.getZ(i)*k*sh*pr+oz*f*f);p.setY(i,y+(f>.99?rnd(-.05,0)*h:rnd(-.05,.05)*h*(1-f)))}
   g=g.toNonIndexed();g.computeVertexNormals();const q=g.attributes.position,col=new Float32Array(q.count*3);
   /* نورمالات ناعمة (بلا وجوه مقصّصة) */

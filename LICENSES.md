@@ -24,7 +24,7 @@ Code: © Ahmad Saadat. three.js r128 (MIT).
 | Moon surface | `t/moon.jpg` | RenderX — sketchfab.com/3d-models/moon-26cc0b7878bb4d919b68e2be399db466 | CC BY 4.0 (credited in game) | ✅ texture crop, mirrored to tile |
 | Guns | `guns/*.glb` | Quaternius (via Poly Pizza) | CC0 | ✅ |
 | Soldier (level 1 + enemies) | `soldier.glb` | Mixamo "Vanguard" (three.js example model) | Mixamo terms: royalty-free in games | ✅ (no standalone redistribution) |
-| Fighters | `chars/*.glb` | Mixamo characters (Ch06, Ch14, Ch19, Ch35, Boy01/AJ, Ely by K.Atienza, Uriel A Plotexia, Survivor, pmm) | Mixamo terms: royalty-free in games | ✅ (no standalone redistribution) |
+| Fighters | `chars/*.glb` | Mixamo characters (Ch06, Ch14, Ch19, Ch35, Boy01/AJ, Ely by K.Atienza, Uriel A Plotexia, Survivor, pmm) | Mixamo terms: royalty-free in games | ✅ (no standalone redistribution); "Survivor" (`surv`) confirmed by the owner in the Mixamo library on 2026-12-27; `pmm` = Mixamo mocap-suit character (Passive Marker Man) |
 | Animations | `anims.json`, clips in models | Mixamo | Mixamo terms | ✅ |
 | Animal heads, explosions, buildings, props | in `index.html` | made in code | own | ✅ |
 | Intro music | `sfx/intro.mp3` | ElevenLabs (generated, paid plan) | commercial use allowed | ✅ owner confirmed paid plan |

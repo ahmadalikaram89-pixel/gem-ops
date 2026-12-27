@@ -449,6 +449,7 @@ if(LANG==='en'){document.documentElement.lang='en';document.title='Moon Escape';
 <script src="lib/three.min.js?v=128"></script>
 <script>/* three.js محطوط جوّا اللعبة: بعض الشبكات ما بتوصل لـ cdnjs فكانت اللعبة توقف. وإذا الملف المحلي ما وصل منجرّب cdnjs */
 window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
+<script src="lib/meshopt_decoder.js?v=1"></script>
 <script>/* SkeletonUtils (three.js r128) لنسخ الجندي لكل الأعداء */
 ( function () {
 
@@ -4580,6 +4581,18 @@ window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/lib
 	}
 
 	THREE.GLTFLoader = GLTFLoader;
+	/* الموديلات مضغوطة (meshopt + أرقام مصغّرة) لتنزل أسرع. بعد فك الضغط منرجّع كل الأرقام عادية (float)، لأن كود اللعبة بيقرا نقاط الموديلات (السلاح، الحصان) */
+	const NS={Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535};
+	function glbFloat(root){root.traverse(o=>{const g=o.geometry;if(!g||!g.attributes)return;
+		const fix=(a,name)=>{if(!a||name==='skinIndex')return a;const arr=a.isInterleavedBufferAttribute?a.data.array:a.array;if(!a.normalized&&arr instanceof Float32Array&&!a.isInterleavedBufferAttribute)return a;
+			const n=a.count,k=a.itemSize,out=new Float32Array(n*k),G=['getX','getY','getZ','getW'],sc=a.normalized?NS[arr.constructor.name]:0;
+			for(let i=0;i<n;i++)for(let j=0;j<k;j++){let v=a[G[j]](i);if(sc)v=Math.max(v/sc,-1);out[i*k+j]=v}
+			return new THREE.BufferAttribute(out,k)};
+		for(const nm in g.attributes){const b=fix(g.attributes[nm],nm);if(b!==g.attributes[nm])g.setAttribute(nm,b)}
+		for(const nm in g.morphAttributes)g.morphAttributes[nm]=g.morphAttributes[nm].map(a=>fix(a,nm))})}
+	const _parse=GLTFLoader.prototype.parse;
+	GLTFLoader.prototype.parse=function(data,path,onLoad,onError){if(window.MeshoptDecoder&&!this.meshoptDecoder)this.setMeshoptDecoder(window.MeshoptDecoder);
+		return _parse.call(this,data,path,gl=>{try{(gl.scenes||[gl.scene]).forEach(glbFloat)}catch(e){console.warn('glbFloat',e)}onLoad(gl)},onError)};
 
 } )();
 
@@ -7831,7 +7844,7 @@ document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspe
 /* الآيفون بيخلّي المشغّل بشاشة القفل حتى لو الموسيقى موقّفة: منفرّغ ملف الموسيقى ومنسكّر جلسة الصوت لحتى يختفي المشغّل كلّياً */
 function bgAudio(off){if(off){if(!IMUS.paused)IMUS._bg=1;IMUS.pause();if(IMUS.getAttribute('src')){IMUS.removeAttribute('src');IMUS.load()}
   try{if(navigator.mediaSession){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}}catch(e){}try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}return}
- try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!IMUS.getAttribute('src')){IMUS.src='sfx/intro.mp3?v=2';IMUS.preload='none'}
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}if(!IMUS.getAttribute('src')){IMUS.src='sfx/intro.mp3?v=3';IMUS.preload='none'}
  if(IMUS._bg){IMUS._bg=0;if(state==='menu'&&!muted)introMusic(true)}}
 addEventListener('pagehide',()=>{try{bgAudio(true);if(AC)AC.suspend()}catch(e){}});
 addEventListener('blur',()=>{if(document.hidden)try{bgAudio(true)}catch(e){}});
@@ -8378,7 +8391,7 @@ hud();follow();
 function intro(){window.GAME_UP=1;document.body.classList.add('inmenu');const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';
  $('inew').style.display=cont?'':'none';$('ishop').style.display=HAS?'':'none';$('imap').style.display=$('irec').style.display=HAS?'':'none';hide();$('intro').style.display='block';dayLoad();dayUI()}
 /* موسيقى المقدمة: المتصفح ما بيسمح بالصوت قبل أول لمسة، فبتبلّش مع أول كبسة عالشاشة، وبتطفى بالتدريج لما تبلّش اللعب */
-const IMUS=new Audio('sfx/intro.mp3?v=2');IMUS.loop=true;IMUS.preload='none';IMUS.volume=1;IMUS.setAttribute('playsinline','');
+const IMUS=new Audio('sfx/intro.mp3?v=3');IMUS.loop=true;IMUS.preload='none';IMUS.volume=1;IMUS.setAttribute('playsinline','');
 /* الآيفون (iOS 17+): خلّي صوت اللعبة يشتغل حتى لو زر الصامت مفعّل */
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}let imFade=null;
 function introMusic(on){clearInterval(imFade);if(on){if(muted)return;IMUS.volume=1;imPend=true;IMUS.play().then(()=>{imPend=false;$('isnd').style.display='none'}).catch(()=>{imPend=false});return}

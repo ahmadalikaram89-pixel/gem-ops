@@ -6828,7 +6828,7 @@ function evRide(dt){const E=EV,m=E.m,o=E.o;
  orbit(cx,cy,cz,d,pi,yw);engineVol(.25,1+Math.min(.3,T*.05));
  if(T>3.6)EVF.to=1;if(T>5.1&&!E.swap){E.swap=1;state='adwait';CG.ad('midgame',()=>evSwap())}}
 /* بنص الغيم: منبني المرحلة الجاية، ومنحطّ المركبة نفسها بأوّلها */
-function evSwap(){const E=EV;let m=E.m;EV=null;mission++;UNL=false;startMission(true);
+function evSwap(){const E=EV;let m=E.m;EV=null;mission++;UNL=false;window.NODROP=E.k==='truck';try{startMission(true)}finally{window.NODROP=0}
  if(E.k==='boat'&&curTh!=='coast'){scene.remove(m);m=makeHeli();E.k='heli'} /* المرحلة الجاية ما فيها بحر: بتكمّل بالهليكوبتر بعد الضباب */
  if(E.k==='heli'){if(plane)scene.remove(plane);m.userData.props=[];m.position.set(-48,55,22);m.rotation.set(0,0,0);scene.add(m);plane=m;try{engineStart('heli')}catch(e){}}
  else{if(plane){scene.remove(plane);plane=null}engineStop();const L=E.k==='truck'?evLane()||{x:0,z:26}:BOAT_SPOT();
@@ -7053,6 +7053,29 @@ function fvSetup(){fvClear();if(mission<22||isTower()||isTrain())return;const v=
  setTimeout(()=>{if(state==='play'||state==='drop')toast(v===1?tl('🏰 القاعدة هالمرة إلها باب خلفي · فجّره وفوت من ورا','🏰 This base has a back gate · blow it and sneak in'):v===2?tl('🏰 في سور داخلي حوالين المقر','🏰 There is an inner wall around the HQ'):tl('🏰 باب خلفي وسور داخلي هالمرة','🏰 Back gate and an inner wall this time'),3200)},6000)}
 function rgOpen(){const G=FV.rg;if(!G||G.open)return;G.open=true;const i=cov.indexOf(G.c);if(i>=0)cov.splice(i,1);G.doors.forEach((h,k)=>{h.rotation.x=-1.45;h.position.z=-43+(k?1.4:1.6)});
  spark(0,1.5,-43,0x8d8b82,18,7,1.4,1.5);blast3d(0,1.4,-43,1.3);play('gate_smash',.9,.8);shakeT=Math.max(shakeT,.5);toast(tl('💥 فتحت الباب الخلفي!','💥 Back gate blown open!'),2400)}
+/* ===== بعد مرحلة القطار: بتسوق القطار وبتوصل فيه لقاعدة العدو بالمرحلة الجاية ===== */
+let TRV=null;
+const trNextOK=()=>mission>=22&&mission<LV.length&&!(LV[mission]&&(LV[mission].tower||LV[mission].train));
+function trRide(){const R=TRN;hide();sty('trnB','display','none');state='trride';T=0;R.dist=0;R.fog=0;R.sw=0;R.v=Math.max(R.v,6);P.visible=false;document.body.classList.add('cine');EVF.c='196,170,128';
+ try{engineStart('train')}catch(e){}toast(tl('🚆 إنت السائق! ⬆️ دفّش الجويستيك لقدّام لتسرّع · يلّا عالقاعدة الجاية','🚆 You are driving! Push the joystick ⬆️ to speed up · on to the next base'),3800)}
+function trRideTick(dt){const R=TRN;T+=dt;const thr=-(jy+((K.s||K.arrowdown)?1:0)-((K.w||K.arrowup)?1:0));R.v=clamp(R.v+(thr>.12?thr*10:thr<-.12?thr*6:1.5)*dt,6,34);trainScroll(dt);R.dist+=R.v*dt;
+ engineVol(.08+R.v*.005,.7+R.v*.018);orbit(R.cab.x,2.4,R.cab.z,17,.3,Math.PI*.75+Math.sin(T*.25)*.5);
+ txt('on','🚆 '+Math.round(R.v*3.6)+' '+tl('كم/س · القاعدة الجاية قدّامك','km/h · next base ahead'));
+ if(!R.fog&&(R.dist>170||T>16)){R.fog=1;EVF.to=1}if(R.fog&&EVF.a>.96&&!R.sw){R.sw=1;state='adwait';CG.ad('midgame',()=>trSwap())}}
+function locoModel(){const w=new THREE.Group();if(TRM){const c=TRM.clone();w.add(c);c.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(c);c.position.x-=(b.min.x+b.max.x)/2;c.position.y-=b.min.y;c.position.z-=b.min.z}
+ else{bx(2.8,3,12,0x7a2b22,0,1.9,6,w);bx(2.6,1.2,3,0x222222,0,3.6,2,w);cyl(.4,.4,1.4,0x222222,0,3.9,8,w)}return w}
+function trSwap(){mission++;UNL=false;window.NODROP=1;try{startMission(true)}finally{window.NODROP=0}if(plane){scene.remove(plane);plane=null}engineStop();
+ const L=evLane()||{x:0,z:26},g=new THREE.Group(),bed=new THREE.Mesh(new THREE.PlaneGeometry(4.2,140),lam(0x6b5d4f));bed.rotation.x=-Math.PI/2;bed.position.set(L.x,.03,L.z+66);g.add(bed);
+ [-.75,.75].forEach(k=>bx(.1,.14,140,0x8d8f93,L.x+k,.1,L.z+66,g));for(let z=L.z-4;z<L.z+136;z+=1.2)bx(2.6,.06,.26,0x4a3426,L.x,.05,z,g);scene.add(g);
+ const m=locoModel();m.position.set(L.x,0,L.z+110);scene.add(m);TRV={g,m,L,from:L.z+110,to:L.z-2,ph:'arr',t:0};state='trin';T=0;P.visible=false;P.position.set(L.x,0,L.z);
+ try{engineStart('train')}catch(e){}EVF.to=0}
+function trArrive(dt){const V=TRV;T+=dt;const k=Math.min(1,T/6),e=1-Math.pow(1-k,2.4);V.m.position.z=V.from+(V.to-V.from)*e;engineVol(.2*(1-k*.6),.9);
+ if(Math.random()<dt*18*(1-k))spark(V.L.x+rnd(-1.3,1.3),.2,V.m.position.z+rnd(0,3),0xffc070,2,2,.4,.3);
+ orbit(V.L.x,1.6,V.m.position.z+3,16-k*3,.3,.55);
+ if(k>=1){const q={x:V.L.x+3.2,y:0,z:V.to+4};push(q,BODY);P.position.set(q.x,0,q.z);P.rotation.y=Math.PI;P.visible=true;jumped=true;state='play';sty('jump','display','none');engineStop();
+  document.body.classList.remove('cine');V.ph='go';V.t=0;toast('🎯 '+NAMES[(mission-1)%3]);follow()}}
+function trLeave(dt){const V=TRV;V.t+=dt;V.m.position.z+=Math.min(14,V.t*3)*dt;if(V.t>12)trvClear()}
+function trvClear(){if(!TRV)return;scene.remove(TRV.g);scene.remove(TRV.m);TRV=null}
 /* انفجار قذيفة القاذف: بيضرب كل الأعداء حوالين مكان الضربة */
 function rpgBlast(p){boomAt(p.x,Math.max(.6,p.y),p.z,true);nxBlast(p.x,p.z,3.6,8*dmgM());for(const e of en)if(e.hp>0&&dd(e.g.position,p)<3.6){e.hp-=8*dmgM();e.lw=4;e.ld=dd(P.position,e.g.position)}
  if(dd(P.position,p)<2.5){hp-=12*armM();SND.hurt()}}
@@ -7638,7 +7661,7 @@ function startMission(live){if(live!==true)fadeIn();if(mission===1&&!TU.on){let 
 function startMission0(){
  CG.call('game','gameplayStart');P.userData.dying=false;P.visible=true;if(P.userData.climb){P.userData.climb=null;P.userData.gun.visible=true}P.rotation.order='XYZ';
  en.forEach(e=>{if(e.laser)scene.remove(e.laser)});[...en.map(e=>e.g),...dead.filter(e=>e.g!==P).map(e=>e.g),...[bul,coins,crates,fxs,meds].flatMap(a=>a.map(o=>o.m))].forEach(o=>scene.remove(o));
- en.length=dead.length=bul.length=coins.length=crates.length=fxs.length=meds.length=0;if(breach){scene.remove(breach.m);breach=null}if(base)scene.remove(base);if(plane){scene.remove(plane);plane=null;engineStop()}if(chute)scene.remove(chute);if(hole){scene.remove(hole.m);hole=null}evClear();nxClear();clearSky();P.rotation.x=P.rotation.z=0;
+ en.length=dead.length=bul.length=coins.length=crates.length=fxs.length=meds.length=0;if(breach){scene.remove(breach.m);breach=null}if(base)scene.remove(base);if(plane){scene.remove(plane);plane=null;engineStop()}if(chute)scene.remove(chute);if(hole){scene.remove(hole.m);hole=null}evClear();trvClear();nxClear();clearSky();P.rotation.x=P.rotation.z=0;
  resetHunt();closeGate();twClear();TW=null;trClear();carClear();horseClear();heliClear();jetClear();tankClear();seaClear();if(!isTower())TWCP=0;
  base=new THREE.Group();
  bx(9,4,9,M_conc,0,2,0,base);bx(10,.5,10,0x5a3028,0,4.25,0,base);bx(2,2.6,.2,0x1d1d1d,0,1.3,4.55,base);
@@ -7655,7 +7678,7 @@ function startMission0(){
  P.userData.endS=0;document.body.classList.remove('cine','inmenu');if(mission>=100)loadEnd();setupLevel();if(mission>=5&&!isTower()&&!isTrain()){let x=-14,z=-3,i=0;do{x=rnd(-20,20);z=rnd(-8,6)}while(!free(x,z,.8)&&++i<60);vest(x,z)} /* درع واحد بالخريطة */if(mission>=13)loadHeli();if(vehOK('car',15))spawnCar();if(vehOK('horse',21))spawnHorse();if(vehOK('heli',17))spawnHeli();if(vehOK('tank',19)){loadTank();spawnTank()}if(lvl().naval&&mission<=LV.length){loadSea();seaSpawn()}if(!isTower()&&!isTrain()&&(vehOK('jet',18)||lvl().ehel)){loadAir();if(vehOK('jet',18))spawnJet();if(lvl().ehel)spawnEH(lvl().ehel)}{const o=OWN(),nw=o.find(i=>W[i].lv===mission);wi=nw!==undefined?nw:o[o.length-1];fitGuns(P)}loadChar(wantChar());save();
  nxSetup();if(mission>=22){loadTruck();if(themeOf(mission)==='coast'&&!SEAM.boat&&!loadSea.l&&!evStart.b){evStart.b=1;loadVeh('vehicles/speedboat.glb',m=>{if(!SEAM.boat)SEAM.boat=fitVeh(m,7,0,'z')})}}
  hqStop();setTimeout(()=>{if(state==='play'||state==='fall'||state==='drop'||state==='evin'){const nw=W.find(w=>w.lv===mission);if(nw&&mission>1)toast('🔫 سلاح جديد: '+nw.n+(nw.zoom?' (زر 🔭 للسكوب)':''),4500);if(typeof TU!=='undefined'&&TU.on)toast('🎯 '+goal(mission).t,5500);else hqBrief()}},mission===1?2600:1400);
- $('on').textContent='المهمة '+mission+': '+NAMES[(mission-1)%3];$('bf').style.width='100%';hide();hud();if(isTower())startTower();else if(isTrain())startTrain();else toast(mission===1?'✈️ اضغط «إنزال» لتقفز':'المرحلة '+mission+(WX?' · '+tl(WXS[WX].n[0],WXS[WX].n[1]):'')+' · ✈️ اضغط «إنزال»')
+ $('on').textContent='المهمة '+mission+': '+NAMES[(mission-1)%3];$('bf').style.width='100%';hide();hud();if(isTower())startTower();else if(isTrain())startTrain();else toast(mission===1?'✈️ اضغط «إنزال» لتقفز':'المرحلة '+mission+(WX?' · '+tl(WXS[WX].n[0],WXS[WX].n[1]):'')+(window.NODROP?'':' · ✈️ اضغط «إنزال»'))
 }
 /* بطاقة الفوز: أرقام بمربعات، شرط المرحلة بشريط تقدّم، وسطر للمرحلة الجاية */
 /* النجوم التلاتة: الفوز، المهمة الجانبية (أو السرعة بالمراحل اللي ما فيها بيت)، والصحة فوق النص */
@@ -7696,7 +7719,7 @@ const intoHole=()=>{if(!hole||!UNL||P.userData.climb||dd(P.position,hole.m.posit
 function holeSpot(){const p=P.position;for(let r=5;r<30;r+=1)for(let k=0;k<16;k++){const a=k*Math.PI/8+Math.PI,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
   if(Math.abs(x)>38||Math.abs(z)>38||inFort({x,z})!==inFort(p))continue;const q={x,y:0,z};push(q,2);if(Math.hypot(q.x-x,q.z-z)<.01)return{x,z}}return{x:0,z:12}}
 /* live = الشرط كمل بنص المعركة: الحفرة بتطلع والقتال بيكمّل */
-function openPortal(live){if(isTrain()){sty('trnB','display','none');if(live===true)return;hide();if(TRN&&TRN.drive){TRN.drive=0;try{engineStop()}catch(e){}}if(!UNL){startMission();return}mission++;UNL=false;state='adwait';CG.ad('midgame',()=>startMission());return} /* القطار بعيد عن الخريطة: ما في حفرة، بتنتقل دغري للمرحلة الجاية */
+function openPortal(live){if(isTrain()){sty('trnB','display','none');if(live===true)return;hide();if(TRN&&TRN.drive){TRN.drive=0;try{engineStop()}catch(e){}}if(!UNL){startMission();return}if(TRN&&trNextOK()){trRide();return}mission++;UNL=false;state='adwait';CG.ad('midgame',()=>startMission());return} /* القطار بعيد عن الخريطة: ما في حفرة، بتنتقل دغري للمرحلة الجاية */
  if(evacOK()&&!(TW&&TW.heli)){if(live!==true){hide();state='portal'}if(EV){toast(tl('🟢 المركبة لسّا ناطرتك عند الدخان الأخضر','🟢 Your ride is still waiting at the green smoke'));return}evStart();$('on').textContent=tl('🟢 روح عالدخان الأخضر للمرحلة الجاية','🟢 Head to the green smoke for the next level');$('bf').style.width='0%';return}
  if(TW&&TW.heli&&live!==true){hide();if(!UNL){startMission();return}state='hfly';T=0;P.visible=false;try{engineStart()}catch(e){}toast(tl('🚁 ركبت الهليكوبتر... يلّا عالمرحلة الجاية','🚁 You boarded the helicopter... on to the next level'));return} /* العمارة: الهليكوبتر بتاخدك، ما في حفرة */
  if(live!==true){hide();state='portal'}if(hole){toolUI();toast('🕳️ الحفرة لسّا ناطرتك');return}const q=holeSpot(),m=new THREE.Group(),flat=(r,h,c,y,o)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o>=1}));k.position.y=y;m.add(k);return k};
@@ -8138,6 +8161,8 @@ function update(dt){
  if(state==='ending'){endTick(dt);return}
  if(hole){hole.t+=dt;hole.glow.scale.x=hole.glow.scale.z=1+Math.sin(hole.t*5)*.22;hole.beam.visible=state!=='dive'}
  if(EV){if(EV.ph==='go')evLeave(dt);else if(EV.ph==='in'||EV.ph==='wait'||EV.ph==='hold')evTick(dt)}
+ if(TRV&&TRV.ph==='go')trLeave(dt);
+ if(state==='trride'){trRideTick(dt);return}if(state==='trin'){trArrive(dt);return}
  if(state==='evac'){evRide(dt);return}if(state==='evin'){evArrive(dt);return}
  if(state==='hfly'){T+=dt;const h=TW.heli,e=Math.max(0,T-.6);spinHeli(h,dt*1.6);h.position.y+=dt*(e>0?Math.min(9,e*7):0);h.position.z-=dt*Math.min(22,e*e*6);h.rotation.z=Math.min(.18,e*.1);
   orbit(h.position.x,h.position.y,h.position.z,camDist*1.4,.35,camYaw);

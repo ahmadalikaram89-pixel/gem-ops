@@ -20,6 +20,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a14;--panel:rgba(5,10,7,.78)}}
 :root[data-theme="dark"]{--bg:#101a14;--panel:rgba(5,10,7,.78)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{position:fixed;inset:0;overscroll-behavior:none} /* الآيفون: الصفحة ما لازم تنزاح أبداً، وإلا الأزرار بتنرسم بمكان واللمس بيروح لمكان تاني */
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #wrap{position:fixed;inset:0}
 #hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;pointer-events:none;display:flex;flex-direction:column;gap:6px;font-weight:700;text-shadow:0 1px 3px #000}
@@ -8549,6 +8550,11 @@ function brfTick(dt){const B=BRF;B.t+=dt;const c=cam;c.position.set(0,92-Math.mi
  if(B.t>6.4&&!B.stp){B.stp=1;$('brief').querySelector('.st').classList.add('on');try{SND.pick&&SND.pick()}catch(e){}}
  if(B.t>Math.max(9.6,(B.dur||0)+.2))brfEnd()}
 function brfEnd(){const B=BRF;if(!B)return;BRF=null;if(B.src)for(const s of B.src)try{s.stop()}catch(e){}$('brief').style.display='none';document.body.classList.remove('cining');B.go()}
+/* الآيفون أحياناً بيزيح الصفحة (بعد ما يركّز عزر أو يدوّر الشاشة) فبتصير الأزرار مرسومة بمكان واللمس بمكان تاني: منرجّعها لمكانها دايماً */
+function pinPage(){const se=document.scrollingElement||document.documentElement;if(window.scrollX||window.scrollY||se.scrollTop||document.body.scrollTop)window.scrollTo(0,0),se.scrollTop=0,document.body.scrollTop=0}
+['scroll','resize','orientationchange','focusin'].forEach(k=>window.addEventListener(k,()=>{pinPage();setTimeout(pinPage,300)},{passive:true}));
+if(window.visualViewport){visualViewport.addEventListener('resize',pinPage);visualViewport.addEventListener('scroll',pinPage)}
+document.addEventListener('pointerup',e=>{const b=e.target.closest&&e.target.closest('button');if(b)setTimeout(()=>b.blur(),0)},true);setInterval(pinPage,1000);
 /* شاشة البداية */
 function intro(){window.GAME_UP=1;document.body.classList.add('inmenu');const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';
  $('inew').style.display=cont?'':'none';$('ishop').style.display=HAS?'':'none';$('imap').style.display=$('irec').style.display=HAS?'':'none';hide();$('intro').style.display='block';dayLoad();dayUI();menuV2();menuNight();if(!window.CINE0){window.CINE0=1;try{cineStart()}catch(e){console.warn('cine',e);cineEnd()}}}

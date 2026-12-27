@@ -32,3 +32,7 @@ Code: © Ahmad Saadat. three.js r128 (MIT).
 | Command HQ radio voice | `sfx/hq/ar_*.mp3`, `sfx/hq/en_*.mp3` | ElevenLabs v4 speech (paid plan, 2026-12-26), voices "Amin" (Arabic) and "Jacob L. – Military" (English), radio-filtered with ffmpeg; `r_on`/`r_off` radio clicks synthesized with ffmpeg | commercial use allowed | ✅ |
 | Commander portrait | `sfx/hq/cmd.jpg` | Rendered in-game from `chars/ely.glb` (beret added) | same as that model | ✅ |
 | Terrain textures | `*.jpg`, `t/*.jpg` | licensed source provided by the owner | licensed | ✅ owner confirmed |
+| Spaceship (level 99 → 100) | `vehicles/rocket.glb` | "Rocket" by jeremy, via Poly Pizza (rocket only; the island and clouds were removed) | CC-BY (credit the author) | ⚠️ check the licence on its Poly Pizza page |
+| Rocket launcher | `guns/rpg.glb` | "RPG Launcher" by austincford, via Poly Pizza | CC-BY (credit the author) | ⚠️ check the licence on its Poly Pizza page |
+| Planet textures | `space/earth.jpg`, `space/clouds.jpg`, `space/venus.jpg`, `space/neptune.jpg`, `space/mercury.jpg` | Solar System Scope (solarsystemscope.com/textures), resized to 1024×512 | CC BY 4.0 (credit "Solar System Scope") | ✅ |
+| Moon photo | `space/moon.webp` | NASA, Apollo 11 "View of the Moon" (cropped to the disc) | public domain (NASA) | ✅ |

@@ -4930,13 +4930,15 @@ function limb(a,b,r1,r2,c,par){const v=new THREE.Vector3().subVectors(b,a),len=v
 /* ===== أسلحة حقيقية (Quaternius، رخصة CC0) بدل المكعبات. لحد ما يتحمّل كل ملف منضل عالمكعبات =====
    كل موديل بالملف طوله عـX والسبطانة لـ+X. منقلبه لـ+Z، ومنحط آخره (الأخمص) ومحور سبطانته بنقطة ثابتة لكل خانة،
    وبطول محدد، لحتى تضل مسكة الإيدين وضو الطلقة بمحلّهن. gf = وين المسكتين (نسبة من الطول، من الخلف) */
-const GSLOT={0:{x:.2,y:.66,z:.6},1:{x:.11,y:.54,z:-.1}};
+const GSLOT={0:{x:.2,y:.66,z:.6},1:{x:.11,y:.54,z:-.1},2:{x:.43,y:.8,z:-.62}};
 const GSPEC={m4:{f:'m4',slot:1,L:1.68,gf:[.34,.63]},ak:{f:'rifle',slot:1,L:1.68,gf:[.29,.64]},awp:{f:'sniper',slot:1,L:2.0,gf:[.3,.58]},
  sawn:{f:'shotgun',slot:1,L:1.3,gf:[.15,.66]},rev:{f:'revolver',slot:0,L:.5,gf:[.12,.17]},
- smg:{f:'smg',slot:1,L:1.25,gf:[.64,.83]},sg:{f:'pump',slot:1,L:1.7,gf:[.3,.58]},snp:{f:'sniper2',slot:1,L:2.0,gf:[.33,.6]}};
+ smg:{f:'smg',slot:1,L:1.25,gf:[.64,.83]},sg:{f:'pump',slot:1,L:1.7,gf:[.3,.58]},snp:{f:'sniper2',slot:1,L:2.0,gf:[.33,.6]},
+ rpg:{f:'rpg',slot:2,L:1.6,gf:[.3,.62],az:1}}; /* rpg: قاذف RPG-26، طوله عـZ وفمه لـ-Z */
 const GUNM={};
 function loadGuns(){for(const k in GSPEC){const sp=GSPEC[k];fetch('guns/'+sp.f+'.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
-  m.traverse(o=>{if(o.isMesh){const c=o.material.color.clone().convertLinearToSRGB();o.material=new THREE.MeshPhongMaterial({color:c,shininess:35,specular:0x2a2a2a});o.castShadow=true}});
+  if(sp.az){const g=new THREE.Group();for(const c of [...m.children])g.add(c);g.rotation.y=-Math.PI/2;m.add(g)}
+  m.traverse(o=>{if(o.isMesh){const c=o.material.color.clone().convertLinearToSRGB();o.material=new THREE.MeshPhongMaterial({color:c,map:o.material.map||null,shininess:35,specular:0x2a2a2a});o.castShadow=true}});
   /* الطول ومحور السبطانة من نقاط الموديل نفسه: المحور = نص النقاط القريبة من فم السبطانة */
   m.updateMatrixWorld(true);const v=new THREE.Vector3(),P3=[];m.traverse(o=>{if(o.isMesh){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++)P3.push(v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).clone())}});
   let x0=1e9,x1=-1e9;for(const q of P3){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x)}const mz=P3.filter(q=>q.x>x1-(x1-x0)*.06);
@@ -4944,8 +4946,8 @@ function loadGuns(){for(const k in GSPEC){const sp=GSPEC[k];fetch('guns/'+sp.f+'
   const S=sp.L/(x1-x0),ay=(y0+y1)/2,az=(z0+z1)/2,a=GSLOT[sp.slot],w=new THREE.Group();
   m.rotation.y=-Math.PI/2;m.scale.setScalar(S);m.position.set(a.x+az*S,a.y-ay*S,a.z-x0*S);w.add(m);GUNM[k]=w;swapGuns()},e=>console.warn('gun',k,e))).catch(e=>console.warn('gun',k,e))}}
 /* أي موديل لكل خانة: اللاعب M4، الأعداء AK، المقتحم شوتغن، القنّاص قنّاصة، والمسدس للكل Revolver */
-const gunKey=(g,i)=>i===0?'rev':i===1?(g===P?(W[wi].m||'m4'):g.userData.kind==='rush'?'sawn':g.userData.kind==='snip'?'awp':'ak'):null;
-function fitGuns(g){const u=g&&g.userData;if(!u||!u.guns)return;for(const i of [0,1]){const k=gunKey(g,i),M=k&&GUNM[k],q=u.guns[i];if(!M||q.userData.real===k+(g===P&&k==='m4'&&GV.eq.g1?'G':''))continue;
+const gunKey=(g,i)=>i===2?'rpg':i===0?'rev':i===1?(g===P?(W[wi].m||'m4'):g.userData.kind==='rush'?'sawn':g.userData.kind==='snip'?'awp':'ak'):null;
+function fitGuns(g){const u=g&&g.userData;if(!u||!u.guns)return;for(const i of [0,1,2]){const k=gunKey(g,i),M=k&&GUNM[k],q=u.guns[i];if(!q)continue;if(!M||q.userData.real===k+(g===P&&k==='m4'&&GV.eq.g1?'G':''))continue;
   q.userData.real=k+(g===P&&k==='m4'&&GV.eq.g1?'G':'');q.userData.gf=GSPEC[k].gf;for(const c of [...q.children])q.remove(c);q.add(M.clone());if(g===P&&k==='m4'&&GV.eq.g1)q.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color&&o.material.color.setHex(0xe8b923);if(o.material.emissive)o.material.emissive.setHex(0x3a2800)}}); /* الـ M4 الذهبية */
   if(u.sol)u.sol.grip[i]=gripOf(u,q,i)}}
 function swapGuns(){for(const g of [P,...en.map(e=>e.g),...dead.map(d=>d.g)])fitGuns(g)}
@@ -6810,7 +6812,22 @@ function evSpot(){const p=P.position;for(let r=6;r<44;r+=2)for(let k=0;k<12;k++)
   if(Math.abs(x)>44||Math.abs(z)>44||inFort({x,z})||Math.hypot(x,z+30)<12||(curTh==='coast'&&(x>50||z>50)))continue;if(!cov.some(o=>!o.low&&inside(o,x,z,4.2)))return{x,z}}return{x:0,z:14}}
 function evSmoke(x,z){EXP.push({o:sprite(smokeTex,0,x+rnd(-.3,.3),.5,z+rnd(-.3,.3),new THREE.Color(.25,.95,.35)),k:'smoke',t:0,life:rnd(2.4,3.4),s0:.8,s1:rnd(3,4.5),vy:rnd(1.2,2.2),vx:rnd(-.4,.4),vz:rnd(-.4,.4),a:.8})}
 /* ===== من المرحلة 99 للمرحلة 100: مركبة فضائية بتطلع من الأرض، بتمرق بين الغيم بالنهار، بعدين بين النجوم والكواكب، وبتنزل عالقمر ===== */
-function shipModel(){const g=new THREE.Group(),Wm=new THREE.MeshPhongMaterial({color:0xe9edf2,shininess:60}),Dm=new THREE.MeshPhongMaterial({color:0x2a3140,shininess:40}),Gm=new THREE.MeshPhongMaterial({color:0xd8a531,shininess:80}),Rm=new THREE.MeshPhongMaterial({color:0xc8322a,shininess:50});
+/* الصاروخ الحقيقي (vehicles/rocket.glb) وصور الكواكب (space/) بيتحمّلوا بس بالمرحلة 99؛ لحد ما يجهزوا منستعمل الصاروخ المرسوم */
+let ROCKETM=null,SPT=null;
+function spaceLoad(){if(SPT)return;SPT={};const L=new THREE.TextureLoader();for(const n of ['earth','clouds','venus','neptune','mercury'])SPT[n]=L.load('space/'+n+'.jpg',t=>{if(n!=='clouds')t.encoding=THREE.sRGBEncoding});
+ SPT.moon=L.load('space/moon.webp',t=>{t.encoding=THREE.sRGBEncoding});
+ fetch('vehicles/rocket.glb').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(buf=>new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;m.updateMatrixWorld(true);
+  /* الموديل فيه عمود دخان أبيض تحت الصاروخ: منشيل المثلثات يلي تحت الجنحات الحمر */
+  let cut=1e9;const v=new THREE.Vector3();m.traverse(o=>{if(o.isMesh&&o.material.color&&o.material.color.r>.8&&o.material.color.g<.2){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++)cut=Math.min(cut,v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).y)}});
+  m.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,a=g.attributes.position,ix=g.index?Array.from(g.index.array):[...Array(a.count).keys()],keep=[];
+   for(let i=0;i<ix.length;i+=3){let y=0;for(let k=0;k<3;k++)y+=v.fromBufferAttribute(a,ix[i+k]).applyMatrix4(o.matrixWorld).y;if(y/3>cut-.05)keep.push(ix[i],ix[i+1],ix[i+2])}
+   g.setIndex(keep);o.castShadow=true;const c=o.material.color?o.material.color.clone().convertLinearToSRGB():new THREE.Color(0xffffff);o.material=new THREE.MeshPhongMaterial({color:c,shininess:50,specular:0x333333})});
+  const b=new THREE.Box3().setFromObject(m),S=11/(b.max.y-cut),w=new THREE.Group(),c=b.getCenter(new THREE.Vector3());m.scale.setScalar(S);m.position.set(-c.x*S,-(cut-.02)*S,-c.z*S);w.add(m);ROCKETM=w},e=>console.warn('rocket',e))).catch(e=>console.warn('rocket',e))}
+function shipModel(){if(!ROCKETM)return shipProc();const g=new THREE.Group();g.add(ROCKETM.clone());
+ const fm=new THREE.MeshBasicMaterial({color:0xffa53a,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),fi=new THREE.MeshBasicMaterial({color:0xfff3c0,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+ const o=new THREE.Group();o.position.y=.2;const c1=new THREE.Mesh(new THREE.ConeGeometry(.75,4.4,16,1,true),fm);c1.rotation.x=Math.PI;c1.position.y=-2.2;o.add(c1);
+ const c2=new THREE.Mesh(new THREE.ConeGeometry(.4,2.4,12,1,true),fi);c2.rotation.x=Math.PI;c2.position.y=-1.2;o.add(c2);o.visible=false;g.add(o);g.userData.fl=[o];return g}
+function shipProc(){const g=new THREE.Group(),Wm=new THREE.MeshPhongMaterial({color:0xe9edf2,shininess:60}),Dm=new THREE.MeshPhongMaterial({color:0x2a3140,shininess:40}),Gm=new THREE.MeshPhongMaterial({color:0xd8a531,shininess:80}),Rm=new THREE.MeshPhongMaterial({color:0xc8322a,shininess:50});
  const add=(ge,mt,x,y,z)=>{const o=new THREE.Mesh(ge,mt);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
  add(new THREE.CylinderGeometry(1.1,1.35,6,24),Wm,0,4.2,0);add(new THREE.ConeGeometry(1.1,2.8,24),Wm,0,8.6,0);
  add(new THREE.CylinderGeometry(1.16,1.16,.45,24),Gm,0,6.4,0);add(new THREE.CylinderGeometry(1.39,1.39,.35,24),Rm,0,2.1,0);
@@ -6824,27 +6841,31 @@ function shipModel(){const g=new THREE.Group(),Wm=new THREE.MeshPhongMaterial({c
  g.userData.fl=fl;return g}
 function shipFlame(m,th){for(const o of m.userData.fl||[]){o.visible=th>.03;o.scale.set(.7+th*.4,(.4+th*1.2)*rnd(.82,1.18),.7+th*.4)}}
 function shipSpot(){for(let r=0;r<30;r+=2)for(let k=0;k<12;k++){const a=k*Math.PI/6,x=Math.sin(a)*r,z=26+Math.cos(a)*r*.6;if(free(x,z,3)&&!cov.some(o=>inside(o,x,z,3)))return{x,z}}return{x:0,z:26}}
-/* المشهد: غيم تحت 170 متر، سما بتغمق، نجوم، كواكب، والقمر فوق */
-function spaceBuild(E){const m=E.m,o=m.position,G=new THREE.Group();scene.add(G);const D={G,cl:[],fog:[scene.fog.near,scene.fog.far],bg:scene.background.getHex()};
- const cm=new THREE.SpriteMaterial({map:smokeTex,color:0xffffff,transparent:true,opacity:.92,depthWrite:false,fog:false});
+/* المشهد: غيم تحت 175 متر (بالليل غيم غامق ونجوم من الأول)، الأرض بغيمها، كواكب حقيقية، والقمر فوق */
+function spaceBuild(E){const m=E.m,o=m.position,G=new THREE.Group();scene.add(G);spaceLoad();const nt=WX==='night',D={G,cl:[],nt,fog:[scene.fog.near,scene.fog.far],bg:scene.background.getHex()};
+ const cm=new THREE.SpriteMaterial({map:smokeTex,color:nt?0x5a6478:0xffffff,transparent:true,opacity:nt?.7:.92,depthWrite:false,fog:false});
  for(let i=0;i<70;i++){const s=new THREE.Sprite(cm);const a=Math.random()*6.28,r=rnd(6,55);s.position.set(o.x+Math.sin(a)*r,rnd(45,175),o.z+Math.cos(a)*r);const k=rnd(18,38);s.scale.set(k,k*.6,1);G.add(s);D.cl.push(s)}
  const N=1800,pos=new Float32Array(N*3);for(let i=0;i<N;i++){const u=Math.random()*2-1,a=Math.random()*6.28,r=Math.sqrt(1-u*u);pos[i*3]=r*Math.cos(a)*1400;pos[i*3+1]=u*1400;pos[i*3+2]=r*Math.sin(a)*1400}
  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(pos,3));D.st=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));G.add(D.st);
- const pl=(r,col,x,y,z,em)=>{const p=new THREE.Mesh(new THREE.SphereGeometry(r,40,28),new THREE.MeshLambertMaterial({color:col,emissive:em||0x000000,fog:false}));p.position.set(o.x+x,y,o.z+z);G.add(p);return p};
- pl(48,0xc4532d,-150,560,-430,0x2a0a04);
- const sat=pl(62,0xd9b77a,170,780,-560,0x221a0a);const ring=new THREE.Mesh(new THREE.RingGeometry(80,125,64),new THREE.MeshLambertMaterial({color:0xc9ab78,side:THREE.DoubleSide,transparent:true,opacity:.8,fog:false}));ring.rotation.x=-Math.PI/2+.45;sat.add(ring);
- pl(24,0x3f7fd9,70,690,-260,0x0a1a36);
- D.moon=pl(150,0xbfbfbf,0,1260,-120,0x2a2a2a);
+ const lt=new THREE.DirectionalLight(0xfff4e0,1.25);lt.position.set(o.x+800,o.y+900,o.z+600);lt.target.position.copy(o);G.add(lt,lt.target);G.add(new THREE.AmbientLight(0x30364a,.5));
+ const pl=(r,t,col,x,y,z)=>{const p=new THREE.Mesh(new THREE.SphereGeometry(r,48,32),new THREE.MeshLambertMaterial({map:SPT[t]||null,color:SPT[t]?0xffffff:col,fog:false}));p.position.set(o.x+x,y,o.z+z);p.rotation.y=Math.random()*6;G.add(p);return p};
+ /* الأرض بتبيّن عالجنب وانت طالع، وفوقها طبقة غيم بتلف */
+ D.earth=pl(230,'earth',0x2f62b8,-520,300,-560);D.earth.rotation.z=.35;
+ D.ecl=new THREE.Mesh(new THREE.SphereGeometry(233,48,32),new THREE.MeshLambertMaterial({color:0xffffff,alphaMap:SPT.clouds||null,transparent:true,opacity:SPT.clouds?1:0,depthWrite:false,fog:false}));D.earth.add(D.ecl);
+ pl(46,'venus',0xd88a3a,-150,560,-430);pl(30,'mercury',0x9a9590,240,640,-300);
+ const sat=pl(58,'neptune',0x3f6fd9,170,790,-560);const ring=new THREE.Mesh(new THREE.RingGeometry(78,118,64),new THREE.MeshLambertMaterial({color:0xa9c3e8,side:THREE.DoubleSide,transparent:true,opacity:.45,fog:false}));ring.rotation.x=-Math.PI/2+.45;sat.add(ring);
+ if(SPT.moon&&SPT.moon.image){D.moon=new THREE.Sprite(new THREE.SpriteMaterial({map:SPT.moon,fog:false,depthWrite:false}));D.moon.scale.set(300,300,1);D.moon.position.set(o.x,1260,o.z-120);G.add(D.moon)}
+ else D.moon=pl(150,'mercury',0xbfbfbf,0,1260,-120);
  cam.far=4000;cam.updateProjectionMatrix();scene.fog.near=3000;scene.fog.far=4000;E.D=D;E.A=0;E.vz=0}
 function spaceClear(E){const D=E.D;if(!D)return;scene.remove(D.G);scene.fog.near=D.fog[0];scene.fog.far=D.fog[1];scene.background.setHex(D.bg);cam.far=300;cam.updateProjectionMatrix();E.D=null}
-const _sc=new THREE.Color(),SKYS=[[0,0x8ec5ee],[160,0x5b8fd6],[300,0x1a2a5c],[460,0x04060f]];
+const _sc=new THREE.Color(),SKYS=[[0,0x8ec5ee],[160,0x5b8fd6],[300,0x1a2a5c],[460,0x04060f]],SKYN=[[0,0x24334f],[160,0x141d33],[300,0x080c1a],[460,0x03040b]];
 function shipRide(E,dt){const m=E.m,o=E.o;T+=dt;if(!E.D)spaceBuild(E);const D=E.D;
  const top=D.moon.position.y-150-14;let v=T<1.2?0:Math.min(78,1+Math.pow(T-1.2,2)*5);if(E.A<190)v=Math.min(v,30); /* بين الغيم أبطأ لحتى يبين المشهد */const rem=top-E.A;if(rem<180)v=Math.max(8,v*rem/180);E.A=Math.min(top,E.A+v*dt);
 m.position.y=o.y+E.A;m.rotation.y+=dt*.25;shipFlame(m,T<1.2?.35+T*.3:1);
  if(T<2&&Math.random()<dt*40)spark(m.position.x+rnd(-3,3),.3,m.position.z+rnd(-3,3),DCOL[curTh]||0xa89878,3,5,1.2,.8);
- /* لون السما حسب العلو */let c0=SKYS[0],c1=SKYS[SKYS.length-1];for(let i=0;i<SKYS.length-1;i++)if(E.A>=SKYS[i][0]&&E.A<SKYS[i+1][0]){c0=SKYS[i];c1=SKYS[i+1];break}
- const kk=E.A>=SKYS[SKYS.length-1][0]?1:(E.A-c0[0])/(c1[0]-c0[0]);scene.background.setHex(c0[1]).lerp(_sc.setHex(c1[1]),kk);
- D.st.position.copy(m.position);D.st.material.opacity=Math.max(0,Math.min(1,(E.A-240)/200));
+ /* لون السما حسب العلو */const SK=D.nt?SKYN:SKYS;let c0=SK[0],c1=SK[SK.length-1];for(let i=0;i<SK.length-1;i++)if(E.A>=SK[i][0]&&E.A<SK[i+1][0]){c0=SK[i];c1=SK[i+1];break}D.earth.visible=E.A>230;if(D.ecl)D.ecl.rotation.y+=dt*.02;D.earth.rotation.y+=dt*.008;
+ const kk=E.A>=SK[SK.length-1][0]?1:(E.A-c0[0])/(c1[0]-c0[0]);scene.background.setHex(c0[1]).lerp(_sc.setHex(c1[1]),kk);
+ D.st.position.copy(m.position);D.st.material.opacity=D.nt?Math.min(1,.55+E.A/400):Math.max(0,Math.min(1,(E.A-240)/200));
  /* الكاميرا: ورا المركبة وتحتها شوي، وكل ما تقرّب عالقمر بتتطلّع لفوق */
  const up=Math.max(0,Math.min(1,(E.A-700)/350)),cd=T<2?14+T*3:20;cam.position.set(m.position.x+cd*.35,m.position.y+2-up*10+Math.sin(T*.6)*.6,m.position.z+cd);
  cam.lookAt(m.position.x,m.position.y+5+up*60,m.position.z-up*20);engineVol(.3,1+Math.min(.4,T*.04));
@@ -6852,7 +6873,7 @@ m.position.y=o.y+E.A;m.rotation.y+=dt*.25;shipFlame(m,T<1.2?.35+T*.3:1);
  if(E.fade&&EVF.a>.97&&!E.swap){E.swap=1;spaceClear(E);state='adwait';CG.ad('midgame',()=>evSwap())}}
 function evStart(){if(EV)return;const k=evKind();let m,s,from;
  if(k==='heli'){m=makeHeli();s=evSpot();const a=Math.atan2(s.x,s.z+30);from={x:s.x+Math.sin(a)*70,y:42,z:s.z+Math.cos(a)*70};m.position.set(from.x,from.y,from.z);m.rotation.set(0,Math.atan2(-(s.z-from.z),s.x-from.x),0)}
- else if(k==='ship'){m=shipModel();s=evSpot();from={x:s.x,y:75,z:s.z};m.position.set(from.x,from.y,from.z)}
+ else if(k==='ship'){spaceLoad();m=shipModel();s=evSpot();from={x:s.x,y:75,z:s.z};m.position.set(from.x,from.y,from.z)}
  else if(k==='truck'){m=TRUCK.clone();s=evLane();from={x:s.x,y:0,z:78};m.position.set(s.x,0,78);m.rotation.y=Math.PI}
  else{m=SEAM.boat.clone();s=BOAT_SPOT();from={x:98,y:-.35,z:s.z};m.position.set(98,-.35,s.z);m.rotation.y=-Math.PI/2}
  if(k==='heli')setTimeout(()=>{if(EV&&EV.k==='heli'&&state!=='evac')lzWave(EV)},1500);
@@ -7808,7 +7829,7 @@ function endTick(dt){const E=END;E.t+=dt;const t=E.t,p=P.position,f=E.face,fx=Ma
    والأشكال اللي ما عاد حدا عم يستعملها. بلا هيك الذاكرة بتكبر مع كل مرحلة وبيتقل الموبايل */
 function gpuSweep(before){const on=new Set(),live=new Set();scene.traverse(o=>{on.add(o);if(o.geometry)live.add(o.geometry)});
  for(const o of before){if(on.has(o))continue;if(o.isSkinnedMesh&&o.skeleton&&o.skeleton.boneTexture)o.skeleton.dispose();if(o.geometry&&!live.has(o.geometry)&&!o.geometry.userData.keep)o.geometry.dispose()}}
-function startMission(live){if(live!==true)fadeIn();if(mission===1&&!TU.on){let d=0;try{d=localStorage.getItem('mk_tut')}catch(e){}if(!d)tutStart()}const _gs=[];scene.traverse(o=>_gs.push(o));try{startMission0()}finally{gpuSweep(_gs)}}
+function startMission(live){if(live!==true)fadeIn();if(mission===99)try{spaceLoad()}catch(e){}if(mission===1&&!TU.on){let d=0;try{d=localStorage.getItem('mk_tut')}catch(e){}if(!d)tutStart()}const _gs=[];scene.traverse(o=>_gs.push(o));try{startMission0()}finally{gpuSweep(_gs)}}
 function startMission0(){
  CG.call('game','gameplayStart');P.userData.dying=false;P.visible=true;if(P.userData.climb){P.userData.climb=null;P.userData.gun.visible=true}P.rotation.order='XYZ';
  en.forEach(e=>{if(e.laser)scene.remove(e.laser)});[...en.map(e=>e.g),...dead.filter(e=>e.g!==P).map(e=>e.g),...[bul,coins,crates,fxs,meds].flatMap(a=>a.map(o=>o.m))].forEach(o=>scene.remove(o));

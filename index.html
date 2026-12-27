@@ -201,6 +201,7 @@ html:not([lang=en]) #intro .ititle b.ten,html:not([lang=en]) #intro .ititle smal
 body.desk #joy,body.desk #fire,body.desk #stance,body.desk #grenB,body.desk #meleeB{display:none!important}
 body.desk #wrap{cursor:crosshair}
 #keys{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#000b;color:#fff;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;cursor:pointer;animation:ifade .25s both}
+#keys .kg+h3{margin-top:6px}.gpf{outline:3px solid #ffd45a!important;outline-offset:3px;box-shadow:0 0 18px #ffd45a99!important}
 #keys h3{margin:0;color:#ffd45a;font-size:20px}#keys small{opacity:.6}
 #keys .kg{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;background:#0d131bdd;border:1px solid #ffd45a55;border-radius:16px;padding:16px 20px;max-width:min(720px,94vw)}
 #keys .kg div{display:flex;align-items:center;gap:10px;font-size:14px}
@@ -8519,7 +8520,7 @@ function update(dt){
  houseTick(dt);opsTick(dt);nxTick(dt);fireTick(dt);bossTick(dt);meleeTick(dt);grenTick(dt);rstTick();phTick(dt);hud();breachUI();climbUI();carUI();altUI();horseUI();gliderUI();heliUI();jetUI();tankUI();boatUI();follow();
 }
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);if(ADP){last=now;return} /* وقت الإعلان اللعبة واقفة */quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;update(dt);cineTick(dt);hqTick(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;const pv=P.visible,hb=[];if(SCOPE){P.visible=false;for(const b of bul)if(b.team&&b.m.visible){b.m.visible=false;hb.push(b.m)}}
+function loop(now){requestAnimationFrame(loop);if(ADP){last=now;return} /* وقت الإعلان اللعبة واقفة */quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;try{gpTick(dt)}catch(e){}update(dt);cineTick(dt);hqTick(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;const pv=P.visible,hb=[];if(SCOPE){P.visible=false;for(const b of bul)if(b.team&&b.m.visible){b.m.visible=false;hb.push(b.m)}}
  fxTick(dt);tutTick(dt);const cf=camFx(dt);if(CINE&&CINE.sp)R.render(CINE.sp.sc,CINE.sp.c);else R.render(scene,cam);if(cf)camFxEnd();P.visible=pv;for(const m of hb)m.visible=true} /* بالسكوب: جسمك ورصاصك ما بيبيّنوا لحتى ما يغطّوا الشوفة */
 hud();follow();
 /* ===== الدخول السينمائي: الفضاء ← الغوص بين الغيم ← المقاتل تحت القمر ← العنوان. وأول إنزال: الملف السرّي =====
@@ -8580,16 +8581,63 @@ function pinPage(){const se=document.scrollingElement||document.documentElement;
 ['scroll','resize','orientationchange','focusin'].forEach(k=>window.addEventListener(k,()=>{pinPage();setTimeout(pinPage,300)},{passive:true}));
 if(window.visualViewport){visualViewport.addEventListener('resize',pinPage);visualViewport.addEventListener('scroll',pinPage)}
 document.addEventListener('pointerup',e=>{const b=e.target.closest&&e.target.closest('button');if(b)setTimeout(()=>b.blur(),0)},true);setInterval(pinPage,1000);
+/* ===== يد التحكم (Xbox / PlayStation / أي يد بالترتيب القياسي) =====
+   العصا اليسار حركة · اليمين كاميرا · RT إطلاق · LT سكوب · A قفز/تسلّق/إنزال/مظلة · B جلوس · ↓ انبطاح · X اركب/انزل/فجّر/الزر يلي بيطلع
+   Y بدّل السلاح · LB قنبلة · RB ضربة يد · ←→ أدوات الجوهرة · Start الإعدادات · Back المفاتيح. وبالقوائم: الأسهم/العصا للتنقل، A اختيار، B رجوع */
+const GPD={on:false,prev:[],f:false,mv:false,foc:null,sx:0,sy:0};
+const gpVis=el=>{if(!el||el.disabled)return false;const r=el.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(el).visibility!=='hidden'&&el.offsetParent!==null};
+function gpLayer(){const d=id=>$(id)&&getComputedStyle($(id)).display!=='none';
+ if($('keys').style.display==='flex')return{c:$('keys'),back:()=>$('keys').style.display='none'};
+ if(CINE||BRF)return{skip:1};
+ if($('lmap').classList.contains('open'))return{c:$('lmap'),back:()=>$('lmx').click()};
+ if($('perk').style.display==='flex')return{c:$('perk')};
+ if($('ov').style.display==='flex')return{c:$('ov')};
+ if($('gearP').classList.contains('open'))return{c:$('gearP'),back:()=>$('gearP').classList.remove('open')};
+ if(state==='menu'&&$('intro').style.display==='block'){const it=$('intro');return it.classList.contains('dayon')?{c:$('iday'),back:()=>it.classList.remove('dayon')}:{c:it,pref:$('iplay')}}
+ return null}
+function gpFocus(el){if(GPD.foc)GPD.foc.classList.remove('gpf');GPD.foc=el;if(el){el.classList.add('gpf');try{el.scrollIntoView({block:'nearest'})}catch(e){}}}
+function gpNav(L,dx,dy){const bs=[...L.c.querySelectorAll('button,.lt:not(.lock)')].filter(gpVis);if(!bs.length)return;
+ if(!GPD.foc||!bs.includes(GPD.foc)){gpFocus(L.pref&&bs.includes(L.pref)?L.pref:bs[0]);if(!dx&&!dy)return}
+ if(!dx&&!dy)return;const a=GPD.foc.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs_=1e9;
+ for(const b of bs){if(b===GPD.foc)continue;const r=b.getBoundingClientRect(),vx=r.left+r.width/2-ax,vy=r.top+r.height/2-ay,along=vx*dx+vy*dy;if(along<=4)continue;const sc=along+Math.abs(vx*dy-vy*dx)*2.2;if(sc<bs_){bs_=sc;best=b}}
+ if(best){gpFocus(best);try{SND.beep&&SND.beep(900)}catch(e){}}}
+function gpTick(dt){const pads=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of pads)if(p&&p.connected&&p.buttons&&p.buttons.length>9){g=p;break}
+ if(!g){if(GPD.on){GPD.on=false;if(GPD.f)fb=false;GPD.f=false;if(GPD.mv&&jid===null){jx=jy=0}GPD.mv=false;gpFocus(null)}return}
+ const B=i=>!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.5)),E=i=>B(i)&&!GPD.prev[i],A=i=>{const v=g.axes[i]||0;return Math.abs(v)<.2?0:v};
+ if(!GPD.on){GPD.on=true;setDesk(true);toast('🎮 '+tl('يد التحكم جاهزة · Back لتشوف الأزرار','Controller ready · press Back to see the buttons'),3500)}
+ const lx=A(0),ly=A(1),rx=A(2),ry=A(3);
+ /* العصا كأسهم بالقوائم: ضربة وحدة لكل ميلة */
+ const sx=lx>.6?1:lx<-.6?-1:0,sy=ly>.6?1:ly<-.6?-1:0,nx=(E(15)?1:E(14)?-1:0)||(sx!==GPD.sx?sx:0),ny=(E(13)?1:E(12)?-1:0)||(sy!==GPD.sy?sy:0);GPD.sx=sx;GPD.sy=sy;
+ const L=gpLayer();
+ if(L){if(GPD.f){GPD.f=false;fb=false}if(GPD.mv&&jid===null){jx=jy=0;GPD.mv=false}
+  if(L.skip){if(E(0)||E(1)||E(9))cineSkip()}
+  else{gpNav(L,nx,ny);if(E(0)&&GPD.foc)GPD.foc.click();if(E(1)&&L.back)L.back();if(E(8)&&L.c===$('keys'))L.back()}}
+ else{gpFocus(null);
+  if(jid===null){if(lx||ly){jx=lx;jy=ly;GPD.mv=true}else if(GPD.mv){jx=jy=0;GPD.mv=false}}
+  if(rx||ry){if(SCOPE){const k=1.5*dt/(SZW[wi]||1);SY-=rx*k;SPt=clamp(SPt-ry*k*.8,-.6,.6)}else{CAMDT=performance.now();camYaw-=rx*dt*2.6;camPitch=clamp(camPitch+ry*dt*1.5,.1,1.35)}}
+  const f=B(7);if(f!==GPD.f){GPD.f=f;fb=f}
+  if(E(0)){if(gpVis($('jump')))jump();else hop()}
+  if(E(1))setSt(1);if(E(13))setSt(2);
+  if(E(2)){for(const id of ['carB','horseB','trnB','gldB','heliB','jetB','tankB','boatB','chopB','fireB','mapB','gbomb','lure']){const b=$(id);if(gpVis(b)){if(b.onclick)b.click();else b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));break}}}
+  if(E(3))swapW();if(E(4))grenThrow();if(E(5))meleePress();if(!B(5)&&GPD.prev[5])meleeRelease();
+  if(E(6)&&W[wi]&&W[wi].zoom)setScope(!SCOPE);
+  if(E(14)||E(15)){const ts=[...$('tools').children].filter(gpVis);if(ts.length){const i=ts.findIndex(b=>b.classList.contains('on'));const n=ts[(i+(E(15)?1:-1)+ts.length)%ts.length];setTool(n.dataset.t)}}
+  if(E(9))$('gear').click()}
+ if(E(8)&&!(L&&L.c===$('keys')))keysShow();
+ GPD.prev=g.buttons.map((b,i)=>B(i))}
+addEventListener('gamepadconnected',()=>{try{gpTick(0)}catch(e){}});
 /* كمبيوتر بلا شاشة لمس: منخفي أزرار اللمس، ومنفرجي المفاتيح */
 let DESK=false;function setDesk(on){if(DESK===on)return;DESK=on;document.body.classList.toggle('desk',on);const b=$('ikeys');if(b)b.style.display=on?'':'none'}
 try{setDesk(!matchMedia('(pointer:coarse)').matches&&!(navigator.maxTouchPoints>0))}catch(e){}
 addEventListener('touchstart',()=>setDesk(false),{passive:true,capture:true});
 function keysShow(ms){const k=$('keys');const r=(a,b)=>'<div><kbd>'+a+'</kbd><span>'+b+'</span></div>';
  k.innerHTML='<h3>⌨️ '+tl('التحكم بالكيبورد والماوس','Keyboard & mouse')+'</h3><div class="kg">'+
- r('W A S D / ⬆⬇⬅➡',tl('الحركة والسواقة','Move & drive'))+r('🖱️ '+tl('كبسة يسار','Left click'),tl('إطلاق عالعدو يلي تحت الماوس','Shoot the enemy under the cursor'))+
+ r('WASD / ↑↓←→',tl('الحركة والسواقة','Move & drive'))+r('🖱️ '+tl('كبسة يسار','Left click'),tl('إطلاق عالعدو يلي تحت الماوس','Shoot the enemy under the cursor'))+
  r('Space',tl('إطلاق عأقرب عدو','Shoot the nearest enemy'))+r('🖱️ '+tl('يمين واسحب','Right-drag'),tl('دوّر الكاميرا','Turn the camera'))+r('🖱️ '+tl('العجلة','Wheel'),tl('تقريب وتبعيد','Zoom'))+
  r('J',tl('قفز','Jump'))+r('C',tl('جلوس','Crouch'))+r('Z',tl('انبطاح','Prone'))+r('G',tl('قنبلة','Grenade'))+r('F',tl('ضربة يد','Melee'))+r('Q',tl('بدّل السلاح','Swap weapon'))+r('E',tl('سكوب القنّاصة','Sniper scope'))+
- r('?',tl('هالشاشة','This screen'))+'</div><small>'+tl('كبسة بأي مكان لتسكّر','Click anywhere to close')+'</small>';
+ r('?',tl('هالشاشة','This screen'))+'</div><h3>🎮 '+tl('يد التحكم','Controller')+'</h3><div class="kg">'+
+ r(tl('العصا اليسار','Left stick'),tl('الحركة والسواقة','Move & drive'))+r(tl('العصا اليمين','Right stick'),tl('الكاميرا والسكوب','Camera & scope'))+r('RT',tl('إطلاق','Shoot'))+r('LT',tl('سكوب القنّاصة','Sniper scope'))+
+ r('A',tl('قفز · تسلّق · إنزال · مظلة','Jump · climb · drop · parachute'))+r('B',tl('جلوس','Crouch'))+r('D-pad ↓',tl('انبطاح','Prone'))+r('X',tl('اركب · انزل · فجّر الباب','Board · exit · breach'))+r('Y',tl('بدّل السلاح','Swap weapon'))+r('LB',tl('قنبلة','Grenade'))+r('RB',tl('ضربة يد','Melee'))+r('D-pad ← →',tl('أدوات الجوهرة','Gem tools'))+r('Start',tl('الإعدادات','Settings'))+r('Back',tl('هالشاشة','This screen'))+'</div><small>'+tl('كبسة بأي مكان لتسكّر','Click anywhere to close')+'</small>';
  k.style.display='flex';clearTimeout(k._t);if(ms)k._t=setTimeout(()=>k.style.display='none',ms)}
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='?'||e.key==='F1'){e.preventDefault();const k=$('keys');if(k.style.display==='flex')k.style.display='none';else keysShow()}else if(e.key==='Escape')$('keys').style.display='none'});
 /* شاشة البداية */

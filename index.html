@@ -5,7 +5,7 @@
 <link rel="preload" href="soldier.glb" as="fetch" crossorigin>
 <link rel="preload" href="space/moon.webp" as="image" crossorigin>
 <link rel="preload" href="space/earth.jpg" as="image" crossorigin>
-<link rel="preload" href="anims.json?v=3" as="fetch" crossorigin>
+<link rel="preload" href="anims.json?v=4" as="fetch" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>هروب للقمر</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -8219,7 +8219,7 @@ function charFor(ch,m){if(ch.cl)return ch.cl;
  const ex={};for(const k in CLIPS)ex[k]=f(CLIPS[k]);return ch.cl={base:SRC.anims.map(f),extra:ex,ax,f}}
 function unreal(g){const u=g.userData;if(!u.sol)return;if(u.sol.m.parent)u.sol.m.parent.remove(u.sol.m);u.sol.mx.stopAllAction();u.sol=null}
 /* رقم نسخة الحركات: لازم يزيد مع كل تعديل على anims.json، لأن الجوال بيخزّنه يوم كامل */
-const ANIMS_V=3;
+const ANIMS_V=4;
 /* إذا فشل تحميل الموديل (شبكة ضعيفة) منرجع نجرّب، وإلا بيضل المقاتل بالشكل البسيط القديم */
 function loadSoldier(tries){tries=tries||0;const retry=e=>{console.warn('soldier',e);if(tries<5)setTimeout(()=>loadSoldier(tries+1),2500*(tries+1))};fetch('soldier.glb').then(r=>{if(!r.ok)throw new Error('model '+r.status);return r.arrayBuffer()}).then(buf=>{
  new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
@@ -8329,7 +8329,7 @@ function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=
  if(!u.gunShift){u.gunShift=1;if(u.gunBase){u.gun.position.copy(u.gunBase);u.gunBase.z-=.3;u.gunBase.y+=.05}u.gun.position.z-=.3;u.gun.position.y+=.05;u.flash.position.z-=.3;u.flash.position.y+=.05}
  const cc=ch?charFor(ch,m):null,mx=new THREE.AnimationMixer(m),A={};(cc?cc.base:SRC.anims).forEach(c=>A[c.name]=mx.clipAction(c));
  for(const k in CLIPS){const a=mx.clipAction(cc?cc.extra[k]:CLIPS[k]);if(DEATHS.includes(k)||k==='ClimbTop'||k==='ClimbDown'){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true}A[k]=a}
- ['Idle','Walk','Run'].forEach(n=>{A[n].play();A[n].time=Math.random()*A[n].getClip().duration;A[n].setEffectiveWeight(n==='Idle'?1:0)});
+ ['Idle','Walk','Run','RWalk','RRun'].forEach(n=>{if(!A[n])return;A[n].play();A[n].time=Math.random()*A[n].getClip().duration;A[n].setEffectiveWeight(n==='Idle'?1:0)});
  const bone=n=>m.getObjectByName('mixamorig'+n),b={ra:bone('RightArm'),rf:bone('RightForeArm'),rh:bone('RightHand'),la:bone('LeftArm'),lf:bone('LeftForeArm'),lh:bone('LeftHand'),sp:bone('Spine2'),sp1:bone('Spine1'),sp0:bone('Spine'),hp:bone('Hips'),nk:bone('Neck'),hd:bone('Head'),lul:bone('LeftUpLeg'),ll:bone('LeftLeg'),lft:bone('LeftFoot'),rul:bone('RightUpLeg'),rl:bone('RightLeg'),rft:bone('RightFoot')};
  const rest=new Map();for(const k of ['lul','ll','lft','rul','rl','rft'])if(b[k])rest.set(b[k],b[k].quaternion.clone());
  const grip=u.guns.map((q,i)=>gripOf(u,q,i));
@@ -8354,7 +8354,7 @@ function addRot(b,ax,a){if(!b||!a)return;_q.setFromAxisAngle(ax,a);b.quaternion.
 function pickDeath(g){const S=g.userData.sol;if(!S||!DEATHS.length)return false;S.D=S.A[DEATHS[Math.floor(Math.random()*DEATHS.length)]];return true}
 function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.endS&&g===P){S.mx.update(dt);return} /* مشهد النهاية */const r=u.run||0,wR=Math.min(1,Math.max(0,(r-.55)*2.2)),wW=Math.min(1,r*3)*(1-wR),wI=Math.max(0,1-wW-wR),D=S.D;
  if(u.dying&&D){if(!S.dead){S.dead=true;S.df=0;D.reset();D.setEffectiveWeight(0);D.play()}S.df=Math.min(1,S.df+dt*7);
-  D.setEffectiveWeight(S.df);if(S.A.Climb)S.A.Climb.setEffectiveWeight(0);if(S.A.ClimbTop)S.A.ClimbTop.setEffectiveWeight(0);if(S.A.ClimbDown)S.A.ClimbDown.setEffectiveWeight(0);S.A.Idle.setEffectiveWeight(wI*(1-S.df));S.A.Walk.setEffectiveWeight(wW*(1-S.df));S.A.Run.setEffectiveWeight(wR*(1-S.df));S.mx.update(dt);return}
+  D.setEffectiveWeight(S.df);if(S.A.RWalk)S.A.RWalk.setEffectiveWeight(0);if(S.A.RRun)S.A.RRun.setEffectiveWeight(0);if(S.A.Climb)S.A.Climb.setEffectiveWeight(0);if(S.A.ClimbTop)S.A.ClimbTop.setEffectiveWeight(0);if(S.A.ClimbDown)S.A.ClimbDown.setEffectiveWeight(0);S.A.Idle.setEffectiveWeight(wI*(1-S.df));S.A.Walk.setEffectiveWeight(wW*(1-S.df));S.A.Run.setEffectiveWeight(wR*(1-S.df));S.mx.update(dt);return}
  if(S.dead){S.dead=false;if(D)D.stop();S.D=null}
  let cl=0;if(S.A.Climb){const c=u.climb,k=Math.min(1,dt*12),an=c&&c.mode==='anim',wu=c?(an?(c.ph==='up'?1:0):(c.t/c.dur<.74?1:0)):0,wt=an&&c.ph==='top'?1:0,wd=an&&(c.ph==='turn'||c.ph==='down')?1:0;
   S.cu=(S.cu||0)+(wu-(S.cu||0))*k;S.ctp=(S.ctp||0)+(wt-(S.ctp||0))*(wt?1:k);S.cdn=(S.cdn||0)+(wd-(S.cdn||0))*k;S.A.Climb.setEffectiveWeight(S.cu);if(S.A.ClimbTop)S.A.ClimbTop.setEffectiveWeight(S.ctp);if(S.A.ClimbDown)S.A.ClimbDown.setEffectiveWeight(S.cdn);cl=S.cw=Math.min(1,S.cu+S.ctp+S.cdn)}
@@ -8363,7 +8363,12 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
   S.A.Walk.timeScale=sg*Math.min(2.2,Math.max(.5,sp/WALKREF));S.A.Run.timeScale=sg*Math.min(1.6,Math.max(.6,sp/RUNREF));
   const want=(wW+wR)>.05?(back?Math.atan2(Math.sin(rel-Math.PI),Math.cos(rel-Math.PI)):Math.max(-1.45,Math.min(1.45,rel))):0;
   u.lyaw=(u.lyaw||0)+(want-(u.lyaw||0))*Math.min(1,dt*10)}
- S.A.Idle.setEffectiveWeight(wI*(1-cl));S.A.Walk.setEffectiveWeight(wW*(1-cl));S.A.Run.setEffectiveWeight(wR*(1-cl));S.mx.update(u.dying?0:dt);
+ /* حامل بارودة: مشية وركضة Mixamo الخاصة بالبارودة بدل العاديين */
+ {const rf=S.A.RWalk&&S.A.RRun&&aimOK(g,u)?1:0;u.rfw=(u.rfw||0)+(rf-(u.rfw||0))*Math.min(1,dt*8);const k=u.rfw;
+  if(S.A.RWalk){S.A.RWalk.setEffectiveWeight(wW*(1-cl)*k);S.A.RWalk.timeScale=S.A.Walk.timeScale*S.A.RWalk.getClip().duration/S.A.Walk.getClip().duration}
+  if(S.A.RRun){S.A.RRun.setEffectiveWeight(wR*(1-cl)*k);S.A.RRun.timeScale=S.A.Run.timeScale*S.A.RRun.getClip().duration/S.A.Run.getClip().duration}
+  S.A.Idle.setEffectiveWeight(wI*(1-cl));S.A.Walk.setEffectiveWeight(wW*(1-cl)*(1-k));S.A.Run.setEffectiveWeight(wR*(1-cl)*(1-k))}
+ S.mx.update(u.dying?0:dt);
  if(!g.visible||u.dying)return;
  /* الأعداء البعاد: بلا IK لتخفيف الحمل */
  if(g!==P&&dd(g.position,P.position)>(SCOPE?38*SZW[wi]:38))return;

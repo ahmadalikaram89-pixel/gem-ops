@@ -390,6 +390,7 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:30;transition:opacity .45s ease}
 #fade.on{opacity:1;transition:none}
 @media (prefers-reduced-motion:reduce){#ov,#ov .card{animation:none}}
+@media (orientation:portrait) and (max-width:520px){#jump{bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}} /* بالطول: زر الإنزال تحت بين الجويستيك وزر النار، لحتى رسالة القائد فوقه ما تغطّي الطيارة */
 /* التعليم بأول مرحلة: إطار ذهبي بينبض حوالين الزر، وفقاعة شرح */
 #tring{position:fixed;border:3px solid #ffd23a;border-radius:18px;pointer-events:none;z-index:25;display:none;box-shadow:0 0 0 3px #0006,0 0 18px #ffd23a;animation:tpulse 1s ease-in-out infinite}
 @keyframes tpulse{50%{transform:scale(1.08);box-shadow:0 0 0 3px #0006,0 0 30px #ffd23a}}

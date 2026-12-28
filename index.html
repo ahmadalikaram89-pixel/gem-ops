@@ -8293,10 +8293,18 @@ function aimCal(g,S){const A=S.aim,b=S.b,sp=b.sp0||b.sp1;if(!A||A.cal||!sp||!b.l
   const ax=new THREE.Vector3(0,1,0).applyQuaternion(gw).applyQuaternion(pw.clone().invert());e[1].premultiply(new THREE.Quaternion().setFromAxisAngle(ax,-ang))}A.cal=1}
 function aimBlend(g,S,u,dt){if(!S.aim)return;const w=aimOK(g,u)?1:0;u.aw=(u.aw||0)+(w-(u.aw||0))*Math.min(1,dt*8);if(u.aw<.01)return;if(!S.aim.cal){g.updateMatrixWorld(true);aimCal(g,S)}
  for(const [o,q] of S.aim)o.quaternion.slerp(q,u.aw)}
+/* منزيح السلاح نفسه (مش الحامل، لأنو الحامل بيرجع لمكانه كل فريم) بفرق بالعالم */
+function gunNudge(u,q,dw){const par=q.parent;par.updateMatrixWorld(true);const a=par.worldToLocal(q.getWorldPosition(_v1).add(dw)).sub(q.position);q.position.add(a);if(u.flash&&u.flash.parent===par)u.flash.position.add(a);q.updateMatrixWorld(true)}
 function gunFit(g,S,u){const i=u.w,q=u.guns[i],sb=u.hand<0?S.b.ra:S.b.la;if(!q||i<0||!sb||!q.visible)return;const k=(q.userData.real||'p')+i+S.ch;u.gfk=u.gfk||[];u.gfo=u.gfo||[];if(u.gfk[i]===k)return;
  if(u.climb||u.st||(u.cr||0)>.1||(u.pr||0)>.1||u.dying)return;
  if(u.gfo[i]){q.position.sub(u.gfo[i]);u.flash.position.sub(u.gfo[i]);u.gfo[i]=null}
- u.gfk[i]=k;if(i===0)return; /* المسدس بيضل قدّامه */
+ u.gfk[i]=k;
+ if(i===0){const b=S.b;if(!b.la||!b.ra||!b.rf||!b.rh)return; /* المسدس: قدّام نص الصدر بمستوى الكتاف، والإيدين ممدودين عليه (مسكة بإيدين) */
+  const A=u.arms,rx=A.rotation.x,ry=A.rotation.y,gx=u.gun.rotation.x;A.rotation.set(0,0,0);u.gun.rotation.x=0;g.updateMatrixWorld(true);const W=o=>o.getWorldPosition(new THREE.Vector3());
+  const l=W(b.la),r=W(b.ra),al=r.distanceTo(W(b.rf))+W(b.rf).distanceTo(W(b.rh)),fw=new THREE.Vector3(0,0,1).transformDirection(q.matrixWorld).setY(0).normalize(); /* لقدّام = اتجاه السبطانة */
+  const des=l.add(r).multiplyScalar(.5).addScaledVector(fw,al*.74);des.y-=al*.14;u.ag.worldToLocal(des);
+  const st=q.localToWorld(S.grip[0][0].clone());u.ag.worldToLocal(st);
+  const d=des.sub(st);q.position.add(d);u.flash.position.add(d);u.gfo[i]=d;A.rotation.set(rx,ry,0);u.gun.rotation.x=gx;g.updateMatrixWorld(true);return}
  const A=u.arms,rx=A.rotation.x,ry=A.rotation.y,gx=u.gun.rotation.x;A.rotation.set(0,0,0);u.gun.rotation.x=0;g.updateMatrixWorld(true);
  const sh=sb.getWorldPosition(new THREE.Vector3());u.ag.worldToLocal(sh);const bb=localBox(q),cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,L=bb.max.z-bb.min.z;
  const st=i===1?new THREE.Vector3(cx,bb.min.y+(bb.max.y-bb.min.y)*.55,bb.min.z+L*.03):new THREE.Vector3(cx,cy,bb.min.z+L*.42);
@@ -8389,9 +8397,12 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
    t.position.copy(g.worldToLocal(_hp)).sub(_v2.set(G[0],G[1],G[2]).multiplyScalar(t.scale.x).applyQuaternion(t.quaternion));t.updateMatrixWorld(true);return}}
  const q=u.guns[u.w],gp=S.grip[u.w],b=S.b;if(!q||!gp||!q.visible)return;
  /* بوقفة التصويب: البارودة بتلحق كف الإيد اليمين (مش العكس)، والإيد الشمال بتمسك مقدّمتها */
+ if(u.w===0&&b.la&&b.ra&&b.rf&&b.rh&&q.parent&&!u.climb&&!u.st&&(u.pr||0)<.1){ /* المسدس بإيدين: قدّام نص الصدر بمستوى الكتاف، بيلحق الجسم بكل فريم */
+  g.updateMatrixWorld(true);b.la.getWorldPosition(_hp);b.ra.getWorldPosition(_mp);const al=S.alr||(S.alr=_mp.distanceTo(b.rf.getWorldPosition(_v1))+_v1.distanceTo(b.rh.getWorldPosition(_v2)));
+  _hp.add(_mp).multiplyScalar(.5).addScaledVector(_v1.set(0,0,1).transformDirection(q.matrixWorld),al*.58);_hp.y-=al*.14;
+  gunNudge(u,q,_hp.sub(q.localToWorld(_v2.copy(gp[0]))))}
  if((u.aw||0)>.02&&u.hand<0&&b.rh&&q.parent){const mid=b.rh.getObjectByName(b.rh.name+'Middle1');g.updateMatrixWorld(true);b.rh.getWorldPosition(_hp);if(mid)_hp.lerp(mid.getWorldPosition(_mp),.6);
-  const gr=q.localToWorld(_v2.copy(gp[0])),par=q.parent.parent||q.parent;_hp.sub(gr).multiplyScalar(u.aw);
-  const o=par.worldToLocal(q.parent.getWorldPosition(_v1).add(_hp));q.parent.position.copy(o);q.parent.updateMatrixWorld(true)}
+  gunNudge(u,q,_hp.sub(q.localToWorld(_v2.copy(gp[0]))).multiplyScalar(u.aw))}
  /* الإيد الخلفية على المقبض حسب الجهة اللي فيها السلاح */
  const rear=u.hand<0?[b.ra,b.rf,b.rh,-1]:[b.la,b.lf,b.lh,1],front=u.hand<0?[b.la,b.lf,b.lh,1]:[b.ra,b.rf,b.rh,-1];
  [[0,rear],[1,front]].forEach(([k,[s,e,h,side]])=>{if(!s)return;const T=q.localToWorld(_G.copy(gp[k]));

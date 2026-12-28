@@ -5182,7 +5182,8 @@ function natureTex(){if(M_rock)for(const r of rocks)if(r.m.material!==M_rock)r.m
 const ntex=(f,rx,ry,cb)=>new THREE.TextureLoader().load(f,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);try{t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy())}catch(e){}cb(new THREE.MeshLambertMaterial({map:t}));natureTex()},undefined,e=>console.warn(f,e));
 afterCore(()=>{ntex('rock.jpg',1,1,m=>M_rock=m);ntex('bark.jpg',2,3,m=>M_bark=m)});
 const road=new THREE.Mesh(new THREE.PlaneGeometry(7,60),mt(T_dirt));road.rotation.x=-Math.PI/2;road.position.set(0,.02,-2);road.receiveShadow=true;scene.add(road);
-const free=(x,z,r)=>!(Math.abs(x)<14.5+r&&z<-16.5+r)&&Math.hypot(x,z-22)>r+4&&Math.hypot(x,z+30)>r+9&&Math.hypot(x,z+21)>r+7&&
+const DZ=30; /* خط الطيارة والإنزال: بعيد عن المعسكرات (±34،14) لحتى يلحق يستعمل القنّاص */
+const free=(x,z,r)=>!(Math.abs(x)<14.5+r&&z<-16.5+r)&&Math.hypot(x,z-DZ)>r+4&&Math.hypot(x,z+30)>r+9&&Math.hypot(x,z+21)>r+7&&
  !cov.some(o=>o.r?Math.hypot(x-o.x,z-o.z)<o.r+r:Math.abs(x-o.x)<o.hx+r&&Math.abs(z-o.z)<o.hz+r);
 function rect(x,z,w,d,low){cov.push({x,z,hx:w/2,hz:d/2,low})}
 rect(0,-30,9.2,9.2);const BASE_COV=cov[cov.length-1]; /* مبنى القاعدة */
@@ -5426,7 +5427,7 @@ const addCov=(B,c)=>{cov.push(c);B.cv.push(c);return c};
 /* صخور كبيرة صلبة بين مكان المعركة والأطراف: بتتخبّى وراها وبتلف حواليها */
 function outcrops(B,n,texk,tint,bad){const g=B.g,list=[],got=[];
  for(let i=0,k=0;k<n&&i<600;i++){const a=rnd(0,TAU),d=rnd(48,76),x=Math.sin(a)*d,z=Math.cos(a)*d,r=rnd(3,6.5);
-  if(bad&&bad(x,z)||CAMP_SPOTS.some(([cx,cz])=>Math.hypot(x-cx,z-cz)<r+8)||Math.hypot(x,z-22)<r+6||got.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+3.5))continue;
+  if(bad&&bad(x,z)||CAMP_SPOTS.some(([cx,cz])=>Math.hypot(x-cx,z-cz)<r+8)||Math.hypot(x,z-DZ)<r+6||got.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+3.5))continue;
   got.push({x,z,r});list.push([x,z,r,rnd(3.5,8),10]);k++}
  if(list.length)g.add(peaks(list,texk,false,tint,true));for(const o of got)addCov(B,{x:o.x,z:o.z,r:o.r*1.05})}
 const BUILD={
@@ -7029,7 +7030,7 @@ function evRide(dt){const E=EV,m=E.m,o=E.o;
 /* بنص الغيم: منبني المرحلة الجاية، ومنحطّ المركبة نفسها بأوّلها */
 function evSwap(){const E=EV;let m=E.m;EV=null;mission++;UNL=false;window.NODROP=E.k==='truck'||E.k==='ship';try{startMission(true)}finally{window.NODROP=0}
  if(E.k==='boat'&&curTh!=='coast'){scene.remove(m);m=makeHeli();E.k='heli'} /* المرحلة الجاية ما فيها بحر: بتكمّل بالهليكوبتر بعد الضباب */
- if(E.k==='heli'){if(plane)scene.remove(plane);m.userData.props=[];m.position.set(-48,55,22);m.rotation.set(0,0,0);scene.add(m);plane=m;try{engineStart('heli')}catch(e){}}
+ if(E.k==='heli'){if(plane)scene.remove(plane);m.userData.props=[];m.position.set(-48,55,DZ);m.rotation.set(0,0,0);scene.add(m);plane=m;try{engineStart('heli')}catch(e){}}
  else{if(plane){scene.remove(plane);plane=null}engineStop();const L=E.k==='ship'?shipSpot():E.k==='truck'?evLane()||{x:0,z:26}:BOAT_SPOT();
   scene.add(m);const from=E.k==='ship'?{x:L.x,y:70,z:L.z}:E.k==='truck'?{x:L.x,y:0,z:80}:{x:100,y:-.35,z:L.z};m.position.set(from.x,from.y,from.z);if(E.k!=='ship')m.rotation.y=E.k==='truck'?Math.PI:-Math.PI/2;
   EV={k:E.k,m,s:L,from,ph:'arr',t:0};state='evin';T=0;P.visible=false;P.position.set(L.x,0,L.z);try{engineStart(E.k==='ship'?'jet':E.k)}catch(e){}}
@@ -7950,9 +7951,9 @@ function startMission0(){
  bx(2.2,7,2.2,M_conc,3,3.5,3,base);bx(3,1.2,3,0x4a5236,3,7.6,3,base);bx(3.4,.25,3.4,0x333a26,3,8.4,3,base);
  cyl(.07,.07,5,0x222222,-3.5,7,-3,base);bx(1.8,1,.06,0xa82822,-2.6,9,-3,base);
  base.position.set(0,0,-30);base.hp=base.max=60+30*ML();scene.add(base);
- hp=MAXHP();wi=0;setScope(false);MS={k:{},rush:0,snipFar:0,stealth:0,boss:0,t:0,minHp:1,won:false,side:0};cd=0;shotT=9;covered=false;P.userData.st=0;P.userData.gun.visible=true;pjv=0;P.position.set(0,24,22);P.rotation.y=Math.PI;P.visible=false;fx=0;fz=-1;state='drop';T=0;spawnT=2;crateT=6;
+ hp=MAXHP();wi=0;setScope(false);MS={k:{},rush:0,snipFar:0,stealth:0,boss:0,t:0,minHp:1,won:false,side:0};cd=0;shotT=9;covered=false;P.userData.st=0;P.userData.gun.visible=true;pjv=0;P.position.set(0,24,DZ);P.rotation.y=Math.PI;P.visible=false;fx=0;fz=-1;state='drop';T=0;spawnT=2;crateT=6;
  jumped=false;camYaw=CAM0.yaw;camPitch=CAM0.pitch;camDist=CAM0.dist;
- chute=null;if(!isTower()&&!isTrain()){plane=makePlane();plane.position.set(-48,55,22);scene.add(plane);engineStart();$('jump').textContent='🪂 إنزال'}
+ chute=null;if(!isTower()&&!isTrain()){plane=makePlane();plane.position.set(-48,55,DZ);scene.add(plane);engineStart();$('jump').textContent='🪂 إنزال'}
  /* عدد محدد لكل مرحلة: 8 ثم +3، منهم 4 حراس على السور */
  if(!isTower()&&!isTrain()){total=Math.min(14,8+2*(mission-1)); /* سقف لعدد الأعداء جوا القلعة لحتى ما يتقل عالموبايل */{const rest=total-4,out=Math.floor(rest/2);for(let i=0;i<4;i++)spawnEnemy('guard',i);for(let i=0;i<out;i++)spawnEnemy(fieldKind(i));for(let i=0;i<rest-out;i++)spawnEnemy('yard',i)}
  medBag(14,-5)} /* كيس دم واحد بس بالخريطة */
@@ -8010,7 +8011,7 @@ function openPortal(live){if(isTower()&&live===true)return; /* العمارة: �
  m.position.set(q.x,0,q.z);scene.add(m);hole={m,glow,beam,t:0};
  $('on').textContent='🕳️ ارمِ حالك بالحفرة للمرحلة التالية';$('bf').style.width='0%';toolUI();toast('🕳️ ظهرت حفرة قريبة منك')}
 function clearSky(){sky.forEach(o=>scene.remove(o));sky.length=0}
-function startFall(){P.visible=true;P.position.set(rnd(-18,18),58,22);vfall=4;windT=0;state='fall';toast('🪂 افتح المظلة قبل ما توصل للأرض!');
+function startFall(){P.visible=true;P.position.set(rnd(-18,18),58,DZ);vfall=4;windT=0;state='fall';toast('🪂 افتح المظلة قبل ما توصل للأرض!');
  const M=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5,depthWrite:false});
  for(let i=0;i<26;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(rnd(.8,2.2),8,6),M),a=rnd(0,6.28),r=rnd(5,16);c.position.set(P.position.x+Math.sin(a)*r,rnd(14,52),22+Math.cos(a)*r*.7-5);c.scale.y=.45;scene.add(c);sky.push(c)}
  $('jump').textContent='🪂 افتح المظلة';toast('🕳️ عم تسقط! افتح المظلة')}
@@ -8149,7 +8150,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function orbit(x,y,z,d,pitch,yaw,lift){const h=Math.cos(pitch)*d;cam.position.set(x+Math.sin(yaw)*h,y+Math.sin(pitch)*d,z+Math.cos(yaw)*h);if(lift){const f=lift*d*.5;cam.lookAt(x-Math.sin(yaw)*f,y+lift*2.2,z-Math.cos(yaw)*f)}else cam.lookAt(x,y,z)}
 function follow(){if(SCOPE&&state==='play')return scopeCam();orbit(P.position.x-Math.sin(camYaw)*1.5,P.position.y+.5,P.position.z-Math.cos(camYaw)*1.5,camDist*(cam.aspect>1.3&&innerHeight<600?.72:1)*(heliOn()?1.35:gliderOn()?1.6:jetOn()?2.1:tankOn()?1.3:boatOn()?1.2:1)*(1-.35*clamp((.5-camPitch)/.4,0,1)),Math.max(camPitch,.16),camYaw,clamp((.5-camPitch)/.4,0,1));if(state==='menu')cam.rotateX(-.3)} /* بشاشة البداية: المقاتل بيطلع بنص الشاشة، مش ورا كرت المهمات */ /* لما تسحب لفوق تحت الزاوية العادية، الكاميرا بتنزل ورا المقاتل وبتتطلّع لقدّام عالأفق */
 function jump(){if(state==='fall')return openChute();if(state!=='drop'||jumped||!plane||plane.position.x<-30)return;jumped=true;T=0;
- P.position.set(clamp(plane.position.x,-30,30),plane.position.y-1,22);P.visible=true;vfall=2;windT=0;state='fall';SND.wind();toast('🪂 افتح المظلة قبل ما توصل للأرض!')}
+ P.position.set(clamp(plane.position.x,-18,18),plane.position.y-1,DZ);P.visible=true;vfall=2;windT=0;state='fall';SND.wind();toast('🪂 افتح المظلة قبل ما توصل للأرض!')}
 /* توجيه بالجويستيك وقت السقوط والمظلة (ما بتقدر تنزل جوّا القلعة) */
 function steer(sp,dt){let mx=jx+((K.d||K.arrowright)?1:0)-((K.a||K.arrowleft)?1:0),mz=jy+((K.s||K.arrowdown)?1:0)-((K.w||K.arrowup)?1:0);const l=Math.hypot(mx,mz);if(l<.15)return;
  if(l>1){mx/=l;mz/=l}const c=Math.cos(camYaw),s=Math.sin(camYaw),a=mx,b=mz;mx=a*c+b*s;mz=b*c-a*s;const p=P.position,nx=clamp(p.x+mx*sp*dt,-74,74),nz=clamp(p.z+mz*sp*dt,-74,74);
@@ -8516,7 +8517,7 @@ function update(dt){
   if(!jumped){
    if(plane.position.x>=30){jump();return}
    else{const far=cam.aspect<1?1.55:1;sty('jump','display',plane.position.x>=-30?'flex':'none');
-    orbit(plane.position.x,plane.position.y-1,22,34*far*camDist/CAM0.dist,clamp(.2+camPitch-CAM0.pitch,-.15,1.2),.49+camYaw);return}}
+    orbit(plane.position.x,plane.position.y-1,DZ,34*far*camDist/CAM0.dist,clamp(.2+camPitch-CAM0.pitch,-.15,1.2),.49+camYaw);return}}
   T+=dt;P.position.y=Math.max(0,P.position.y-(P.position.y>24?11:6.5)*dt);steer(4.5,dt);P.rotation.z=Math.sin(T*2)*.08;anim(P,dt,false);
   chute.position.copy(P.position);chute.rotation.z=P.rotation.z;
   if(P.position.y<=0){state='play';P.rotation.z=0;clearSky();push(P.position,BODY);scene.remove(chute);chute=null;SND.land();spark(P.position.x,.2,P.position.z,0x9a8458,18,3,.7);toast('🎯 '+NAMES[(mission-1)%3])}

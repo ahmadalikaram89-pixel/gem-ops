@@ -390,6 +390,7 @@ body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inme
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:30;transition:opacity .45s ease}
 #fade.on{opacity:1;transition:none}
 @media (prefers-reduced-motion:reduce){#ov,#ov .card{animation:none}}
+@media (orientation:portrait) and (max-width:520px){#jump{bottom:calc(env(safe-area-inset-bottom,0px) + 34px)}} /* بالطول: زر الإنزال تحت بين الجويستيك وزر النار، لحتى رسالة القائد فوقه ما تغطّي الطيارة */
 /* التعليم بأول مرحلة: إطار ذهبي بينبض حوالين الزر، وفقاعة شرح */
 #tring{position:fixed;border:3px solid #ffd23a;border-radius:18px;pointer-events:none;z-index:25;display:none;box-shadow:0 0 0 3px #0006,0 0 18px #ffd23a;animation:tpulse 1s ease-in-out infinite}
 @keyframes tpulse{50%{transform:scale(1.08);box-shadow:0 0 0 3px #0006,0 0 30px #ffd23a}}
@@ -6877,7 +6878,11 @@ function hqTick(dt){{const c=$('hq');if(c.classList.contains('on')){/* بين ا
   const jr=$('joy').getBoundingClientRect(),H=innerHeight,W=innerWidth;let L=jr.width?jr.right+8:8,Rt=W-8;
   for(const b of document.querySelectorAll('button,#fire,#jump,.btn')){if(b===c||c.contains(b))continue;const r=b.getBoundingClientRect();if(!r.width||r.bottom<H-170||r.top>H||getComputedStyle(b).visibility==='hidden')continue;const cx=(r.left+r.right)/2;if(cx>W/2&&r.left-8<Rt)Rt=r.left-8;else if(cx<=W/2&&r.right+8>L&&r.right<W/2)L=r.right+8}
   const w=Rt-L;if(w>=200){c.classList.add('fit');c.style.left=(L+w/2)+'px';c.style.maxWidth=Math.min(w,420)+'px';c.style.bottom='calc(env(safe-area-inset-bottom,0px) + 8px)'}
-  else{c.classList.add('fit');c.style.left='50%';c.style.maxWidth=Math.min(W-16,420)+'px';c.style.bottom=Math.max(150,H-Math.min(jr.top||H,H-150)+8)+'px'}}}if(state==='menu'&&(HQ.src||HQ.busy))hqStop();if(HQ.mk){HQ.mkT-=dt;const a=Math.min(1,HQ.mkT/3)*(.22+.12*Math.sin(performance.now()/240));HQ.mk.children.forEach((o,i)=>o.material.opacity=Math.max(0,i?a*2:a));HQ.mk.children[1].scale.setScalar(1+.08*Math.sin(performance.now()/300));if(HQ.mkT<=0||state==='menu'){scene.remove(HQ.mk);HQ.mk=null}}
+  else{c.classList.add('fit');c.style.left='50%';c.style.maxWidth=Math.min(W-16,420)+'px';c.style.bottom=Math.max(150,H-Math.min(jr.top||H,H-150)+8)+'px'}
+  /* إذا لسا فوق أي زر ظاهر (متل زر الإنزال والمظلّة بالطول): منطلّعها فوقه */
+  for(let it=0;it<4;it++){const cr=c.getBoundingClientRect();let top=null;for(const b of document.querySelectorAll('button,#fire,#jump,.btn,#joy')){if(b===c||c.contains(b))continue;const r=b.getBoundingClientRect();if(!r.width||r.top>H||getComputedStyle(b).visibility==='hidden'||getComputedStyle(b).display==='none')continue;
+    if(r.right>cr.left+4&&r.left<cr.right-4&&r.bottom>cr.top+4&&r.top<cr.bottom-4)top=top==null?r.top:Math.min(top,r.top)}
+   if(top==null)break;c.style.left='50%';c.style.maxWidth=Math.min(W-16,420)+'px';c.style.bottom=(H-top+8)+'px'}}}if(state==='menu'&&(HQ.src||HQ.busy))hqStop();if(HQ.mk){HQ.mkT-=dt;const a=Math.min(1,HQ.mkT/3)*(.22+.12*Math.sin(performance.now()/240));HQ.mk.children.forEach((o,i)=>o.material.opacity=Math.max(0,i?a*2:a));HQ.mk.children[1].scale.setScalar(1+.08*Math.sin(performance.now()/300));if(HQ.mkT<=0||state==='menu'){scene.remove(HQ.mk);HQ.mk=null}}
  if(HQ.arrow&&base){const a=$('hqa'),d=$('hqd');if(a){const p=P.position,dx=base.position.x-p.x,dz=base.position.z-p.z,s=Math.sin(camYaw),c=Math.cos(camYaw);a.style.transform='rotate('+Math.atan2(dx*c-dz*s,-dx*s-dz*c)+'rad)';d.textContent=Math.round(Math.hypot(dx,dz))+tl('م','m')}}
  if(state==='play'&&hp>0&&hp<MAXHP()*.3&&!MS.lowv){MS.lowv=1;hqSay('e_low')}}
 const SHV={spot:['v_spot1','v_spot2'],cover:['v_cover1','v_cover2'],coming:['v_coming1','v_coming2'],down:['v_down'],run:['v_run']},SHOUTT={};let SHALL=-9;

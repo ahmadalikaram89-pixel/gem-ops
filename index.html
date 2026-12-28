@@ -5,7 +5,7 @@
 <link rel="preload" href="soldier.glb" as="fetch" crossorigin>
 <link rel="preload" href="space/moon.webp" as="image" crossorigin>
 <link rel="preload" href="space/earth.jpg" as="image" crossorigin>
-<link rel="preload" href="anims.json?v=2" as="fetch" crossorigin>
+<link rel="preload" href="anims.json?v=3" as="fetch" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>هروب للقمر</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
@@ -4996,6 +4996,7 @@ function limb(a,b,r1,r2,c,par){const v=new THREE.Vector3().subVectors(b,a),len=v
    كل موديل بالملف طوله عـX والسبطانة لـ+X. منقلبه لـ+Z، ومنحط آخره (الأخمص) ومحور سبطانته بنقطة ثابتة لكل خانة،
    وبطول محدد، لحتى تضل مسكة الإيدين وضو الطلقة بمحلّهن. gf = وين المسكتين (نسبة من الطول، من الخلف) */
 const GSLOT={0:{x:.2,y:.66,z:.6},1:{x:.11,y:.54,z:-.1}};
+const GLEN=.62; /* البنادق الطويلة بحجم حقيقي نسبةً لإيد المقاتل، لحتى الإيد القدّامية توصل لمقدّمة البندقية */
 const GSPEC={m4:{f:'m4',slot:1,L:1.68,gf:[.34,.63]},ak:{f:'rifle',slot:1,L:1.68,gf:[.29,.64]},awp:{f:'sniper',slot:1,L:2.0,gf:[.3,.58]},
  sawn:{f:'shotgun',slot:1,L:1.3,gf:[.15,.66]},rev:{f:'revolver',slot:0,L:.5,gf:[.12,.17]},
  smg:{f:'smg',slot:1,L:1.25,gf:[.64,.83]},sg:{f:'pump',slot:1,L:1.7,gf:[.3,.58]},snp:{f:'sniper2',slot:1,L:2.0,gf:[.33,.6]}};
@@ -5006,7 +5007,7 @@ function loadGuns(){for(const k in GSPEC){const sp=GSPEC[k];fetch('guns/'+sp.f+'
   m.updateMatrixWorld(true);const v=new THREE.Vector3(),P3=[];m.traverse(o=>{if(o.isMesh){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++)P3.push(v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).clone())}});
   let x0=1e9,x1=-1e9;for(const q of P3){x0=Math.min(x0,q.x);x1=Math.max(x1,q.x)}const mz=P3.filter(q=>q.x>x1-(x1-x0)*.06);
   let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const q of mz){y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z)}
-  const S=sp.L/(x1-x0),ay=(y0+y1)/2,az=(z0+z1)/2,a=GSLOT[sp.slot],w=new THREE.Group();
+  const S=sp.L*(sp.slot===1?GLEN:1)/(x1-x0),ay=(y0+y1)/2,az=(z0+z1)/2,a=GSLOT[sp.slot],w=new THREE.Group();
   m.rotation.y=-Math.PI/2;m.scale.setScalar(S);m.position.set(a.x+az*S,a.y-ay*S,a.z-x0*S);w.add(m);GUNM[k]=w;swapGuns()},e=>console.warn('gun',k,e))).catch(e=>console.warn('gun',k,e))}}
 /* أي موديل لكل خانة: اللاعب M4، الأعداء AK، المقتحم شوتغن، القنّاص قنّاصة، والمسدس للكل Revolver */
 const gunKey=(g,i)=>i===0?'rev':i===1?(g===P?(W[wi].m||'m4'):g.userData.kind==='rush'?'sawn':g.userData.kind==='snip'?'awp':'ak'):null;
@@ -5364,7 +5365,20 @@ BUSH.material=windMat(new THREE.MeshLambertMaterial({color:0x6f9a55,map:bushTex,
 {const c=new THREE.Color();for(let i=0;i<BUSH.count;i++){const k=rnd(.75,1.1);c.setRGB(k*rnd(.9,1.08),k,k*rnd(.8,1));BUSH.setColorAt(i,c)}BUSH.instanceColor.needsUpdate=true}
 const edge=o=>{const a=rnd(0,TAU),d=rnd(85,128);return[Math.sin(a)*d,Math.cos(a)*d]};
 const scatterT=(g,c,n,pl)=>{const m=scatter(g,c,n,pl);m.material=new THREE.MeshLambertMaterial({map:leafTex,color:c===0x244a24?0x9fb890:0xbfd0b0});return m};
-const EDGE=[0x244a24,0x315c29].map(c=>scatterT(pineG,c,470,o=>{const[x,z]=edge(o),h=rnd(4.5,8);o.position.set(x,h/2+.3,z);o.scale.set(h*.28,h,h*.28)}));
+/* غابة الأطراف: صور صنوبر مرسومة على كرتين متصالبين (خفيفة كتير) بدل المخاريط الملساء */
+const pineImpTex=(()=>{const W=128,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ g.fillStyle='#4a3526';g.fillRect(W/2-4,H*.78,8,H*.22);
+ const T=11;for(let k=0;k<T;k++){const f=k/(T-1),y=H*.84-f*H*.8,w=(1-f)*W*.46+6,cols=['#1b3519','#22401f','#2a4a24','#173016'];
+  for(let j=0;j<40;j++){const sd=Math.random()<.5?-1:1,x0=W/2+sd*Math.random()*4,L=w*(.5+Math.random()*.55),a=sd*(.12+Math.random()*.35);
+   g.strokeStyle=cols[j%4];g.lineWidth=2+Math.random()*2.5;g.beginPath();g.moveTo(x0,y-6);g.lineTo(x0+sd*L,y+L*a*sd+Math.random()*6);g.stroke()}
+  g.fillStyle='rgba(120,160,90,.35)';for(let j=0;j<14;j++){const sd=Math.random()<.5?-1:1;g.fillRect(W/2+sd*Math.random()*w*.8,y-4+Math.random()*6,3,2)}}
+ return new THREE.CanvasTexture(c)})();
+function crossGeo(){const P=[],U=[],N=[],I=[];let b=0;for(const a of [0,Math.PI/2]){const cx=Math.cos(a)*.5,cz=Math.sin(a)*.5,nx=-Math.sin(a),nz=Math.cos(a);
+  [[-cx,0,-cz,0,0],[cx,0,cz,1,0],[cx,1,cz,1,1],[-cx,1,-cz,0,1]].forEach(([x,y,z,u,v])=>{P.push(x,y,z);U.push(u,v);N.push(nx*.4,.6,nz*.4)});I.push(b,b+1,b+2,b,b+2,b+3);b+=4}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);return g}
+const EDGE=[0,1].map(k=>{const m=scatter(crossGeo(),0x2f5a28,520,o=>{const[x,z]=edge(o),h=rnd(7,13)*(k?1.15:1);o.position.set(x,0,z);o.scale.set(h*.5,h,h*.5)});
+ m.material=new THREE.MeshLambertMaterial({map:pineImpTex,color:k?0xc8d8b8:0xe6f0d8,alphaTest:.4,side:THREE.DoubleSide});
+ const c=new THREE.Color();for(let i=0;i<m.count;i++){const v=rnd(.75,1.1);c.setRGB(v*rnd(.9,1.05),v,v*rnd(.85,1));m.setColorAt(i,c)}m.instanceColor.needsUpdate=true;return m});
 GRASS.material=windMat(new THREE.MeshLambertMaterial({color:0x6f9140,map:grassTex,alphaTest:.45,side:THREE.DoubleSide}),.09);GRASS.userData.n=2600;
 {const c=new THREE.Color();for(let i=0;i<GRASS.count;i++){const k=rnd(.78,1.12);c.setRGB(k*rnd(.92,1.05),k,k*rnd(.85,1));GRASS.setColorAt(i,c)}GRASS.instanceColor.needsUpdate=true}
 
@@ -5393,12 +5407,16 @@ function mergeG(list,colors){let n=0;const L=list.map(g=>{g=g.index?g.toNonIndex
  const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(P,3));r.setAttribute('normal',new THREE.BufferAttribute(N,3));r.setAttribute('uv',new THREE.BufferAttribute(U,2));if(C)r.setAttribute('color',new THREE.BufferAttribute(C,3));r.computeBoundingSphere();return r}
 const xf=(g,x,y,z,rx,ry,rz,sx,sy,sz)=>{const m=new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0,'YXZ')),new THREE.Vector3(sx||1,sy||sx||1,sz||sx||1));g.applyMatrix4(m);return g};
 /* جبال/جروف: مخاريط معرّجة، ورؤوسها ثلج إذا بدنا */
-function peaks(list,texk,snow,tint){const gs=[];const ct=new THREE.Color(tint||0xffffff),cs=new THREE.Color(0xf4f7fb);
- for(const [x,z,r,h,seg] of list){let g=new THREE.ConeGeometry(r,h,Math.max(16,seg||0),9,true);const p=g.attributes.position,ox=rnd(-.25,.25)*r,oz=rnd(-.25,.25)*r,ph=rnd(0,6);
-  for(let i=0;i<p.count;i++){const y=p.getY(i),f=(y+h/2)/h,a=Math.atan2(p.getZ(i),p.getX(i)),k=1+.3*Math.sin(a*2+ph)+.18*Math.sin(a*5+ph*2+f*3)+.09*Math.sin(a*11+f*7)+rnd(-.07,.07),sh=1-.35*Math.sin(f*Math.PI)*Math.sin(a*3+ph);
-   p.setX(i,p.getX(i)*k*sh+ox*f*f);p.setZ(i,p.getZ(i)*k*sh+oz*f*f);p.setY(i,y+(f>.99?rnd(-.05,0)*h:rnd(-.05,.05)*h*(1-f)))}
+function peaks(list,texk,snow,tint,round){const gs=[];const ct=new THREE.Color(tint||0xffffff),cs=new THREE.Color(0xf4f7fb),cc=new THREE.Color();
+ for(const [x,z,r,h,seg] of list){let g=new THREE.ConeGeometry(r,h,Math.max(28,(seg||0)*2),14,true);const p=g.attributes.position,ox=rnd(-.25,.25)*r,oz=rnd(-.25,.25)*r,ph=rnd(0,6);
+  for(let i=0;i<p.count;i++){const y=p.getY(i),f=(y+h/2)/h,a=Math.atan2(p.getZ(i),p.getX(i)),k=1+.3*Math.sin(a*2+ph)+.18*Math.sin(a*5+ph*2+f*3)+.09*Math.sin(a*11+f*7)+rnd(-.07,.07),sh=1-.35*Math.sin(f*Math.PI)*Math.sin(a*3+ph),pr=round?Math.min(2.2,(1-Math.pow(Math.max(0,Math.min(1,f)),1.7))/Math.max(.03,1-f)):1+.25*Math.sin(f*Math.PI)*(.5+.5*Math.sin(a*4+ph)); /* الصخور الكبيرة: راس مدوّر بدل هرم */
+   p.setX(i,p.getX(i)*k*sh*pr+ox*f*f);p.setZ(i,p.getZ(i)*k*sh*pr+oz*f*f);p.setY(i,y+(f>.99?rnd(-.05,0)*h:rnd(-.05,.05)*h*(1-f)))}
   g=g.toNonIndexed();g.computeVertexNormals();const q=g.attributes.position,col=new Float32Array(q.count*3);
-  for(let i=0;i<q.count;i++){const f=(q.getY(i)+h/2)/h,s=snow&&f>.6+.08*Math.sin(q.getX(i)*.3+q.getZ(i)*.2);(s?cs:ct).toArray(col,i*3)}
+  /* نورمالات ناعمة (بلا وجوه مقصّصة) */
+  {const nm=g.attributes.normal,acc=new Map(),key=i=>Math.round(q.getX(i)*100)+','+Math.round(q.getY(i)*100)+','+Math.round(q.getZ(i)*100);
+   for(let i=0;i<q.count;i++){const kk=key(i),v=acc.get(kk)||[0,0,0];v[0]+=nm.getX(i);v[1]+=nm.getY(i);v[2]+=nm.getZ(i);acc.set(kk,v)}
+   for(let i=0;i<q.count;i++){const v=acc.get(key(i)),l=Math.hypot(v[0],v[1],v[2])||1;nm.setXYZ(i,v[0]/l,v[1]/l,v[2]/l)}}
+  for(let i=0;i<q.count;i++){const f=(q.getY(i)+h/2)/h,s=snow&&f>.6+.08*Math.sin(q.getX(i)*.3+q.getZ(i)*.2);if(s)cs.toArray(col,i*3);else{cc.copy(ct).multiplyScalar(.72+.38*Math.min(1,f*1.3));cc.toArray(col,i*3)}}
   g.setAttribute('color',new THREE.BufferAttribute(col,3));xf(g,x,h/2-.5,z);gs.push(g)}
  const m=new THREE.Mesh(mergeG(gs,true),new THREE.MeshLambertMaterial({map:ttex(texk,5,3),vertexColors:true}));m.receiveShadow=true;return m}
 const ring=(n,r0,r1,f)=>{const out=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2+rnd(-.12,.12),d=rnd(r0,r1);const p=[Math.sin(a)*d,Math.cos(a)*d];if(!f||f(p))out.push(p)}return out};
@@ -5409,7 +5427,7 @@ function outcrops(B,n,texk,tint,bad){const g=B.g,list=[],got=[];
  for(let i=0,k=0;k<n&&i<600;i++){const a=rnd(0,TAU),d=rnd(48,76),x=Math.sin(a)*d,z=Math.cos(a)*d,r=rnd(3,6.5);
   if(bad&&bad(x,z)||CAMP_SPOTS.some(([cx,cz])=>Math.hypot(x-cx,z-cz)<r+8)||Math.hypot(x,z-22)<r+6||got.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+3.5))continue;
   got.push({x,z,r});list.push([x,z,r,rnd(3.5,8),10]);k++}
- if(list.length)g.add(peaks(list,texk,false,tint));for(const o of got)addCov(B,{x:o.x,z:o.z,r:o.r*1.05})}
+ if(list.length)g.add(peaks(list,texk,false,tint,true));for(const o of got)addCov(B,{x:o.x,z:o.z,r:o.r*1.05})}
 const BUILD={
 forest(B){const g=B.g;outcrops(B,12,'rockface',0xb9b6aa)},
 /* ---------- قلعة الساحل: بحر، نخل، رمل، قارب، منارة، جروف ---------- */
@@ -8196,7 +8214,7 @@ function charFor(ch,m){if(ch.cl)return ch.cl;
  const ex={};for(const k in CLIPS)ex[k]=f(CLIPS[k]);return ch.cl={base:SRC.anims.map(f),extra:ex,ax,f}}
 function unreal(g){const u=g.userData;if(!u.sol)return;if(u.sol.m.parent)u.sol.m.parent.remove(u.sol.m);u.sol.mx.stopAllAction();u.sol=null}
 /* رقم نسخة الحركات: لازم يزيد مع كل تعديل على anims.json، لأن الجوال بيخزّنه يوم كامل */
-const ANIMS_V=2;
+const ANIMS_V=3;
 /* إذا فشل تحميل الموديل (شبكة ضعيفة) منرجع نجرّب، وإلا بيضل المقاتل بالشكل البسيط القديم */
 function loadSoldier(tries){tries=tries||0;const retry=e=>{console.warn('soldier',e);if(tries<5)setTimeout(()=>loadSoldier(tries+1),2500*(tries+1))};fetch('soldier.glb').then(r=>{if(!r.ok)throw new Error('model '+r.status);return r.arrayBuffer()}).then(buf=>{
  new THREE.GLTFLoader().parse(buf,'',gl=>{const m=gl.scene;
@@ -8264,6 +8282,17 @@ function buildBeast(u,m,cf){const B=n=>m.getObjectByName('mixamorig'+n),hd=B('He
 function beastFace(u,G){const hd=G.userData.hd,qb=new THREE.Quaternion(),qd=new THREE.Quaternion();u.body.updateMatrixWorld(true);hd.getWorldQuaternion(qb);u.body.getWorldQuaternion(qd);
  G.quaternion.copy(qb.invert().multiply(qd));G.userData.ok=1;G.visible=true}
 /* مكان السلاح على جسم المقاتل نفسه: كعب البندقية عالكتف، والقاذف فوق الكتف. منحسبه مرة لكل سلاح ومقاتل (وضعية واقفة)، والإيدين بيلحقوه بالـ IK */
+/* وقفة التصويب (من حركة Mixamo): الإيد اليمين عالزناد حد الكتف، الشمال لقدّام، والراس عالنيشان. بتنحط فوق حركة المشي للجسم الفوقاني بس */
+function aimPose(m,clip){if(!clip)return null;const L=[];for(const t of clip.tracks){const pb=THREE.PropertyBinding.parseTrackName(t.name),b=m.getObjectByName(pb.nodeName);if(b&&pb.propertyName==='quaternion')L.push([b,new THREE.Quaternion().fromArray(t.values,t.values.length-4)])}return L.length?L:null}
+const aimOK=(g,u)=>{const q=u.guns&&u.guns[u.w];return u.w>=1&&q&&q.visible&&u.hand<0&&!u.climb&&!u.ride&&!u.hang&&!u.swim&&!u.st&&!u.dying&&(u.pr||0)<.1&&!(g===P&&typeof held==='object'&&Object.values(held).some(o=>o.visible))};
+/* أول مرة: منلف الضهر لحتى خط الإيدين (من الزناد للقدّامية) يطلّع لقدّام بالضبط متل السلاح */
+function aimCal(g,S){const A=S.aim,b=S.b,sp=b.sp0||b.sp1;if(!A||A.cal||!sp||!b.lh||!b.rh)return;const sv=A.map(([o])=>o.quaternion.clone());
+ for(const [o,q] of A)o.quaternion.copy(q);g.updateMatrixWorld(true);const r=g.worldToLocal(b.rh.getWorldPosition(new THREE.Vector3())),l=g.worldToLocal(b.lh.getWorldPosition(new THREE.Vector3()));
+ const ang=Math.atan2(l.x-r.x,l.z-r.z);A.forEach(([o],i)=>o.quaternion.copy(sv[i]));g.updateMatrixWorld(true);
+ const e=A.find(([o])=>o===sp);if(e){const pw=sp.parent.getWorldQuaternion(new THREE.Quaternion()),gw=g.getWorldQuaternion(new THREE.Quaternion());
+  const ax=new THREE.Vector3(0,1,0).applyQuaternion(gw).applyQuaternion(pw.clone().invert());e[1].premultiply(new THREE.Quaternion().setFromAxisAngle(ax,-ang))}A.cal=1}
+function aimBlend(g,S,u,dt){if(!S.aim)return;const w=aimOK(g,u)?1:0;u.aw=(u.aw||0)+(w-(u.aw||0))*Math.min(1,dt*8);if(u.aw<.01)return;if(!S.aim.cal){g.updateMatrixWorld(true);aimCal(g,S)}
+ for(const [o,q] of S.aim)o.quaternion.slerp(q,u.aw)}
 function gunFit(g,S,u){const i=u.w,q=u.guns[i],sb=u.hand<0?S.b.ra:S.b.la;if(!q||i<0||!sb||!q.visible)return;const k=(q.userData.real||'p')+i+S.ch;u.gfk=u.gfk||[];u.gfo=u.gfo||[];if(u.gfk[i]===k)return;
  if(u.climb||u.st||(u.cr||0)>.1||(u.pr||0)>.1||u.dying)return;
  if(u.gfo[i]){q.position.sub(u.gfo[i]);u.flash.position.sub(u.gfo[i]);u.gfo[i]=null}
@@ -8272,7 +8301,11 @@ function gunFit(g,S,u){const i=u.w,q=u.guns[i],sb=u.hand<0?S.b.ra:S.b.la;if(!q||
  const sh=sb.getWorldPosition(new THREE.Vector3());u.ag.worldToLocal(sh);const bb=localBox(q),cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,L=bb.max.z-bb.min.z;
  const st=i===1?new THREE.Vector3(cx,bb.min.y+(bb.max.y-bb.min.y)*.55,bb.min.z+L*.03):new THREE.Vector3(cx,cy,bb.min.z+L*.42);
  q.localToWorld(st);u.ag.worldToLocal(st);const sg=Math.sign(sh.x)||1;
- const des=i===1?new THREE.Vector3(sh.x-sg*.07,sh.y-.07,sh.z+.08):new THREE.Vector3(sh.x+sg*.07,sh.y+.16,sh.z-.02);
+ let des=i===1?new THREE.Vector3(sh.x-sg*.07,sh.y-.07,sh.z-.25) /* الأخمص مسنود عالكتف، مش قدّامه */:new THREE.Vector3(sh.x+sg*.07,sh.y+.16,sh.z-.02);
+ if(i===1&&S.aim&&u.hand<0&&S.b.rh){aimCal(g,S);const sv=S.aim.map(([o])=>o.quaternion.clone());for(const [o,q] of S.aim)o.quaternion.copy(q);g.updateMatrixWorld(true); /* المقبض بكف الإيد اليمين متل وقفة التصويب */
+  const h=S.b.rh,mid=h.getObjectByName(h.name+'Middle1'),hp=h.getWorldPosition(new THREE.Vector3());if(mid)hp.lerp(mid.getWorldPosition(new THREE.Vector3()),.6);
+  u.ag.worldToLocal(hp);const gr=q.localToWorld(S.grip[i][0].clone());u.ag.worldToLocal(gr);des=hp;st.copy(gr);
+  S.aim.forEach(([o],k)=>o.quaternion.copy(sv[k]));g.updateMatrixWorld(true)}
  const d=des.sub(st);q.position.add(d);u.flash.position.add(d);u.gfo[i]=d;
  A.rotation.set(rx,ry,0);u.gun.rotation.x=gx;g.updateMatrixWorld(true)}
 function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=!foe?curCh():null,src=ch||SRC;
@@ -8288,6 +8321,7 @@ function realify(g){const u=g.userData;if(u.sol||!SRC)return;const foe=g!==P,ch=
  const rest=new Map();for(const k of ['lul','ll','lft','rul','rl','rft'])if(b[k])rest.set(b[k],b[k].quaternion.clone());
  const grip=u.guns.map((q,i)=>gripOf(u,q,i));
  u.sol={m,mx,A,b,rest,grip,D:null,dead:false,df:0,ch:ch?ch.i:-1,ax:cc?cc.ax:null,bk:foe?'':beastKey()};
+ u.sol.aim=aimPose(m,cc?cc.extra.Aim:CLIPS.Aim);
  if(!foe&&beastOf(mission)){g.updateMatrixWorld(true);u.sol.beast=buildBeast(u,m,beastOf(mission))}
  /* ظل شفاف للاعب بيبين من ورا الحيطان، بدل ما الحيط يختفي */
  if(!foe){const gh=[];m.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.ghost){const c=o.clone();c.material=GHOSTM;c.renderOrder=999;c.frustumCulled=false;c.castShadow=false;c.receiveShadow=false;c.visible=false;c.userData.ghost=1;gh.push([o,c])}});gh.forEach(([o,c])=>o.parent.add(c));u.sol.ghost=gh.map(a=>a[1])}}
@@ -8319,7 +8353,8 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
  S.A.Idle.setEffectiveWeight(wI*(1-cl));S.A.Walk.setEffectiveWeight(wW*(1-cl));S.A.Run.setEffectiveWeight(wR*(1-cl));S.mx.update(u.dying?0:dt);
  if(!g.visible||u.dying)return;
  /* الأعداء البعاد: بلا IK لتخفيف الحمل */
- if(g!==P&&dd(g.position,P.position)>(SCOPE?38*SZW[wi]:38))return; /* بالسكوب منشوفهن من قريب: لازم الإيدين على السلاح */
+ if(g!==P&&dd(g.position,P.position)>(SCOPE?38*SZW[wi]:38))return;
+ aimBlend(g,S,u,dt); /* بالسكوب منشوفهن من قريب: لازم الإيدين على السلاح */
  /* الحوض والإجرين بيلفّوا لجهة المشي، والصدر بيرجع يلف لجهة التصويب (موزّع عالضهر) */
  {const ly=(u.lyaw||0)*(1-cl)*(1-(u.pr||0))*(u.ride?0:1),B=S.b;if(Math.abs(ly)>.01&&B.hp&&B.sp0){rotW(B.hp,UPV,ly);rotW(B.sp0,UPV,-ly*.45);if(B.sp1)rotW(B.sp1,UPV,-ly*.3);if(B.sp)rotW(B.sp,UPV,-ly*.25)}}
  /* وضعيات من الكود فوق حركة المشي: جلوس، مشي محني، قفز، انبطاح */
@@ -8353,11 +8388,18 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
    t.quaternion.setFromAxisAngle(_v2.set(1,0,0),ta);const G=TGRIP[tn][0];
    t.position.copy(g.worldToLocal(_hp)).sub(_v2.set(G[0],G[1],G[2]).multiplyScalar(t.scale.x).applyQuaternion(t.quaternion));t.updateMatrixWorld(true);return}}
  const q=u.guns[u.w],gp=S.grip[u.w],b=S.b;if(!q||!gp||!q.visible)return;
+ /* بوقفة التصويب: البارودة بتلحق كف الإيد اليمين (مش العكس)، والإيد الشمال بتمسك مقدّمتها */
+ if((u.aw||0)>.02&&u.hand<0&&b.rh&&q.parent){const mid=b.rh.getObjectByName(b.rh.name+'Middle1');g.updateMatrixWorld(true);b.rh.getWorldPosition(_hp);if(mid)_hp.lerp(mid.getWorldPosition(_mp),.6);
+  const gr=q.localToWorld(_v2.copy(gp[0])),par=q.parent.parent||q.parent;_hp.sub(gr).multiplyScalar(u.aw);
+  const o=par.worldToLocal(q.parent.getWorldPosition(_v1).add(_hp));q.parent.position.copy(o);q.parent.updateMatrixWorld(true)}
  /* الإيد الخلفية على المقبض حسب الجهة اللي فيها السلاح */
  const rear=u.hand<0?[b.ra,b.rf,b.rh,-1]:[b.la,b.lf,b.lh,1],front=u.hand<0?[b.la,b.lf,b.lh,1]:[b.ra,b.rf,b.rh,-1];
  [[0,rear],[1,front]].forEach(([k,[s,e,h,side]])=>{if(!s)return;const T=q.localToWorld(_G.copy(gp[k]));
-  s.getWorldPosition(_Pl);if(k===1)reach(S,s,e,h,T,q.localToWorld(_v2.copy(gp[0])));_Pl.add(g.localToWorld(_v1.set(side*.45,-.7,-.3)).sub(g.position));ik2(s,e,h,T.clone(),_Pl.clone());
-  if(g===P||dd(g.position,P.position)<(SCOPE?16*SZW[wi]:16))grasp(g,S,h,q,k,side)})}
+  s.getWorldPosition(_Pl);if(k===1)reach(S,s,e,h,T,q.localToWorld(_v2.copy(gp[0])));_Pl.add(g.localToWorld(_v1.set(side*.45,-.7,-.3)).sub(g.position));const pole=_Pl.clone();ik2(s,e,h,T.clone(),pole);
+  if(g===P||dd(g.position,P.position)<(SCOPE?16*SZW[wi]:16)){grasp(g,S,h,q,k,side);
+   /* الكف (مش المعصم) لازم تكون على السلاح: منقيس وين صارت نص الكف ومنزيح المعصم بالفرق */
+   const mid=h.getObjectByName(h.name+'Middle1');if(mid){h.updateMatrixWorld(true);h.getWorldPosition(_hp).lerp(mid.getWorldPosition(_mp),.6);const dl=_G.copy(T).sub(_hp);
+    if(dl.lengthSq()>1e-4){h.getWorldPosition(_hp).add(dl);ik2(s,e,h,_hp.clone(),pole);grasp(g,S,h,q,k,side)}}}})}
 /* إذا المسكة القدامية أبعد من طول الإيد، منقرّبها عالسبطانة باتجاه المقبض لحتى ما تنمط الإيد عالفاضي */
 function reach(S,s,e,h,T,T0){if(!S.al)S.al=s.getWorldPosition(_A).distanceTo(e.getWorldPosition(_B))+_B.distanceTo(h.getWorldPosition(_C));const R=S.al*.94;
  s.getWorldPosition(_A);if(_A.distanceTo(T)<=R)return;_v1.subVectors(T0,T);const a=_v1.lengthSq(),_d=_v2.subVectors(T,_A),bq=2*_d.dot(_v1),c=_d.lengthSq()-R*R,D=bq*bq-4*a*c;

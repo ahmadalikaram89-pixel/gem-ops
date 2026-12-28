@@ -5142,7 +5142,7 @@ function anim(g,dt,crouch){const u=g.userData,p=g.position,l=u.last||(u.last={x:
   /* أخفض نقطة في الحذاء تحدد ارتفاع الجسم فوق الأرض */
   const t=hip+knee+ankle;low=Math.min(low,.95-Math.cos(spread)*(.48*Math.cos(hip)+.37*Math.cos(hip+knee))-.1*Math.cos(t)-Math.max(.27*Math.sin(t),-.11*Math.sin(t)))});
  air=Math.max(0,Math.sin(2*(u.ph-Math.PI*.75)))*.09*r*r*(1-side);
- u.body.position.y=mix(mix(-low+air,-.45,c),u.swim?-.05:u.sol?PRN.y:.3,u.pr);u.body.rotation.x=u.pr*Math.PI/2;u.body.position.z=-1.0*u.pr;
+ u.body.position.y=mix(mix(u.sol?0:-low+air,-.45,c), /* حركات Mixamo فيها نزلة الحوض: النطّة القديمة بتعمل متل الأرنب */u.swim?-.05:u.sol?PRN.y:.3,u.pr);u.body.rotation.x=u.pr*Math.PI/2;u.body.position.z=-1.0*u.pr;
  u.up.rotation.x=mix(c*.28+r*.22*f+.3*u.cw,-.2,u.pr);u.up.rotation.y=Math.sin(u.ph)*.08*r*(1-side);u.up.rotation.z=-lat*r*.08;
  /* وضعية الخيّال عالحصان: الفخاد مفتوحة عجنبين الحصان والساقين نازلين */
  if(u.ride){u.legs.forEach((leg,i)=>{const out=i?1:-1;leg.hip.rotation.x=-1.05;leg.hip.rotation.z=out*.62;leg.knee.rotation.x=1.25;leg.ankle.rotation.x=-.2;leg.ankle.rotation.z=-out*.35});u.body.position.y=0;u.body.rotation.x=0;u.up.rotation.x=.12}
@@ -8291,7 +8291,7 @@ function beastFace(u,G){const hd=G.userData.hd,qb=new THREE.Quaternion(),qd=new 
 /* مكان السلاح على جسم المقاتل نفسه: كعب البندقية عالكتف، والقاذف فوق الكتف. منحسبه مرة لكل سلاح ومقاتل (وضعية واقفة)، والإيدين بيلحقوه بالـ IK */
 /* وقفة التصويب (من حركة Mixamo): الإيد اليمين عالزناد حد الكتف، الشمال لقدّام، والراس عالنيشان. بتنحط فوق حركة المشي للجسم الفوقاني بس */
 function aimPose(m,clip){if(!clip)return null;const L=[];for(const t of clip.tracks){const pb=THREE.PropertyBinding.parseTrackName(t.name),b=m.getObjectByName(pb.nodeName);if(b&&pb.propertyName==='quaternion'&&/Shoulder|Arm|Hand/.test(pb.nodeName))L.push([b,new THREE.Quaternion().fromArray(t.values,t.values.length-4)])}return L.length?L:null}
-const aimOK=(g,u)=>{const q=u.guns&&u.guns[u.w];return u.w>=1&&q&&q.visible&&u.hand<0&&!u.climb&&!u.ride&&!u.hang&&!u.swim&&!u.st&&!u.dying&&(u.pr||0)<.1&&!(g===P&&typeof held==='object'&&Object.values(held).some(o=>o.visible))};
+const aimOK=(g,u,anyW)=>{const q=u.guns&&u.guns[u.w];return (anyW||u.w>=1)&&q&&q.visible&&u.hand<0&&!u.climb&&!u.ride&&!u.hang&&!u.swim&&!u.st&&!u.dying&&(u.pr||0)<.1&&!(g===P&&typeof held==='object'&&Object.values(held).some(o=>o.visible))};
 /* أول مرة: منلف الضهر لحتى خط الإيدين (من الزناد للقدّامية) يطلّع لقدّام بالضبط متل السلاح */
 function aimCal(g,S){const A=S.aim,b=S.b,sp=b.sp0||b.sp1;if(!A||A.cal||!sp||!b.lh||!b.rh)return;if(!A.find(([o])=>o===sp)){A.cal=1;return}const sv=A.map(([o])=>o.quaternion.clone());
  for(const [o,q] of A)o.quaternion.copy(q);g.updateMatrixWorld(true);const r=g.worldToLocal(b.rh.getWorldPosition(new THREE.Vector3())),l=g.worldToLocal(b.lh.getWorldPosition(new THREE.Vector3()));
@@ -8365,13 +8365,19 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
   S.A.Walk.timeScale=sg*Math.min(2.2,Math.max(.5,sp/WALKREF));S.A.Run.timeScale=sg*Math.min(1.6,Math.max(.6,sp/RUNREF));
   const want=(wW+wR)>.05?(back?Math.atan2(Math.sin(rel-Math.PI),Math.cos(rel-Math.PI)):Math.max(-1.45,Math.min(1.45,rel))):0;
   u.lyaw=(u.lyaw||0)+(want-(u.lyaw||0))*Math.min(1,dt*10)}
- /* حامل بارودة: مشية وركضة Mixamo الخاصة بالبارودة بدل العاديين */
- {const rf=S.A.RWalk&&S.A.RRun&&aimOK(g,u)?1:0;u.rfw=(u.rfw||0)+(rf-(u.rfw||0))*Math.min(1,dt*8);const k=u.rfw;
+ /* حامل سلاح (بارودة أو مسدس): مشية وركضة Mixamo بدل العاديين */
+ {const rf=S.A.RWalk&&S.A.RRun&&aimOK(g,u,1)?1:0; /* المسدس كمان: ركضة Mixamo (ثابتة عالأرض) بدل الركضة القديمة المنطّطة */u.rfw=(u.rfw||0)+(rf-(u.rfw||0))*Math.min(1,dt*8);const k=u.rfw;
   if(S.A.RWalk){S.A.RWalk.setEffectiveWeight(wW*(1-cl)*k);S.A.RWalk.timeScale=S.A.Walk.timeScale*S.A.RWalk.getClip().duration/S.A.Walk.getClip().duration}
   if(S.A.RRun){S.A.RRun.setEffectiveWeight(wR*(1-cl)*k);S.A.RRun.timeScale=S.A.Run.timeScale*S.A.RRun.getClip().duration/S.A.Run.getClip().duration}
   S.A.Idle.setEffectiveWeight(wI*(1-cl));S.A.Walk.setEffectiveWeight(wW*(1-cl)*(1-k));S.A.Run.setEffectiveWeight(wR*(1-cl)*(1-k))}
  S.mx.update(u.dying?0:dt);
  if(!g.visible||u.dying)return;
+ /* المشي والركض: الحوض بينزل نزلة ثابتة وناعمة لحتى تلمس الإجرين الأرض (بلا نطّ) */
+ {const B=S.b,mv=(wW+wR)*(1-cl)*(1-(u.pr||0));if(B.hp&&B.lft&&B.rft&&!u.ride&&!u.hang&&!u.swim&&!u.climb){g.updateMatrixWorld(true);
+  const sc=g.scale.y||1,fy=(Math.min(B.lft.getWorldPosition(_v1).y,B.rft.getWorldPosition(_v2).y)-g.position.y)/sc;
+  if(mv<.05&&wI>.9)S.f0=S.f0==null?fy:S.f0+(fy-S.f0)*.1;
+  S.pd=(S.pd||0)+(Math.max(0,Math.min(.3,fy-(S.f0??.1)))*mv-(S.pd||0))*Math.min(1,dt*2.5);
+  if(S.pd>.005){const par=B.hp.parent;B.hp.getWorldPosition(_v1);_v1.y-=S.pd*sc;B.hp.position.copy(par.worldToLocal(_v1));B.hp.updateMatrixWorld(true)}}}
  /* الأعداء البعاد: بلا IK لتخفيف الحمل */
  if(g!==P&&dd(g.position,P.position)>(SCOPE?38*SZW[wi]:38))return;
  aimBlend(g,S,u,dt); /* بالسكوب منشوفهن من قريب: لازم الإيدين على السلاح */

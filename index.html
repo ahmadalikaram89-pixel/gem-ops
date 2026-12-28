@@ -8234,7 +8234,8 @@ function localBox(q){q.updateMatrixWorld(true);const inv=new THREE.Matrix4().cop
  q.traverse(o=>{if(o.isMesh){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();tmp.copy(o.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,o.matrixWorld));bb.union(tmp)}});return bb}
 /* مسكة الإيدين عالسلاح: من صندوقه (الخلفية عالمقبض، والقدامية تحت السبطانة) */
 function gripOf(u,q,i){const bb=localBox(q),len=bb.max.z-bb.min.z,cx=(bb.min.x+bb.max.x)/2,cy=bb.min.y+(bb.max.y-bb.min.y)*.45,gf=q.userData.gf||(i===0?[.3,.36]:[.22,.62]);
- return[new THREE.Vector3(cx,cy,bb.min.z+len*gf[0]),i===0?new THREE.Vector3(cx+.06*u.hand*-1,cy-.03,bb.min.z+len*gf[1]):new THREE.Vector3(cx,cy-.02,bb.min.z+len*gf[1])]}
+ const hh=bb.max.y-bb.min.y; /* البنادق: الكف بتلف القبضة ورا الزناد وتحته شوي، والإصبع بس عالزناد */
+ return[i===0?new THREE.Vector3(cx,cy,bb.min.z+len*gf[0]):new THREE.Vector3(cx,cy-hh*.12,bb.min.z+len*(gf[0]-.06)),i===0?new THREE.Vector3(cx+.06*u.hand*-1,cy-.03,bb.min.z+len*gf[1]):new THREE.Vector3(cx,cy-.02,bb.min.z+len*gf[1])]}
 /* الإكسسوارات بتنحط بجسم المقاتل (body)، وبتلحق عظمة الراس والضهر كل فريم، وحجمها من قياس راسه وكتافه */
 const _wa=new THREE.Vector3(),_wb=new THREE.Vector3();
 const wearKey=()=>JSON.stringify(WR.eq);
@@ -8288,10 +8289,10 @@ function beastFace(u,G){const hd=G.userData.hd,qb=new THREE.Quaternion(),qd=new 
  G.quaternion.copy(qb.invert().multiply(qd));G.userData.ok=1;G.visible=true}
 /* مكان السلاح على جسم المقاتل نفسه: كعب البندقية عالكتف، والقاذف فوق الكتف. منحسبه مرة لكل سلاح ومقاتل (وضعية واقفة)، والإيدين بيلحقوه بالـ IK */
 /* وقفة التصويب (من حركة Mixamo): الإيد اليمين عالزناد حد الكتف، الشمال لقدّام، والراس عالنيشان. بتنحط فوق حركة المشي للجسم الفوقاني بس */
-function aimPose(m,clip){if(!clip)return null;const L=[];for(const t of clip.tracks){const pb=THREE.PropertyBinding.parseTrackName(t.name),b=m.getObjectByName(pb.nodeName);if(b&&pb.propertyName==='quaternion')L.push([b,new THREE.Quaternion().fromArray(t.values,t.values.length-4)])}return L.length?L:null}
+function aimPose(m,clip){if(!clip)return null;const L=[];for(const t of clip.tracks){const pb=THREE.PropertyBinding.parseTrackName(t.name),b=m.getObjectByName(pb.nodeName);if(b&&pb.propertyName==='quaternion'&&/Shoulder|Arm|Hand/.test(pb.nodeName))L.push([b,new THREE.Quaternion().fromArray(t.values,t.values.length-4)])}return L.length?L:null}
 const aimOK=(g,u)=>{const q=u.guns&&u.guns[u.w];return u.w>=1&&q&&q.visible&&u.hand<0&&!u.climb&&!u.ride&&!u.hang&&!u.swim&&!u.st&&!u.dying&&(u.pr||0)<.1&&!(g===P&&typeof held==='object'&&Object.values(held).some(o=>o.visible))};
 /* أول مرة: منلف الضهر لحتى خط الإيدين (من الزناد للقدّامية) يطلّع لقدّام بالضبط متل السلاح */
-function aimCal(g,S){const A=S.aim,b=S.b,sp=b.sp0||b.sp1;if(!A||A.cal||!sp||!b.lh||!b.rh)return;const sv=A.map(([o])=>o.quaternion.clone());
+function aimCal(g,S){const A=S.aim,b=S.b,sp=b.sp0||b.sp1;if(!A||A.cal||!sp||!b.lh||!b.rh)return;if(!A.find(([o])=>o===sp)){A.cal=1;return}const sv=A.map(([o])=>o.quaternion.clone());
  for(const [o,q] of A)o.quaternion.copy(q);g.updateMatrixWorld(true);const r=g.worldToLocal(b.rh.getWorldPosition(new THREE.Vector3())),l=g.worldToLocal(b.lh.getWorldPosition(new THREE.Vector3()));
  const ang=Math.atan2(l.x-r.x,l.z-r.z);A.forEach(([o],i)=>o.quaternion.copy(sv[i]));g.updateMatrixWorld(true);
  const e=A.find(([o])=>o===sp);if(e){const pw=sp.parent.getWorldQuaternion(new THREE.Quaternion()),gw=g.getWorldQuaternion(new THREE.Quaternion());
@@ -8411,8 +8412,10 @@ function solOne(g,dt){const u=g.userData,S=u.sol;if(!S||!g.parent)return;if(u.en
   g.updateMatrixWorld(true);b.la.getWorldPosition(_hp);b.ra.getWorldPosition(_mp);const al=S.alr||(S.alr=_mp.distanceTo(b.rf.getWorldPosition(_v1))+_v1.distanceTo(b.rh.getWorldPosition(_v2)));
   _hp.add(_mp).multiplyScalar(.5).addScaledVector(_v1.set(0,0,1).transformDirection(q.matrixWorld),al*.58);_hp.y-=al*.14;
   gunNudge(u,q,_hp.sub(q.localToWorld(_v2.copy(gp[0]))))}
- if((u.aw||0)>.02&&u.hand<0&&b.rh&&q.parent){const mid=b.rh.getObjectByName(b.rh.name+'Middle1');g.updateMatrixWorld(true);b.rh.getWorldPosition(_hp);if(mid)_hp.lerp(mid.getWorldPosition(_mp),.6);
-  gunNudge(u,q,_hp.sub(q.localToWorld(_v2.copy(gp[0]))).multiplyScalar(u.aw))}
+ if((u.aw||0)>.02&&u.hand<0&&b.ra&&b.la&&q.parent){ /* وقفة التصويب: أخمص البارودة مسنود بجيبة الكتف اليمين، والإيدين بيمسكوها من مطرحها */
+  if(!q.userData.butt){const bb=localBox(q);q.userData.butt=new THREE.Vector3((bb.min.x+bb.max.x)/2,bb.min.y+(bb.max.y-bb.min.y)*.62,bb.min.z)}
+  g.updateMatrixWorld(true);b.ra.getWorldPosition(_hp);b.la.getWorldPosition(_mp);_hp.lerp(_mp,.22);_hp.y-=.05;
+  gunNudge(u,q,_hp.sub(q.localToWorld(_v2.copy(q.userData.butt))).multiplyScalar(u.aw))}
  /* الإيد الخلفية على المقبض حسب الجهة اللي فيها السلاح */
  const rear=u.hand<0?[b.ra,b.rf,b.rh,-1]:[b.la,b.lf,b.lh,1],front=u.hand<0?[b.la,b.lf,b.lh,1]:[b.ra,b.rf,b.rh,-1];
  [[0,rear],[1,front]].forEach(([k,[s,e,h,side]])=>{if(!s)return;const T=q.localToWorld(_G.copy(gp[k]));

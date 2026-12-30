@@ -6811,12 +6811,12 @@ function campSpots(L){const base=L.far?[[-62,-40],[60,-44],[-64,32],[62,36]]:CAM
 /* ===== التعليم: بيشتغل أول مرة بالمرحلة 1 (أو من زر 🎓). كل خطوة بتختفي لحالها لما تعملها ===== */
 let TU={on:false};
 const TSTEPS=[
- {ph:0,el:'jump',t:['اضغط «إنزال» لتقفز من الطيارة','Tap “Drop” to jump out of the plane'],done:()=>state!=='drop'||jumped},
+ {ph:0,el:'jump',t:['اضغط «إنزال» لتقفز من الطيارة','Tap “Jump” to jump out of the plane'],done:()=>state!=='drop'||jumped},
  {ph:1,el:'jump',t:['افتح المظلة! اضغط هون قبل ما توصل للأرض','Open your parachute! Tap here before you hit the ground'],done:()=>state!=='fall'},
  {ph:2,el:'joy',dk:['تحرّك بـ W A S D أو الأسهم','Move with W A S D or the arrow keys'],t:['حرّك المقاتل: حط إصبعك هون واسحب','Move: put your thumb here and drag'],start:()=>TU.p0={x:P.position.x,z:P.position.z},done:()=>Math.hypot(P.position.x-TU.p0.x,P.position.z-TU.p0.z)>4},
  {ph:2,el:'fire',dk:['كبسة يسار عالعدو لتطخ عليه (أو Space لأقرب عدو)','Left-click an enemy to shoot it (or Space for the nearest one)'],t:['اضغط مطوّل لتطخ · التصويب أوتوماتيكي عأقرب عدو','Hold to shoot · aiming is automatic'],when:()=>en.some(e=>e.hp>0&&dd(e.g.position,P.position)<22),start:()=>TU.k0=KILLS,done:()=>KILLS>TU.k0},
  {ph:2,el:'stance',dk:['C جلوس · Z انبطاح: بيصعّبوا عالعدو يصيبك','C to crouch · Z to go prone: harder for enemies to hit you'],t:['جلوس وانبطاح: بيصعّبوا عالعدو يصيبك · وخلّيك ورا أكياس الرمل لتتخبّى','Crouch or go prone to be harder to hit · stay behind sandbags for cover'],start:()=>TU.s0=P.userData.st||0,done:()=>(P.userData.st||0)!==TU.s0,dur:7},
- {ph:2,el:'breach',t:['باب القاعدة: فجّره 💣 أو شغّل الطُّعم 📻 لتلهي الحراس','The base gate: blow it up 💣 or use the lure 📻 to distract the guards'],when:()=>$('breach').style.display==='flex',done:()=>gate.open||!!breach},
+ {ph:2,el:()=>$('gbomb').style.display==='block'?'gbomb':'lure',t:['باب القاعدة: قرّب لعندو لتفجّره 💣، أو من هون شغّل الطُّعم 📻 لتلهي الحراس','The base gate: walk up to it to blow it 💣, or use the lure 📻 from here to distract the guards'],when:()=>$('breach').style.display==='flex',done:()=>gate.open||!!breach},
  {ph:3,el:'tools',t:['اقرا التلميح فوق، واختار الأداة المناسبة من هون','Read the clue at the top, then pick the right tool here'],dur:7},
  {ph:3,el:'fire',dk:['كبسة يسار أو Space لتستعمل الأداة بمكانك','Left-click or Space to use the tool where you stand'],t:['استعمل الأداة بهالزر بالمكان اللي بتشك فيه','Use the tool with this button where you think the gem is'],dur:6}];
 function tutStart(){TU={on:true,i:0,st:0,t:0}}
@@ -6828,7 +6828,7 @@ function tutTick(dt){if(!TU.on)return;const ring=$('tring'),bub=$('tbub');
  if(ph<s.ph||$('ov').style.display==='flex'||(!TU.st&&s.when&&!s.when()))return off();
  if(!TU.st){TU.st=1;TU.t=0;if(s.start)s.start()}TU.t+=dt;
  if((s.done&&s.done())||(s.dur&&TU.t>s.dur)){TU.i++;TU.st=0;SND.beep(1200);return off()}
- const el=$(s.el);if(!el)return off();let r=el.getBoundingClientRect();const tx=DESK&&s.dk?s.dk:s.t;
+ const el=$(typeof s.el==='function'?s.el():s.el);if(!el)return off();let r=el.getBoundingClientRect();const tx=DESK&&s.dk?s.dk:s.t;
  if(r.width<2){if(!(DESK&&s.dk))return off();ring.style.display='none';r={left:innerWidth/2,width:0,top:innerHeight-40,bottom:innerHeight-40}}else{
  ring.style.display='block';ring.style.left=(r.left-8)+'px';ring.style.top=(r.top-8)+'px';ring.style.width=(r.width+16-6)+'px';ring.style.height=(r.height+16-6)+'px'}
  if(bub.style.display!=='block'||bub._i!==TU.i){bub._i=TU.i;bub.querySelector('b').textContent=tl('تعليم','TRAINING')+' · '+(TU.i+1)+'/'+TSTEPS.length;bub.querySelector('span').textContent=tl(tx[0],tx[1]);$('tskip').textContent=tl('تخطّي التعليم','Skip training');bub.style.display='block'}
@@ -8523,7 +8523,9 @@ function update(dt){
   if(T>1.1){if(UNL)mission++;UNL=false;state='adwait';CG.ad('midgame',()=>startMission())}return} /* إعلان بين المراحل (CrazyGames بس، وهو بيقرر إذا في) */
  if(state==='fall'){vfall=Math.min(17,vfall+16*dt);P.position.y-=vfall*dt;P.rotation.x=.75+Math.sin(P.position.y*.35)*.12;P.rotation.z=Math.sin(P.position.y*.22)*.25;anim(P,dt,false);
   windT-=dt;if(windT<=0){SND.wind();windT=.45}
-  steer(3,dt);sty('jump','display','flex');{const h=Math.max(0,Math.ceil(P.position.y));txt('jump','🪂 افتح المظلة · '+h+'م');$('jump').classList.toggle('warn',h<12)}
+  steer(3,dt);sty('jump','display','flex');
+  /* أول مرة (وقت التعليم): ما منعاقب اللاعب الجديد، منفتحله المظلة لحالها قبل الأرض */
+  if(TU&&TU.on&&P.position.y<7){openChute();toast(tl('🪂 فتحنالك المظلة هالمرة · بالمرة الجاية افتحها إنت!','🪂 We opened your parachute this time · next time it is up to you!'),2600);return}{const h=Math.max(0,Math.ceil(P.position.y));txt('jump','🪂 افتح المظلة · '+h+'م');$('jump').classList.toggle('warn',h<12)}
   if(P.position.y<=0){P.position.y=0;state='play';P.rotation.x=P.rotation.z=0;clearSky();push(P.position,BODY);sty('jump','display','none');$('jump').classList.remove('warn');
    hp=Math.max(1,hp-Math.round(MAXHP()/2));shakeT=.7;SND.land();SND.hurt();spark(P.position.x,.2,P.position.z,0x9a8458,40,6,1);toast('💥 ما فتحت المظلة! وقعت وخسرت نص صحتك');hud();follow();return}
   orbit(P.position.x,P.position.y,P.position.z-1,camDist*.75,clamp(camPitch+.2,.4,1.35),camYaw);return}

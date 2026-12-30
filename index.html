@@ -8235,7 +8235,7 @@ function loadSoldier(tries){tries=tries||0;const retry=e=>{console.warn('soldier
   m.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(t=>{if(t.map){t.map.encoding=THREE.LinearEncoding;t.map.needsUpdate=true}t.metalness=0;t.roughness=.85;t.needsUpdate=true})}});
   m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);
   const go=()=>{SRC={scene:m,anims:gl.animations,scale:2.2/(bb.max.y-bb.min.y)}};
-  fetch('anims.json?v='+ANIMS_V).then(r=>r.ok?r.json():{}).then(js=>{for(const k in js){CLIPS[k]=THREE.AnimationClip.parse(js[k]);if(js[k].root)CLIPS[k].root=js[k].root;if(/^(Death|Dying)/.test(k))DEATHS.push(k)}}).catch(e=>console.warn('anims',e)).finally(go)},retry)}).catch(retry)}
+  fetch('anims.json?v='+ANIMS_V).then(r=>r.ok?r.json():{}).then(js=>{for(const k in js){CLIPS[k]=THREE.AnimationClip.parse(js[k]);CLIPS[k].uuid=THREE.MathUtils.generateUUID(); /* بعض الحركات منسوخة بنفس الـuuid (الركض من المشي، Dying من Death)، والمكسر بيعتبرهن نفس الحركة: الإجرين كانوا يوقفوا بالمشي البطيء */if(js[k].root)CLIPS[k].root=js[k].root;if(/^(Death|Dying)/.test(k))DEATHS.push(k)}}).catch(e=>console.warn('anims',e)).finally(go)},retry)}).catch(retry)}
 /* لون مختلف للأعداء لحتى ينعرفوا */
 function foeMat(t,col){col=curTh==='moon'?({[TINT.rush]:0x3f8f55,[TINT.snip]:0x9be07a}[col]||0x7cd86a):col||0xb07468;if(Array.isArray(t))return t.map(x=>foeMat(x,col));let m=FOEMAT.get(t);if(!m)FOEMAT.set(t,m={});if(!m[col]){const c=t.clone();c.color.setHex(col);m[col]=c}return m[col]}
 /* صندوق السلاح بإحداثياته هو، لنعرف وين مسكة الإيدين */

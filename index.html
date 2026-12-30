@@ -8475,8 +8475,8 @@ function effects(dt){solUpd(dt);expUpdate(dt);if(++suvN%45===0){stoneUV();nature
  const cs=Math.cos(camYaw),sn=Math.sin(camYaw);
  {const cx=cam.position.x,cz=cam.position.z,px=P.position.x,pz=P.position.z,vx=px-cx,vz=pz-cz,L2=vx*vx+vz*vz||1,k=Math.min(1,dt*6);
  /* الشجرة بتشف بس إذا كانت فعلاً مسكّرة عالمقاتل (عالخط بين الكاميرا وبينه)، وما بتختفي: بتضل أغصانها مبينة */
- for(const t of trees){if(!t.g.visible)continue;let u=((t.x-cx)*vx+(t.z-cz)*vz)/L2;const ex=cx+vx*u-t.x,ez=cz+vz*u-t.z,hide=uv||(u>.15&&u<.97&&ex*ex+ez*ez<2.2*2.2);
-  const to=hide?.5:1;t.fa=t.fa===undefined?1:t.fa+(to-t.fa)*k;if(Math.abs(t.fa-to)<.01)t.fa=to;for(const mm of t.mats||[t.mat]){mm.opacity=t.fa;mm.depthWrite=t.fa>.99}}}
+ for(const t of trees){if(!t.g.visible)continue;let u=((t.x-cx)*vx+(t.z-cz)*vz)/L2;const ex=cx+vx*u-t.x,ez=cz+vz*u-t.z,hide=uv||(u>(camNear?-.05:.15)&&u<.97&&ex*ex+ez*ez<(camNear?2.9*2.9:2.2*2.2)); /* الكاميرا القريبة: حتى الشجرة يلي لازقة بالكاميرا بتشف، وأكتر */
+  const to=hide?(camNear?.22:.5):1;t.fa=t.fa===undefined?1:t.fa+(to-t.fa)*k;if(Math.abs(t.fa-to)<.01)t.fa=to;for(const mm of t.mats||[t.mat]){mm.opacity=t.fa;mm.depthWrite=t.fa>.99}}}
  fortFade();
  sun.position.set(P.position.x+16,32,P.position.z+10);sun.target.position.set(P.position.x,0,P.position.z);
 }

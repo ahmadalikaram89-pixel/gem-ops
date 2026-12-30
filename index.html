@@ -281,6 +281,8 @@ body.cine>*:not(#wrap):not(#ov):not(#evfog):not(#perk):not(#toast){visibility:hi
 #bar{height:3px;background:#ffffff1a}
 #bf{background:var(--acc)}
 #cv{font-size:11px;padding:2px 8px;border-radius:8px}
+#camB{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 56px);width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:17px;padding:0;z-index:5;touch-action:none}
+#camB.on{background:rgba(255,200,60,.35);border-color:#ffc83c}
 #gear{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 10px);width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font-size:18px;padding:0;z-index:5}
 #gearP{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 54px);display:none;flex-direction:column;gap:6px;z-index:5}
 #gearP.open{display:flex}
@@ -342,7 +344,7 @@ body.cine>*:not(#wrap):not(#ov):not(#evfog):not(#perk):not(#toast){visibility:hi
 #credit{cursor:pointer;line-height:1.5}
 #credit:not(.open){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #credit:not(.open):before{content:'ℹ️ '}
-body.inmenu #hud,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inmenu #fire,body.inmenu #swap,body.inmenu #scope,body.inmenu #stance,body.inmenu #wname,body.inmenu #tools{display:none!important}
+body.inmenu #hud,body.inmenu #camB,body.inmenu #gear,body.inmenu #gearP,body.inmenu #joy,body.inmenu #fire,body.inmenu #swap,body.inmenu #scope,body.inmenu #stance,body.inmenu #wname,body.inmenu #tools{display:none!important}
 #mapB{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);display:none;touch-action:none;z-index:4}
 #side{font-size:.93em;color:#ffd77a;margin-top:3px;line-height:1.35}
 #ops{font-size:.95em;color:#8ff0b0;margin-top:3px;line-height:1.35;font-weight:800}#ops:empty{display:none}
@@ -488,7 +490,7 @@ if(LANG==='en'){document.documentElement.lang='en';document.title='Moon Escape';
 <button id="fire" aria-label="إطلاق النار"><svg class="ic" direction="ltr"><use href="#i-pistol"/></svg></button>
 <button id="swap" aria-label="تبديل السلاح"></button><button id="scope" aria-label="سكوب">🔭</button><button id="grenB" aria-label="قنبلة يدوية"><svg class="ic" direction="ltr"><use href="#i-gren"/></svg><b id="grenN">3</b></button><button id="meleeB" aria-label="قتال قريب"><svg class="ic" direction="ltr"><use href="#i-fist"/></svg><small id="meleeL"></small></button>
 <div id="stance"><button id="bJump" aria-label="قفز"><svg class="ic" direction="ltr"><use href="#i-jump"/></svg><small>قفز</small></button><button id="bCr" aria-label="جلوس"><svg class="ic" direction="ltr"><use href="#i-crouch"/></svg><small>جلوس</small></button><button id="bPr" aria-label="انبطاح"><svg class="ic" direction="ltr"><use href="#i-prone"/></svg><small>انبطاح</small></button></div>
-<button id="gear" aria-label="الإعدادات">⚙️</button><div id="gearP"><button id="rstB" aria-label="أعد المرحلة">🔄</button><button id="homeB" aria-label="الشاشة الرئيسية">🏠</button><button id="savebtn" aria-label="حفظ اللعبة">💾</button><button id="mapLB" aria-label="المراحل">⭐</button><button id="tutB" aria-label="التعليم">🎓</button><button id="qB" aria-label="الجودة">🎚️<b id="qBl"></b></button><button id="vib" aria-label="الاهتزاز" style="display:none">📳</button><button id="mute" aria-label="الصوت"><svg class="ic" direction="ltr"><use href="#i-sound"/></svg></button></div><div id="wname"></div>
+<button id="gear" aria-label="الإعدادات">⚙️</button><button id="camB" aria-label="كاميرا قريبة أو بعيدة">🎥</button><div id="gearP"><button id="rstB" aria-label="أعد المرحلة">🔄</button><button id="homeB" aria-label="الشاشة الرئيسية">🏠</button><button id="savebtn" aria-label="حفظ اللعبة">💾</button><button id="mapLB" aria-label="المراحل">⭐</button><button id="tutB" aria-label="التعليم">🎓</button><button id="qB" aria-label="الجودة">🎚️<b id="qBl"></b></button><button id="vib" aria-label="الاهتزاز" style="display:none">📳</button><button id="mute" aria-label="الصوت"><svg class="ic" direction="ltr"><use href="#i-sound"/></svg></button></div><div id="wname"></div>
 <div id="tools"><button data-t="uv" aria-label="نظارة فوق البنفسجية"><svg class="ic" direction="ltr"><use href="#i-uv"/></svg></button><button data-t="pick" aria-label="معول"><svg class="ic" direction="ltr"><use href="#i-pick"/></svg></button><button data-t="bomb" aria-label="قنبلة"><svg class="ic" direction="ltr"><use href="#i-bomb"/></svg></button><button data-t="hand" aria-label="إزالة الركام"><svg class="ic" direction="ltr"><use href="#i-hand"/></svg></button><button data-t="key" aria-label="مفتاح"><svg class="ic" direction="ltr"><use href="#i-key"/></svg></button><button data-t="axe" aria-label="فأس"><svg class="ic" direction="ltr"><use href="#i-axe"/></svg></button></div>
 <button id="jump">🪂 إنزال</button><button id="carB">🚙 اركب</button><button id="horseB">🐎 اركب</button><button id="mapB">📜 افتح الصندوق</button><div id="bossb"><div class="bn"></div><i><i></i></i></div><div id="bossin"><small></small><b></b><em></em></div><div id="wact"><button id="chopB">🪓 اقطع</button><button id="fireB">🔥 ولّع نار</button></div><button id="heliB">🚁 اركب الهليكوبتر</button><button id="jetB">✈️ اركب الـ F-14</button><button id="tankB">🛡️ اركب الدبابة</button><button id="boatB">🚤 اركب الزورق</button>
 <div id="breach"><button id="gbomb">💣 فجّر الباب</button><button id="lure">📻 إلهاء الحراس</button></div>
@@ -7952,7 +7954,7 @@ function startMission0(){
  cyl(.07,.07,5,0x222222,-3.5,7,-3,base);bx(1.8,1,.06,0xa82822,-2.6,9,-3,base);
  base.position.set(0,0,-30);base.hp=base.max=60+30*ML();scene.add(base);
  hp=MAXHP();wi=0;setScope(false);MS={k:{},rush:0,snipFar:0,stealth:0,boss:0,t:0,minHp:1,won:false,side:0};cd=0;shotT=9;covered=false;P.userData.st=0;P.userData.gun.visible=true;pjv=0;P.position.set(0,24,DZ);P.rotation.y=Math.PI;P.visible=false;fx=0;fz=-1;state='drop';T=0;spawnT=2;crateT=6;
- jumped=false;camYaw=CAM0.yaw;camPitch=CAM0.pitch;camDist=CAM0.dist;
+ jumped=false;camYaw=CAM0.yaw;camPitch=CAM0.pitch;camDist=CAM0.dist;camSet=false;
  chute=null;if(!isTower()&&!isTrain()){plane=makePlane();plane.position.set(-48,55,DZ);scene.add(plane);engineStart();$('jump').textContent='🪂 إنزال'}
  /* عدد محدد لكل مرحلة: 8 ثم +3، منهم 4 حراس على السور */
  if(!isTower()&&!isTrain()){total=Math.min(14,8+2*(mission-1)); /* سقف لعدد الأعداء جوا القلعة لحتى ما يتقل عالموبايل */{const rest=total-4,out=Math.floor(rest/2);for(let i=0;i<4;i++)spawnEnemy('guard',i);for(let i=0;i<out;i++)spawnEnemy(fieldKind(i));for(let i=0;i<rest-out;i++)spawnEnemy('yard',i)}
@@ -8146,9 +8148,15 @@ addEventListener('keydown',e=>{const i='123456'.indexOf(e.key);if(i>=0&&e.key.le
 function turn(g,a,rate,dt){const d=Math.atan2(Math.sin(a-g.rotation.y),Math.cos(a-g.rotation.y));g.rotation.y+=d*Math.min(1,dt*rate)}
 /* الكاميرا: تدور حول الهدف، السحب يغير الزاوية والقرص بإصبعين يغير البعد */
 const CAM0={yaw:0,pitch:.82,dist:21.2};let camYaw=CAM0.yaw,camPitch=CAM0.pitch,camDist=CAM0.dist;
+/* كاميرا قريبة ورا الكتف (زر 🎥): بتنحفظ، وبتبلّش أول ما المقاتل يوصل للأرض (الطيارة والمظلة بيضلّوا بالكاميرا البعيدة) */
+const CAMN={dist:11,pitch:.38};let camNear=(()=>{try{return localStorage.getItem('mk_cam')==='n'}catch(e){return false}})(),camSet=false;
+function camMode(){const n=camNear?CAMN:CAM0;camDist=n.dist;camPitch=n.pitch;camSet=true;const b=$('camB');if(b)b.classList.toggle('on',camNear)}
+$('camB').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();camNear=!camNear;try{localStorage.setItem('mk_cam',camNear?'n':'f')}catch(_){}
+ if(state==='play')camMode();else $('camB').classList.toggle('on',camNear);toast(camNear?tl('🎥 كاميرا قريبة ورا الكتف','🎥 Close camera behind the shoulder'):tl('🎥 كاميرا بعيدة من فوق','🎥 Far camera from above'),1400)});
+$('camB').classList.toggle('on',camNear);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function orbit(x,y,z,d,pitch,yaw,lift){const h=Math.cos(pitch)*d;cam.position.set(x+Math.sin(yaw)*h,y+Math.sin(pitch)*d,z+Math.cos(yaw)*h);if(lift){const f=lift*d*.5;cam.lookAt(x-Math.sin(yaw)*f,y+lift*2.2,z-Math.cos(yaw)*f)}else cam.lookAt(x,y,z)}
-function follow(){if(SCOPE&&state==='play')return scopeCam();orbit(P.position.x-Math.sin(camYaw)*1.5,P.position.y+.5,P.position.z-Math.cos(camYaw)*1.5,camDist*(cam.aspect>1.3&&innerHeight<600?.72:1)*(heliOn()?1.35:gliderOn()?1.6:jetOn()?2.1:tankOn()?1.3:boatOn()?1.2:1)*(1-.35*clamp((.5-camPitch)/.4,0,1)),Math.max(camPitch,.16),camYaw,clamp((.5-camPitch)/.4,0,1));if(state==='menu')cam.rotateX(-.3)} /* بشاشة البداية: المقاتل بيطلع بنص الشاشة، مش ورا كرت المهمات */ /* لما تسحب لفوق تحت الزاوية العادية، الكاميرا بتنزل ورا المقاتل وبتتطلّع لقدّام عالأفق */
+function follow(){if(state==='play'&&!camSet)camMode();if(SCOPE&&state==='play')return scopeCam();orbit(P.position.x-Math.sin(camYaw)*1.5,P.position.y+.5,P.position.z-Math.cos(camYaw)*1.5,camDist*(cam.aspect>1.3&&innerHeight<600?.72:1)*(heliOn()?1.35:gliderOn()?1.6:jetOn()?2.1:tankOn()?1.3:boatOn()?1.2:1)*(1-.35*clamp((.5-camPitch)/.4,0,1)),Math.max(camPitch,.16),camYaw,clamp((.5-camPitch)/.4,0,1));if(state==='menu')cam.rotateX(-.3)} /* بشاشة البداية: المقاتل بيطلع بنص الشاشة، مش ورا كرت المهمات */ /* لما تسحب لفوق تحت الزاوية العادية، الكاميرا بتنزل ورا المقاتل وبتتطلّع لقدّام عالأفق */
 function jump(){if(state==='fall')return openChute();if(state!=='drop'||jumped||!plane||plane.position.x<-30)return;jumped=true;T=0;
  P.position.set(clamp(plane.position.x,-18,18),plane.position.y-1,DZ);P.visible=true;vfall=2;windT=0;state='fall';SND.wind();toast('🪂 افتح المظلة قبل ما توصل للأرض!')}
 /* توجيه بالجويستيك وقت السقوط والمظلة (ما بتقدر تنزل جوّا القلعة) */

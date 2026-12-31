@@ -281,7 +281,11 @@ function grasp(g,S,h,q,k,side){const nm=h.name,F=n=>h.getObjectByName(nm+n),mid=
 loadChar(menuCh()); /* منبلّش نحمّل مقاتل شاشة البداية فوراً مع فتح الصفحة */
 const _real=new Set();
 function solUpd(dt){if(!SRC)return;{const u=P.userData,c=curCh(),want=c?c.i:-1;if(u.sol&&!u.dying&&(u.sol.ch!==want||u.sol.bk!==beastKey()))unreal(P);if(!c)loadChar(wantChar())}realify(P);for(const e of en)realify(e.g);for(const g of FRIENDS)realify(g);
- _real.clear();_real.add(P);for(const e of en)_real.add(e.g);for(const g of FRIENDS)_real.add(g);for(const e of dead)_real.add(e.g);for(const g of _real)solOne(g,dt)}
+ _real.clear();_real.add(P);for(const e of en)_real.add(e.g);for(const g of FRIENDS)_real.add(g);for(const e of dead)_real.add(e.g);
+ /* الحركات للبعاد: العدو البعيد ما بيبيّن تفاصيل حركته، فمنحدّثه كل 2 أو 3 فريمات (بنفس الوقت الكلي). بيوفّر شغل المعالج عالموبايلات */
+ const pp=P.position;for(const g of _real){const u=g.userData;if(g===P||u.dying||!u.sol){u.adt=0;solOne(g,dt);continue}
+  const d=Math.hypot(g.position.x-pp.x,g.position.z-pp.z),k=d>45?3:d>24?2:1;u.adt=(u.adt||0)+dt;if(u.lodI==null)u.lodI=Math.floor(Math.random()*6);
+  if(k===1||(FR+u.lodI)%k===0){solOne(g,Math.min(u.adt,.2));u.adt=0}}}
 /* القطع الصغيرة كتير (براغي، حجار، دواير عالأرض) ظلها ما بيبين بس بتكلّف رسمة زيادة بممر الظل */
 const _ps=new THREE.Vector3();
 function pruneShadows(){scene.traverse(o=>{if(!o.isMesh||o.userData.sp||o.isSkinnedMesh)return;o.userData.sp=1;if(!o.castShadow)return;const g=o.geometry;

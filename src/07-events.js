@@ -248,7 +248,12 @@ function airStrike(){if(state!=='play'||AIRN<=0)return;let best=null,bn=0;for(co
  for(const a of APCS)if(a.hp>0&&dd(a.m.position,P.position)<55&&bn<3){best=a.m.position;bn=3}
  if(!best&&base&&base.hp>0)best=base.position;if(!best){toast(tl('✈️ ما في هدف قريب للغارة','✈️ No target close enough'));return}
  AIRN--;airUI();const t={x:best.x,z:best.z},a=Math.random()*6.28,ux=Math.sin(a),uz=Math.cos(a);play('missile',.9,.8);shakeT=Math.max(shakeT,.3);toast(tl('✈️ غارة جوية جاية!','✈️ Airstrike inbound!'),2000);
- for(let i=0;i<6;i++)setTimeout(()=>{if(state!=='play'&&state!=='hunt')return;const k=(i-2.5)*2.6,p={x:t.x+ux*k+rnd(-.8,.8),y:.5,z:t.z+uz*k+rnd(-.8,.8)};airBlast(p,true);shakeT=Math.max(shakeT,.4)},700+i*150)}
+ for(let i=0;i<6;i++)setTimeout(()=>{if(state!=='play'&&state!=='hunt')return;const k=(i-2.5)*2.6,p={x:t.x+ux*k+rnd(-.8,.8),y:.5,z:t.z+uz*k+rnd(-.8,.8)};airBlast(p,true,{air:1});shakeT=Math.max(shakeT,.4)},700+i*150);
+ setTimeout(airReinf,6500)}
+/* بعد غارتك، العدو بيبعت دعم: 3 أو 4 عساكر بيوصلو ركض من طرف الساحة (لحتى الغارة ما تخلّص المرحلة لحالها) */
+function airReinf(){if(state!=='play'||!base)return;const n=mission>=60?4:3,a=Math.random()*6.28;let k=0;
+ for(let i=0;i<24&&k<n;i++){const b=a+i*.3,r=22+(i%3)*3,x=clamp(P.position.x+Math.sin(b)*r,-60,60),z=clamp(P.position.z+Math.cos(b)*r,-60,40);if(!free(x,z,.8))continue;spawnEnemy('rush');const e=en[en.length-1];e.g.position.set(x,0,z);e.spot=1;k++}
+ if(k)toast(tl('📢 العدو بعت دعم بعد الغارة!','📢 The enemy sent backup after the airstrike!'),2600)}
 /* عسكري الدرع: الرصاص من قدّام ما بيأثّر فيه، لفّ عليه أو ارميله قنبلة */
 const SHG=new THREE.BoxGeometry(.9,1.25,.08),SHM=new THREE.MeshLambertMaterial({color:0x3c4048}),SHW=new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.55});
 let SHL=[],DRN=[],APCS=[],SHHINT=0,APHINT=0;
@@ -263,9 +268,9 @@ function apcMake(){const m=jeepModel();const t=new THREE.Group();bx(1.5,.5,1.5,l
  const a=Math.random()*6.28,R=24;m.position.set(Math.sin(a)*R,0,-30+Math.cos(a)*R);scene.add(m);APCS.push({m,t,hp:34+ML()*.6,a,R,dir:Math.random()<.5?1:-1,cd:rnd(1.5,3),bn:0,bt:0,dead:0});}
 function nxSetup(){GRN.max=3+(PK.gren||0);GRN.n=GRN.max;AIRN=mission>=22?(PK.air||0):0;airUI();
  if(mission<22||isTower()||isTrain())return nx2Setup();const m=mission,cand=en.filter(e=>!e.boss&&!e.queen&&(e.kind==='field'||e.kind==='rush'||e.kind==='yard'));
- for(let i=0;i<Math.min(3,1+Math.floor((m-22)/12))&&cand.length;i++){const e=cand.splice(Math.floor(Math.random()*cand.length),1)[0];shieldOn(e);e.hp*=1.3}
- if(m>=24){const n=m>=50?2:1;for(let i=0;i<n;i++){const a=Math.random()*6.28;droneMake(Math.sin(a)*14,-24+Math.cos(a)*10)}}
- if(m>=27)for(let i=0;i<(m>=60?2:1);i++)apcMake();nx2Setup()}
+ for(let i=0;i<Math.min(m>=40?5:3,1+Math.floor((m-22)/12))&&cand.length;i++){const e=cand.splice(Math.floor(Math.random()*cand.length),1)[0];shieldOn(e);e.hp*=1.3}
+ if(m>=24){const n=m>=70?3:m>=40?2:1;for(let i=0;i<n;i++){const a=Math.random()*6.28;droneMake(Math.sin(a)*14,-24+Math.cos(a)*10)}}
+ if(m>=27)for(let i=0;i<(m>=80?3:m>=45?2:1);i++)apcMake();nx2Setup()}
 function nxClear(){for(const e of SHL)if(e.shd)scene.remove(e.shd);SHL=[];for(const d of DRN)scene.remove(d.g);DRN=[];for(const a of APCS)scene.remove(a.m);APCS=[];const b=$('airB');if(b)b.style.display='none';nx2Clear()}
 function nxBul(b,p){for(const d of DOGS)if(!d.dead&&p.y<1.5&&Math.hypot(p.x-d.g.position.x,p.z-d.g.position.z)<.75){d.hp-=b.wi===4?99:b.d;if(b.team&&PK.inc)d.hp-=.4*PK.inc;spark(p.x,.7,p.z,0x8a1c14,5,2,.3);SND.flesh(near(p));return true}
  for(const d of DRN)if(!d.dead&&Math.hypot(p.x-d.g.position.x,p.z-d.g.position.z)<1.2&&Math.abs(p.y-d.g.position.y)<2.4){d.hp-=b.wi===4?99:b.d;spark(p.x,d.g.position.y,p.z,0xffcc66,5,2,.3);SND.wall(near(p));return true}

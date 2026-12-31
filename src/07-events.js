@@ -97,7 +97,8 @@ const BOAT_SPOT=()=>{const z0=clamp(P.position.z,-20,40),ok=z=>!inShip(59,z,6)&&
 function evSpot(){const p=P.position;for(let r=6;r<44;r+=2)for(let k=0;k<12;k++){const a=k*Math.PI/6,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;
   if(Math.abs(x)>44||Math.abs(z)>44||inFort({x,z})||Math.hypot(x,z+30)<12||(curTh==='coast'&&(x>50||z>50)))continue;if(!cov.some(o=>!o.low&&inside(o,x,z,4.2)))return{x,z}}return{x:0,z:14}}
 function evSmoke(x,z){EXP.push({o:sprite(smokeTex,0,x+rnd(-.3,.3),.5,z+rnd(-.3,.3),new THREE.Color(.25,.95,.35)),k:'smoke',t:0,life:rnd(2.4,3.4),s0:.8,s1:rnd(3,4.5),vy:rnd(1.2,2.2),vx:rnd(-.4,.4),vz:rnd(-.4,.4),a:.8})}
-/* ===== من المرحلة 99 للمرحلة 100: مركبة فضائية بتطلع من الأرض، بتمرق بين الغيم بالنهار، بعدين بين النجوم والكواكب، وبتنزل عالقمر ===== */
+/* ===== من المرحلة 99 للمرحلة 100: رحلة طويلة (حوالي دقيقة ونص): المركبة بتطلع من برج الانطلاق، بتمرق بين الغيم، بتودّع الأرض،
+   بتمرق جنب محطة فضائية، بتلفّ بين كويكبات، بتمرق جنب الكواكب، وبتنزل عالقمر ===== */
 /* صور الكواكب (space/) بتتحمّل بس بالمرحلة 99 */
 let SPT=null;
 function spaceLoad(){if(SPT)return;SPT={};const L=new THREE.TextureLoader();for(const n of ['earth','clouds','venus','neptune','mercury'])SPT[n]=L.load('space/'+n+'.jpg',t=>{if(n!=='clouds')t.encoding=THREE.sRGBEncoding});
@@ -125,24 +126,44 @@ function spaceBuild(E){const m=E.m,o=m.position,G=new THREE.Group();scene.add(G)
  const lt=new THREE.DirectionalLight(0xfff4e0,1.25);lt.position.set(o.x+800,o.y+900,o.z+600);lt.target.position.copy(o);G.add(lt,lt.target);G.add(new THREE.AmbientLight(0x30364a,.5));
  const pl=(r,t,col,x,y,z)=>{const p=new THREE.Mesh(new THREE.SphereGeometry(r,48,32),new THREE.MeshLambertMaterial({map:SPT[t]||null,color:SPT[t]?0xffffff:col,fog:false}));p.position.set(o.x+x,y,o.z+z);p.rotation.y=Math.random()*6;G.add(p);return p};
  /* الأرض بتبيّن عالجنب وانت طالع، وفوقها طبقة غيم بتلف */
- D.earth=pl(230,'earth',0x2f62b8,-520,300,-560);D.earth.rotation.z=.35;
+ D.earth=pl(260,'earth',0x2f62b8,-560,420,-620);D.earth.rotation.z=.35;
  D.ecl=new THREE.Mesh(new THREE.SphereGeometry(233,48,32),new THREE.MeshLambertMaterial({color:0xffffff,alphaMap:SPT.clouds||null,transparent:true,opacity:SPT.clouds?1:0,depthWrite:false,fog:false}));D.earth.add(D.ecl);
- pl(46,'venus',0xd88a3a,-150,560,-430);pl(30,'mercury',0x9a9590,240,640,-300);
- const sat=pl(58,'neptune',0x3f6fd9,170,790,-560);const ring=new THREE.Mesh(new THREE.RingGeometry(78,118,64),new THREE.MeshLambertMaterial({color:0xa9c3e8,side:THREE.DoubleSide,transparent:true,opacity:.45,fog:false}));ring.rotation.x=-Math.PI/2+.45;sat.add(ring);
- if(SPT.moon&&SPT.moon.image){D.moon=new THREE.Sprite(new THREE.SpriteMaterial({map:SPT.moon,fog:false,depthWrite:false}));D.moon.scale.set(300,300,1);D.moon.position.set(o.x,1260,o.z-120);G.add(D.moon)}
- else D.moon=pl(150,'mercury',0xbfbfbf,0,1260,-120);
- cam.far=4000;cam.updateProjectionMatrix();scene.fog.near=3000;scene.fog.far=4000;E.D=D;E.A=0;E.vz=0}
+ pl(60,'venus',0xd88a3a,-260,2700,-520);pl(40,'mercury',0x9a9590,300,3200,-380);
+ const sat=pl(90,'neptune',0x3f6fd9,320,3900,-700);const ring=new THREE.Mesh(new THREE.RingGeometry(78,118,64),new THREE.MeshLambertMaterial({color:0xa9c3e8,side:THREE.DoubleSide,transparent:true,opacity:.45,fog:false}));ring.rotation.x=-Math.PI/2+.45;sat.add(ring);
+ if(SPT.moon&&SPT.moon.image){D.moon=new THREE.Sprite(new THREE.SpriteMaterial({map:SPT.moon,fog:false,depthWrite:false}));D.moon.scale.set(700,700,1);D.moon.position.set(o.x,5200,o.z-260);G.add(D.moon)}
+ else D.moon=pl(350,'mercury',0xbfbfbf,0,5200,-260);
+ /* محطة فضائية عالجنب (علو 900) */
+ {const st=new THREE.Group(),mw=new THREE.MeshLambertMaterial({color:0xd9dde3,fog:false}),pn=new THREE.MeshLambertMaterial({color:0x1f3f8a,emissive:0x0a1430,fog:false});
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(3,3,26,16),mw);b.rotation.z=Math.PI/2;st.add(b);const tr=new THREE.Mesh(new THREE.BoxGeometry(70,1.2,1.2),mw);st.add(tr);
+  for(const x of [-30,-18,18,30])for(const z of [-1,1]){const q=new THREE.Mesh(new THREE.BoxGeometry(10,.2,16),pn);q.position.set(x,0,z*9);st.add(q)}
+  const rg=new THREE.Mesh(new THREE.TorusGeometry(12,1.4,8,32),mw);rg.rotation.y=Math.PI/2;st.add(rg);st.position.set(o.x-45,1060,o.z-210);st.scale.setScalar(2.4);st.rotation.set(.3,.6,.1);G.add(st);D.stn=st}
+ /* حزام كويكبات (علو 1700–2400): صخور بتلف حوالين طريق المركبة */
+ {const N=420,rk=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:0x8a7f72,fog:false}),N),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();D.ast=[];
+  for(let i=0;i<N;i++){const big=i%23===0,a=Math.random()*6.283,r=big?rnd(35,90):rnd(8,60),s=big?rnd(9,14):rnd(1,4.5);D.ast.push({x:o.x+Math.sin(a)*r,y:rnd(1700,2400),z:o.z+Math.cos(a)*r,s,rx:rnd(0,6),ry:rnd(0,6),w:rnd(-.6,.6)})}
+  D.rk=rk;rk.frustumCulled=false;rk.instanceMatrix.setUsage(THREE.DynamicDrawUsage);G.add(rk);D.m4=m4;D.q=q;D.e=e;D.ast.forEach((k,i)=>{m4.compose(new THREE.Vector3(k.x,k.y,k.z),q,new THREE.Vector3(k.s,k.s*.8,k.s));rk.setMatrixAt(i,m4)})}
+ cam.far=9000;cam.updateProjectionMatrix();scene.fog.near=8000;scene.fog.far=9000;E.D=D;E.A=0;E.vz=0;E.msg=0}
+/* أحداث الرحلة: رسائل، الكويكبات بتلف والمركبة بتتمايل بينهن، المحطة بتلف */
+function twSpaceFx(E,D,m,dt){const A=E.A,ms=[[60,'🔥 انطلقنا! الوجهة: القمر 🌕','🔥 Liftoff! Destination: the Moon 🌕'],[380,'🌍 ودّع الأرض...','🌍 Say goodbye to Earth...'],[820,'🛰️ محطة فضائية قدّامنا!','🛰️ Space station ahead!'],
+ [1600,'☄️ حزام كويكبات! المركبة عم تلفّ بيناتهن','☄️ Asteroid belt! The ship weaves between them'],[2550,'✨ مرقنا الكويكبات','✨ Through the asteroids'],[3300,'🪐 الكواكب حوالينا','🪐 Planets all around us'],[4300,'🌕 القمر قرّب... جهّز حالك للهبوط','🌕 The Moon is close... get ready to land']];
+ if(E.msg<ms.length&&A>=ms[E.msg][0]){const q=ms[E.msg++];toast(tl(q[1],q[2]),3200);
+  if(E.msg===3&&D.stn){/* المحطة بتطلع قدّام الكاميرا، عالجنب، لحتى تمرق المركبة جنبها */const dx=m.position.x-cam.position.x,dz=m.position.z-cam.position.z,l=Math.hypot(dx,dz)||1;D.stn.position.set(m.position.x+dx/l*260-dz/l*95,m.position.y+260,m.position.z+dz/l*260+dx/l*95)}}
+ if(D.stn)D.stn.rotation.y+=dt*.05;
+ const o=E.o,inB=A>1550&&A<2550,sw=inB?Math.sin(T*.9)*4+Math.sin(T*2.3)*1.2:0;m.position.x+=(o.x+sw-m.position.x)*Math.min(1,dt*2);m.rotation.z=inB?-Math.cos(T*.9)*.25:m.rotation.z*.95;
+ if(D.rk&&A>1300&&A<2800){for(let i=0;i<D.ast.length;i++){const k=D.ast[i];k.rx+=k.w*dt;k.ry+=k.w*.7*dt;D.e.set(k.rx,k.ry,0);D.q.setFromEuler(D.e);D.m4.compose(_av.set(k.x,k.y,k.z),D.q,_as.set(k.s,k.s*.8,k.s));D.rk.setMatrixAt(i,D.m4)}D.rk.instanceMatrix.needsUpdate=true}}
+const _av=new THREE.Vector3(),_as=new THREE.Vector3();
 function spaceClear(E){const D=E.D;if(!D)return;scene.remove(D.G);scene.fog.near=D.fog[0];scene.fog.far=D.fog[1];scene.background.setHex(D.bg);cam.far=300;cam.updateProjectionMatrix();E.D=null}
 const _sc=new THREE.Color(),SKYS=[[0,0x8ec5ee],[160,0x5b8fd6],[300,0x1a2a5c],[460,0x04060f]],SKYN=[[0,0x24334f],[160,0x141d33],[300,0x080c1a],[460,0x03040b]];
 function shipRide(E,dt){const m=E.m,o=E.o;T+=dt;if(!E.D)spaceBuild(E);const D=E.D;
- const top=D.moon.position.y-150-14;let v=T<1.2?0:Math.min(78,1+Math.pow(T-1.2,2)*5);if(E.A<190)v=Math.min(v,30); /* بين الغيم أبطأ لحتى يبين المشهد */const rem=top-E.A;if(rem<180)v=Math.max(8,v*rem/180);E.A=Math.min(top,E.A+v*dt);
+ const top=D.moon.position.y-350-14;let v=T<1.2?0:Math.min(62,1+Math.pow(T-1.2,2)*5);if(E.A<190)v=Math.min(v,30); /* بين الغيم أبطأ لحتى يبين المشهد */if(E.A>1600&&E.A<2500)v=Math.min(v,40); /* بين الكويكبات أبطأ */const rem=top-E.A;if(rem<400)v=Math.max(10,v*rem/400);E.A=Math.min(top,E.A+v*dt);
+ twSpaceFx(E,D,m,dt);
 m.position.y=o.y+E.A;m.rotation.y+=dt*.25;shipFlame(m,T<1.2?.35+T*.3:1);
  if(T<2&&Math.random()<dt*40)spark(m.position.x+rnd(-3,3),.3,m.position.z+rnd(-3,3),DCOL[curTh]||0xa89878,3,5,1.2,.8);
  /* لون السما حسب العلو */const SK=D.nt?SKYN:SKYS;let c0=SK[0],c1=SK[SK.length-1];for(let i=0;i<SK.length-1;i++)if(E.A>=SK[i][0]&&E.A<SK[i+1][0]){c0=SK[i];c1=SK[i+1];break}D.earth.visible=E.A>230;if(D.ecl)D.ecl.rotation.y+=dt*.02;D.earth.rotation.y+=dt*.008;
  const kk=E.A>=SK[SK.length-1][0]?1:(E.A-c0[0])/(c1[0]-c0[0]);scene.background.setHex(c0[1]).lerp(_sc.setHex(c1[1]),kk);
  D.st.position.copy(m.position);D.st.material.opacity=D.nt?Math.min(1,.55+E.A/400):Math.max(0,Math.min(1,(E.A-240)/200));
  /* الكاميرا: ورا المركبة وتحتها شوي، وكل ما تقرّب عالقمر بتتطلّع لفوق */
- const up=Math.max(0,Math.min(1,(E.A-700)/350)),cd=T<2?14+T*3:20;cam.position.set(m.position.x+cd*.35,m.position.y+2-up*10+Math.sin(T*.6)*.6,m.position.z+cd);
+ const up=Math.max(0,Math.min(1,(E.A-(top-900))/700)),cd=T<2?14+T*3:20+Math.sin(T*.11)*4,yw=.35+Math.sin(T*.07)*.9; /* الكاميرا بتلف ببطء حوالين المركبة لحتى تتغيّر اللقطة بالرحلة الطويلة */
+ cam.position.set(m.position.x+Math.sin(yw)*cd,m.position.y+2-up*10+Math.sin(T*.6)*.6+Math.sin(T*.05)*4,m.position.z+Math.cos(yw)*cd);
  cam.lookAt(m.position.x,m.position.y+5+up*60,m.position.z-up*20);engineVol(.3,1+Math.min(.4,T*.04));
  if(E.A>=top-40&&!E.fade){E.fade=1;EVF.c='0,0,0';EVF.to=1}
  if(E.fade&&EVF.a>.97&&!E.swap){E.swap=1;spaceClear(E);state='adwait';CG.ad('midgame',()=>evSwap())}}

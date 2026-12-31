@@ -158,7 +158,7 @@ function update(dt){
 }
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);if(ADP){last=now;return} /* وقت الإعلان اللعبة واقفة */quality(now-last);const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;ENV_T.v.value=now/1000;try{gpTick(dt)}catch(e){}update(dt);cineTick(dt);hqTick(dt);if(!COARSE&&Q.pr>=Q.max||(++FR&1))R.shadowMap.needsUpdate=true;const pv=P.visible,hb=[];if(SCOPE){P.visible=false;for(const b of bul)if(b.team&&b.m.visible){b.m.visible=false;hb.push(b.m)}}
- fxTick(dt);tutTick(dt);const cf=camFx(dt);if(CINE&&CINE.sp)R.render(CINE.sp.sc,CINE.sp.c);else R.render(scene,cam);if(cf)camFxEnd();P.visible=pv;for(const m of hb)m.visible=true} /* بالسكوب: جسمك ورصاصك ما بيبيّنوا لحتى ما يغطّوا الشوفة */
+ fxTick(dt);tutTick(dt);const cf=camFx(dt);if(CINE&&CINE.sp)R.render(CINE.sp.sc,CINE.sp.c);else if(TWS){twTick(dt);if(TWS)R.render(TWS.sc,TWS.c);else R.render(scene,cam)}else R.render(scene,cam);if(cf)camFxEnd();P.visible=pv;for(const m of hb)m.visible=true} /* بالسكوب: جسمك ورصاصك ما بيبيّنوا لحتى ما يغطّوا الشوفة */
 hud();follow();
 /* ===== الدخول السينمائي: الفضاء ← الغوص بين الغيم ← المقاتل تحت القمر ← العنوان. وأول إنزال: الملف السرّي =====
    بالمرة الأولى الدخول كامل (~8 ثواني)، بعدها قصير (الغوص بس). دايماً في «تخطّي». */
@@ -281,11 +281,12 @@ function keysShow(ms){const k=$('keys');const r=(a,b)=>'<div><kbd'+({'✕':' cla
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='?'||e.key==='F1'){e.preventDefault();const k=$('keys');if(k.style.display==='flex')k.style.display='none';else keysShow()}else if(e.key==='Escape')$('keys').style.display='none'});
 /* شاشة البداية */
 function intro(){window.GAME_UP=1;document.body.classList.add('inmenu');const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';
- $('inew').style.display=cont?'':'none';$('ishop').style.display=HAS?'':'none';$('imap').style.display=$('irec').style.display=HAS?'':'none';hide();$('intro').style.display='block';dayLoad();dayUI();menuV2();menuNight();if(!window.CINE0){window.CINE0=1;try{cineStart()}catch(e){console.warn('cine',e);cineEnd()}}}
+ $('inew').style.display=cont?'':'none';$('ishop').style.display=HAS?'':'none';$('imap').style.display=$('irec').style.display=HAS?'':'none';if($('itw'))$('itw').style.display=HAS?'':'none';hide();$('intro').style.display='block';dayLoad();dayUI();menuV2();menuNight();if(!window.CINE0){window.CINE0=1;try{cineStart()}catch(e){console.warn('cine',e);cineEnd()}}}
 /* الشاشة الرئيسية الجديدة: العنوان فوق، زر كبير تحت، والباقي أيقونات صغيرة؛ مهمات اليوم والهدية بنافذة صغيرة */
 function menuV2(){const it=$('intro');if(!it.classList.contains('v2')){it.classList.add('v2');const bar=document.querySelector('#intro .ibtns>div:last-child');bar.id='ibar';
  const g=document.createElement('button');g.id='igift';bar.insertBefore(g,bar.firstChild);g.onclick=e=>{e.stopPropagation();SND.pick&&SND.pick();it.classList.toggle('dayon')};
  it.addEventListener('click',e=>{if(it.classList.contains('dayon')&&!e.target.closest('#iday,#igift'))it.classList.remove('dayon');setTimeout(giftBadge,60)});
+ const tw=document.createElement('button');tw.id='itw';tw.innerHTML='<i>🗼</i><span>'+tl('البرج','Tower')+'</span>';tw.style.display=HAS?'':'none';tw.onclick=e=>{e.stopPropagation();initAudio();SND.pick&&SND.pick();it.style.display='none';twShow(()=>intro(),null)};bar.insertBefore(tw,$('irec'));
  const kb=document.createElement('button');kb.id='ikeys';kb.innerHTML='<i>⌨️</i><span>'+tl('المفاتيح','Keys')+'</span>';kb.style.display=DESK?'':'none';kb.onclick=e=>{e.stopPropagation();keysShow()};bar.appendChild(kb);
  const sb=document.createElement('div');sb.id='isub';$('iplay').after(sb);const sk=document.createElement('div');sk.className='bars';}
  giftBadge();const st=STARS[CUR]||0;$('isub').innerHTML=HAS?'<bdi>'+tl('المرحلة ','Level ')+CUR+' / 100</bdi> <span class="ss">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span>':''}

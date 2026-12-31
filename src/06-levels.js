@@ -790,10 +790,10 @@ const TSTEPS=[
  {ph:0,el:'jump',t:['اضغط «إنزال» لتقفز من الطيارة','Tap “Jump” to jump out of the plane'],done:()=>state!=='drop'||jumped},
  {ph:1,el:'jump',t:['افتح المظلة! اضغط هون قبل ما توصل للأرض','Open your parachute! Tap here before you hit the ground'],done:()=>state!=='fall'},
  {ph:2,el:'joy',dk:['تحرّك بـ W A S D أو الأسهم','Move with W A S D or the arrow keys'],t:['حرّك المقاتل: حط إصبعك هون واسحب','Move: put your thumb here and drag'],start:()=>TU.p0={x:P.position.x,z:P.position.z},done:()=>Math.hypot(P.position.x-TU.p0.x,P.position.z-TU.p0.z)>4},
- {ph:2,el:'fire',dk:['كبسة يسار عالعدو لتطخ عليه (أو Space لأقرب عدو)','Left-click an enemy to shoot it (or Space for the nearest one)'],t:['اضغط مطوّل لتطخ · التصويب أوتوماتيكي عأقرب عدو','Hold to shoot · aiming is automatic'],when:()=>en.some(e=>e.hp>0&&dd(e.g.position,P.position)<22),start:()=>TU.k0=KILLS,done:()=>KILLS>TU.k0},
+ {ph:2,el:'fire',dk:['كبسة يسار عالعدو لتطخ عليه (أو Space لأقرب عدو)','Left-click an enemy to shoot it (or Space for the nearest one)'],t:['اضغط مطوّل لتطخ · التصويب أوتوماتيكي عأقرب عدو','Hold to shoot · aiming is automatic'],when:()=>en.some(e=>e.hp>0&&dd(e.g.position,P.position)<22),start:()=>{TU.k0=KILLS;TU.ft=0},done:()=>KILLS>TU.k0||TU.ft>1.5}, /* بتخلص بقتلة أو بثانية ونص طخ (كانت تعلق إذا ما في عدو بالمدى) */
  {ph:2,el:'stance',dk:['C جلوس · Z انبطاح: بيصعّبوا عالعدو يصيبك','C to crouch · Z to go prone: harder for enemies to hit you'],t:['جلوس وانبطاح: بيصعّبوا عالعدو يصيبك · وخلّيك ورا أكياس الرمل لتتخبّى','Crouch or go prone to be harder to hit · stay behind sandbags for cover'],start:()=>TU.s0=P.userData.st||0,done:()=>(P.userData.st||0)!==TU.s0,dur:7},
  {ph:2,el:()=>$('gbomb').style.display==='block'?'gbomb':'lure',t:['باب القاعدة: قرّب لعندو لتفجّره 💣، أو من هون شغّل الطُّعم 📻 لتلهي الحراس','The base gate: walk up to it to blow it 💣, or use the lure 📻 from here to distract the guards'],when:()=>$('breach').style.display==='flex',done:()=>gate.open||!!breach},
- {ph:3,el:'tools',t:['اقرا التلميح فوق، واختار الأداة المناسبة من هون','Read the clue at the top, then pick the right tool here'],dur:7},
+ {ph:3,el:'tools',t:['اقرا التلميح فوق (كبسة عليه بتفتحه كامل)، واختار الأداة المناسبة من هون','Read the clue at the top (tap it to open it fully), then pick the right tool here'],dur:7},
  {ph:3,el:'fire',dk:['كبسة يسار أو Space لتستعمل الأداة بمكانك','Left-click or Space to use the tool where you stand'],t:['استعمل الأداة بهالزر بالمكان اللي بتشك فيه','Use the tool with this button where you think the gem is'],dur:6}];
 function tutStart(){TU={on:true,i:0,st:0,t:0}}
 function tutEnd(skip){TU.on=false;try{localStorage.setItem('mk_tut','1')}catch(e){}sty('tring','display','none');sty('tbub','display','none');if(!skip)toast(tl('🎓 خلص التعليم · بالتوفيق يا بطل!','🎓 Training complete · good luck, soldier!'))}
@@ -802,7 +802,9 @@ function tutTick(dt){if(!TU.on)return;const ring=$('tring'),bub=$('tbub');
  let s=TSTEPS[TU.i];if(!s)return tutEnd();
  if(ph>s.ph){TU.i++;TU.st=0;return}
  if(ph<s.ph||$('ov').style.display==='flex'||(!TU.st&&s.when&&!s.when()))return off();
- if(!TU.st){TU.st=1;TU.t=0;if(s.start)s.start()}TU.t+=dt;
+ if(!TU.st){TU.st=1;TU.t=0;if(s.start)s.start()}TU.t+=dt;if(fb)TU.ft=(TU.ft||0)+dt;
+ /* إذا خطوة لاحقة بنفس المرحلة صار وقتها (مثلاً وصلت لباب القاعدة) والخطوة الحالية طوّلت، منروح عليها لحتى ما تفوت */
+ if(TU.t>6)for(let k=TU.i+1;k<TSTEPS.length&&TSTEPS[k].ph===s.ph;k++)if(TSTEPS[k].when&&TSTEPS[k].when()){TU.i=k;TU.st=0;return off()}
  if((s.done&&s.done())||(s.dur&&TU.t>s.dur)){TU.i++;TU.st=0;SND.beep(1200);return off()}
  const el=$(typeof s.el==='function'?s.el():s.el);if(!el)return off();let r=el.getBoundingClientRect();const tx=DESK&&s.dk?s.dk:s.t;
  if(r.width<2){if(!(DESK&&s.dk))return off();ring.style.display='none';r={left:innerWidth/2,width:0,top:innerHeight-40,bottom:innerHeight-40}}else{

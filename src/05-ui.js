@@ -4,18 +4,30 @@ function hide(){$('ov').style.display='none'}
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.tab){SHT=b.dataset.tab;SND.pick();renderShop();return}if(b.dataset.w){wardrobeClick(b.dataset.w);return}if(b.dataset.g){vaultClick(b.dataset.g);return}if(b.dataset.m){meleeBuy(b.dataset.m);return}const u=UPS.find(u=>u.k===b.dataset.k);if(!u)return;const c=u.c(U[u.k]||0);
  if(U[u.k]>=u.max)return;if(u.cur==='cash'){if(cash<c)return;cash-=c;LC=cash}else{if(gold<c)return;gold-=c}U[u.k]=(U[u.k]||0)+1;save();if(!play('upgrade',.8))SND.pick();toast('⬆️ '+u.n+' '+'★'.repeat(U[u.k]));hud();renderShop()});
 /* ===== CrazyGames SDK v3: إعلانات بمكافأة وبين المراحل. بيشتغل بس على مواقع CrazyGames (أو ?cgmock=1 للتجربة)، وبرّاها ما في ولا إعلان ===== */
+/* ===== الإعلانات: على CrazyGames منستعمل الـSDK تبعهم، وعلى موقعنا (أو أي مكان تاني) إعلانات Google للألعاب (AdSense H5 Games).
+   ADS_PUB = رقم الناشر من حساب AdSense (ca-pub-…). فاضي = ما في إعلانات على موقعنا. ?adtest بالرابط = إعلانات تجريبية ===== */
+const ADS_PUB='';
 const CGQ=location.search,CG={on:false,env:'none',S:null,
  host:/crazygames/i.test(location.hostname+' '+document.referrer)||/crazygames_sandbox|cgmock/.test(CGQ),
- async init(){if(!this.host)return;try{
+ async init(){if(!this.host){this.gInit();return}try{
    if(/cgmock/.test(CGQ))window.CrazyGames={SDK:{environment:'local',init:async()=>{},game:{gameplayStart(){},gameplayStop(){},loadingStart(){},loadingStop(){},happytime(){}},
     ad:{requestAd:(t,c)=>{c.adStarted&&c.adStarted();setTimeout(()=>/cgfail/.test(CGQ)?c.adError&&c.adError('mock'):c.adFinished&&c.adFinished(),900)}}}};
    else await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://sdk.crazygames.com/crazygames-sdk-v3.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
    const S=window.CrazyGames&&window.CrazyGames.SDK;if(!S)return;await S.init();this.S=S;this.env=S.environment;this.on=S.environment==='crazygames'||S.environment==='local';
    if(this.on)this.call('game','loadingStart')}catch(e){console.warn('CG',e);this.on=false}},
+ /* إعلانات Google للألعاب: adBreak بين المراحل، وreward لإعلانات المكافأة */
+ gInit(){if(!ADS_PUB||!/^ca-pub-\d+$/.test(ADS_PUB))return;window.adsbygoogle=window.adsbygoogle||[];window.adBreak=window.adConfig=function(o){adsbygoogle.push(o)};
+  const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+ADS_PUB;
+  sc.setAttribute('data-ad-client',ADS_PUB);sc.setAttribute('data-ad-frequency-hint','120s');if(/adtest/.test(CGQ))sc.setAttribute('data-adbreak-test','on');
+  sc.onerror=()=>{this.on=false};document.head.appendChild(sc);adConfig({preloadAdBreaks:'on',sound:'on'});this.env='adsense';this.on=true},
  call(m,f){try{const o=this.S&&this.S[m];if(o&&o[f])o[f]()}catch(e){}},
  /* إعلان: بنوقف اللعبة ومنسكّت الصوت، وبعدين منرجّعهن. cb(true) بس إذا الإعلان كمل */
- ad(type,cb){if(!this.on||!this.S||!this.S.ad){cb(false);return}let done=false;const end=ok=>{if(done)return;done=true;adPause(false);cb(ok)};
-  try{this.S.ad.requestAd(type,{adStarted:()=>adPause(true),adFinished:()=>end(true),adError:()=>end(false)})}catch(e){end(false)}}};
+ ad(type,cb){if(this.env==='adsense')return this.gAd(type,cb);if(!this.on||!this.S||!this.S.ad){cb(false);return}let done=false;const end=ok=>{if(done)return;done=true;adPause(false);cb(ok)};
+  try{this.S.ad.requestAd(type,{adStarted:()=>adPause(true),adFinished:()=>end(true),adError:()=>end(false)})}catch(e){end(false)}},
+ gAd(type,cb){let done=false,ok=false,play=false;const end=v=>{if(done)return;done=true;adPause(false);cb(v)};
+  try{if(type==='rewarded')adBreak({type:'reward',name:'reward',beforeAd:()=>{play=true;adPause(true)},afterAd:()=>{play=false;adPause(false)},beforeReward:show=>show(),adViewed:()=>{ok=true},adDismissed:()=>{ok=false},adBreakDone:()=>end(ok)});
+   else adBreak({type:'next',name:'level',beforeAd:()=>{play=true;adPause(true)},afterAd:()=>{play=false;adPause(false)},adBreakDone:()=>end(true)})}catch(e){end(false)}
+  const tm=()=>{if(done)return;if(play){setTimeout(tm,5000);return}end(type!=='rewarded'&&ok)};setTimeout(tm,15000)}}; /* إذا ما ردّ أبداً: منكمّل اللعبة */
 let ADP=false,ADV=null,INV=0;
 function adPause(on){if(on===ADP)return;ADP=on;if(on){ADV=master?master.gain.value:null;if(master)master.gain.value=0;if(!IMUS.paused){IMUS.pause();IMUS._ad=1}}
  else{if(master&&ADV!=null)master.gain.value=muted?0:ADV;if(IMUS._ad){IMUS._ad=0;introMusic(true)}last=performance.now()}}

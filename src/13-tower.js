@@ -4,7 +4,8 @@
    بيطلع بعد شاشة الفوز إذا انضاف طابق أو صار أحسن، ومن زر 🗼 بالشاشة الرئيسية ===== */
 var TWS=null;
 let TWV={};try{TWV=JSON.parse(localStorage.getItem('mk_tw')||'{}')||{}}catch(e){TWV={}}
-const TW_N=99,TW_H=.5,TW_B=.9,TW_K=12,TW_COL=[0x000000,0x9a958a,0xd5dde6,0xffc23a];
+const TW_N=99,TW_H=.5,TW_B=.9,TW_K=12,TW_COL=[0x000000,0x9a958a,0xd5dde6,0xffc23a,0x8ff3ff];
+const twC=m=>(STARS[m]||0)>0&&NGD[m]?4:(STARS[m]||0); /* لون الطابق: نجوم المرحلة، أو ألماس إذا ربحتها بلعبة جديدة+ */
 const twR=L=>[4.3,3.6,2.95][Math.min(2,Math.floor(L/33))]-(L%33)/33*.35; /* نص قطر الطابق: بيضيق شوي، وكل 33 طابق درجة */
 const twY=L=>TW_B+L*TW_H;
 function twLayers(){let n=0;for(let m=1;m<=TW_N;m++)if((STARS[m]||0)>0)n++;return n}
@@ -24,7 +25,7 @@ function twBuild(){const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b
  const solid=new THREE.InstancedMesh(B,new THREE.MeshLambertMaterial({color:0xffffff}),n),win=new THREE.InstancedMesh(B,new THREE.MeshBasicMaterial({color:0x7fd0ff}),n),
   pil=new THREE.InstancedMesh(B,new THREE.MeshLambertMaterial({color:0x3b4250}),TW_N*4),slab=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,36),new THREE.MeshLambertMaterial({color:0x5a606b}),TW_N+1);
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color(),Y=new THREE.Vector3(0,1,0);let si=0,wi=0,pi=0,li=0;const slot={};let hi=-1;
- for(let L=0;L<TW_N;L++){const st=STARS[L+1]||0;if(st<=0)continue;hi=Math.max(hi,L);const R=twR(L),y=twY(L)+TW_H/2,w=2*Math.PI*R/TW_K;
+ for(let L=0;L<TW_N;L++){const st=twC(L+1);if(st<=0)continue;hi=Math.max(hi,L);const R=twR(L),y=twY(L)+TW_H/2,w=2*Math.PI*R/TW_K;
   for(let k=0;k<TW_K;k++){const a=k*Math.PI*2/TW_K;q.setFromAxisAngle(Y,a);
    m4.compose(v.set(Math.sin(a)*R,y,Math.cos(a)*R),q,sv.set(w*1.02,TW_H*.94,.34));solid.setMatrixAt(si,m4);col.setHex(TW_COL[st]).multiplyScalar(.92+((L*7+k*3)%5)*.025);solid.setColorAt(si,col);
    m4.compose(v.set(Math.sin(a)*(R+.18),y+.02,Math.cos(a)*(R+.18)),q,sv.set(w*.58,TW_H*.42,.04));win.setMatrixAt(wi,m4);
@@ -85,7 +86,7 @@ function twShow(done,fresh,launch){if(TWS)return;TWL=launch?{}:null;const L=twLa
   const Z=new THREE.Matrix4().makeScale(0,0,0);
   for(let k=0;k<TW_K;k++){const s=T.slot[T.fresh*TW_K+k];if(!s)continue;const mp=new THREE.Matrix4(),mw=new THREE.Matrix4();T.solid.getMatrixAt(s[0],mp);T.win.getMatrixAt(s[1],mw);T.cubes.push({s,mp,mw});T.solid.setMatrixAt(s[0],Z);T.win.setMatrixAt(s[1],Z)}
   T.solid.instanceMatrix.needsUpdate=T.win.instanceMatrix.needsUpdate=true;
-  T.hand=new THREE.Mesh(new THREE.BoxGeometry(.8,.4,.3),new THREE.MeshLambertMaterial({color:TW_COL[STARS[fresh]||1]}));T.sc.add(T.hand);T.hand.visible=false}
+  T.hand=new THREE.Mesh(new THREE.BoxGeometry(.8,.4,.3),new THREE.MeshLambertMaterial({color:TW_COL[twC(fresh)||1]}));T.sc.add(T.hand);T.hand.visible=false}
  /* المقاتل: منستعيره من المشهد ومنرجّعه بالآخر */
  const hi=T.hi;
  T.mid=T.fresh>=0&&T.fresh<hi; /* طابق بنص البرج (عدت مرحلة قديمة): المقاتل فوق، والطابق بيلمع وبيتبدّل لونه */
@@ -95,7 +96,7 @@ function twShow(done,fresh,launch){if(TWS)return;TWL=launch?{}:null;const L=twLa
  TWS=T;document.body.classList.add('inmenu','twon');$('ov').style.display='none';
  const o=document.createElement('div');o.id='twov';const left=TW_N-L;
  o.innerHTML='<h3>'+(T.fresh>=0?tl('🧱 طابق جديد بالبرج!','🧱 A new floor on the tower!'):tl('🗼 برج الانطلاق للقمر','🗼 Your launch tower to the Moon'))+'</h3><p>'+tl('البرج: ','Tower: ')+'<b>'+L+'</b> / '+TW_N+(left>0?tl(' · باقيلك '+left+' طابق لمنصة المركبة',' · '+left+' floors to the rocket pad'):tl(' · منصة المركبة جاهزة! يلّا عالقمر 🌕',' · The rocket pad is ready! Off to the Moon 🌕'))+'</p>'+
-  '<div class="twk"><span><i style="background:#9a958a"></i>★</span><span><i style="background:#d5dde6"></i>★★</span><span><i style="background:#ffc23a"></i>★★★</span></div><small>'+tl('كبسة عالشاشة للمتابعة','Tap to continue')+'</small>';
+  '<div class="twk"><span><i style="background:#9a958a"></i>★</span><span><i style="background:#d5dde6"></i>★★</span><span><i style="background:#ffc23a"></i>★★★</span>'+(NGP>0?'<span><i style="background:#8ff3ff"></i>💎</span>':'')+'</div><small>'+tl('كبسة عالشاشة للمتابعة','Tap to continue')+'</small>';
  document.body.appendChild(o);o.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(TWS&&TWS.t>.6)twEnd()});
  if(T.launch){o.classList.add('launch');o.innerHTML='<h3>'+tl('منصة الانطلاق جاهزة! 🌕','The launch pad is ready! 🌕')+'</h3><b class="cd"></b><small>'+tl('كبسة للتخطّي','Tap to skip')+'</small>';setTimeout(()=>{if(TWS===T)o.classList.add('on')},300)}
  else if(T.fresh>=0)setTimeout(()=>{if(TWS===T)o.classList.add('on')},T.cubes.length*160+2600);else o.classList.add('on');
@@ -104,7 +105,7 @@ function twPut(T,q,s){const a=s==null?q.mp:q.mp.clone().multiply(new THREE.Matri
  T.solid.setMatrixAt(q.s[0],a);T.win.setMatrixAt(q.s[1],b);T.solid.instanceMatrix.needsUpdate=T.win.instanceMatrix.needsUpdate=true}
 function twEnd(){const T=TWS;if(!T)return;
  for(const q of T.cubes)twPut(T,q); /* إذا تخطّاه بالنص: منكمّل الطابق دغري */
- if(T.fresh>=0){TWV[T.fresh+1]=STARS[T.fresh+1]||0;try{localStorage.setItem('mk_tw',JSON.stringify(TWV))}catch(e){}}
+ if(T.fresh>=0){TWV[T.fresh+1]=twC(T.fresh+1);try{localStorage.setItem('mk_tw',JSON.stringify(TWV))}catch(e){}}
  TWL=null;T.sc.remove(P);const pp=T.pp;P.position.copy(pp.pos);P.rotation.y=pp.ry;P.visible=pp.vis;if(pp.par)pp.par.add(P);
  TWS=null;document.body.classList.remove('twon');if(state!=='menu')document.body.classList.remove('inmenu');const o=$('twov');if(o)o.remove();
  T.sc.traverse(o=>{if(o.geometry&&o!==P&&!P.getObjectById(o.id))o.geometry.dispose()});if(T.done)T.done()}
@@ -128,7 +129,7 @@ function twTick(dt){const T=TWS;if(!T)return;T.t+=dt;const c=T.c,t=T.t,fy=T.mid?
 /* القمر بيضل بعيد ورا البرج (من جهة الكاميرا)، عالي بالسما */
 function twMoon(T){const c=T.c.position,a=Math.atan2(c.x,c.z)+.13;T.moon.position.set(-Math.sin(a)*1000,T.padY+330,-Math.cos(a)*1000);T.halo.position.copy(T.moon.position);T.moon.rotation.y+=.0005}
 /* بعد شاشة الفوز: إذا انضاف طابق أو صار لونه أحسن، منفرجيه قبل الحفرة */
-function twAfterWin(f){const s=STARS[mission]||0;
+function twAfterWin(f){const s=twC(mission);
  /* المرحلة 99: البرج كمل، المقاتل بيركب المركبة من فوقه وبتطير عالقمر */
  if(mission===TW_N&&UNL&&evacOK()){const go=()=>twShow(()=>twToSpace(),s>(TWV[mission]||0)?mission:null,true);try{pkShow(go)}catch(e){go()}return} /* بطاقة القدرة قبل مشهد الإطلاق */
 if(mission<=TW_N&&s>(TWV[mission]||0)&&!isTrain())twShow(()=>f(),mission);else f()}

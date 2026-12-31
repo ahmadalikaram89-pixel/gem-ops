@@ -45,21 +45,40 @@ function endScene(){state='ending';setScope(false);const u=P.userData;carOut(tru
  for(const id of ['heliB','carB','jetB','tankB','boatB'])sty(id,'display','none');document.body.classList.add('cine');
  en.forEach(e=>e.g.visible=false);EH.forEach(h=>h.m.visible=false);
  const face=Math.atan2(EARTH_DIR.x,EARTH_DIR.z);P.position.y=0;pjv=0;P.rotation.set(0,face,0);u.st=0;u.run=0;u.cr=u.cw=u.pr=u.air=0;u.climb=null;
- const ch=makeChair();ch.position.set(P.position.x-Math.sin(face)*.22,0,P.position.z-Math.cos(face)*.22);ch.rotation.y=face;scene.add(ch);END={t:0,ch,face};
+ const ch=makeChair();ch.position.set(P.position.x-Math.sin(face)*.22,0,P.position.z-Math.cos(face)*.22);ch.rotation.y=face;scene.add(ch);END={t:0,ch,face,fl:endFlag(face)};
  (u.guns||[]).forEach(q=>q&&(q.visible=false));u.gun.visible=false;u.flash.visible=false;if(u.wear)u.wear.g.visible=false;
  const S=u.sol;if(S&&ENDC){const C=S.ch>=0&&CHC[S.ch]&&CHC[S.ch].cl,cv=c=>C?C.f(c):c;for(const k in S.A)S.A[k].setEffectiveWeight(0);
   END.a1=S.mx.clipAction(cv(ENDC.SitDown));END.a1.setLoop(THREE.LoopOnce);END.a1.clampWhenFinished=true;END.a2=S.mx.clipAction(cv(ENDC.SitLaughX));END.a1.reset().setEffectiveWeight(1).play();u.endS=1}
  SND.win()}
-function endTick(dt){const E=END;E.t+=dt;const t=E.t,p=P.position,f=E.face,fx=Math.sin(f),fz=Math.cos(f);themeTick(dt);anim(P,dt,false);
+function endTick(dt){const E=END;E.t+=dt;const t=E.t,p=P.position,f=E.face,fx=Math.sin(f),fz=Math.cos(f);themeTick(dt);anim(P,dt,false);endFlagTick(E,dt);
  if(E.a2&&!E.l&&t>2.0){E.l=1;E.a2.reset().setEffectiveWeight(1).play();E.a1.crossFadeTo(E.a2,.8,false)}
  if(t<6.5)orbit(p.x,p.y+.9,p.z,3.5-t*.1,.14,f+.8-t*.17);
  else{const k=Math.min(1,(t-6.5)/3),e=k*k*(3-2*k),bd=2.2+1.2*e,cy=2.1+.5*e;cam.position.set(p.x-fx*bd+fz*.5,cy,p.z-fz*bd-fx*.5); /* من ورا وفوق: الروبوت تحت والأرض بالسما */
   cam.lookAt(p.x+fx*20,cy-2.2*(1-e)+.6*e,p.z+fz*20)}
  if(t>12.5&&!E.shown){E.shown=1;document.body.classList.remove('cine');
-  show(tl('🏆 انتصرت على الغزو الفضائي!','🏆 You defeated the alien invasion!'),
-   tl('🤖 الروبوت الذهبي خلّص المهمة الأخيرة\n🌍 الأرض بأمان… وهو قاعد يتفرّج عليها ويضحك 😂\n\n💎 خلّصت المراحل المية كلها!\nشكراً إنك لعبت هروب للقمر 🌕❤️',
-      '🤖 The Golden Robot finished the final mission\n🌍 Earth is safe… and he sits there watching it, laughing 😂\n\n💎 You finished all 100 levels!\nThanks for playing Moon Escape 🌕❤️'),
-   tl('🏠 القائمة الرئيسية','🏠 Main menu'),()=>{if(E.a1)E.a1.stop();if(E.a2)E.a2.stop();P.userData.endS=0;scene.remove(E.ch);state='menu';intro()})}}
+  const out=()=>{if(E.a1)E.a1.stop();if(E.a2)E.a2.stop();P.userData.endS=0;scene.remove(E.ch);if(E.fl)scene.remove(E.fl.g);state='menu'};
+  show(tl('🏆 انتصرت على الغزو الفضائي!','🏆 You defeated the alien invasion!'),endStats(),tl('🏠 القائمة الرئيسية','🏠 Main menu'),()=>{out();intro()});
+  const ng=$('ngbtn');if(ng)ng.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();out();ngStart()})}}
+/* علم القمر: بيطلع من الأرض جنب الكرسي وبيرفرف */
+function endFlag(face){const g=new THREE.Group(),c=document.createElement('canvas');c.width=128;c.height=80;const x=c.getContext('2d');
+ x.fillStyle='#14204a';x.fillRect(0,0,128,80);x.fillStyle='#ffc23a';x.fillRect(0,0,128,10);x.fillRect(0,70,128,10);x.beginPath();x.arc(64,40,19,0,6.283);x.fill();x.fillStyle='#14204a';x.beginPath();x.arc(73,34,16,0,6.283);x.fill();
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const geo=new THREE.PlaneGeometry(1.3,.8,14,6);geo.translate(.65,0,0);
+ const cl=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide}));cl.position.y=2.1;g.add(cl);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.6,8),new THREE.MeshLambertMaterial({color:0xd8dde4}));pole.position.y=1.3;g.add(pole);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshLambertMaterial({color:0xffc23a}));tip.position.y=2.62;g.add(tip);
+ const ya=face+.8-1.1+Math.PI+.45; /* ورا الروبوت من جهة الكاميرا (بنص لفّتها) لحتى يبيّن بالصورة */g.position.set(P.position.x+Math.sin(ya)*2.8,0,P.position.z+Math.cos(ya)*2.8);g.rotation.y=ya+Math.PI;g.scale.set(.85,.01,.85);scene.add(g);
+ return {g,cl,b:Float32Array.from(geo.attributes.position.array)}}
+function endFlagTick(E,dt){const F=E.fl;if(!F)return;const t=E.t,k=Math.min(1,t/1.2);F.g.scale.y=.85*(.01+.99*(1-Math.pow(1-k,3)));
+ const a=F.cl.geometry.attributes.position,b=F.b;for(let i=0;i<a.count;i++){const x=b[i*3];a.array[i*3+2]=Math.sin(x*4-t*5)*.09*x}a.needsUpdate=true;F.cl.geometry.computeVertexNormals()}
+/* شاشة النهاية: إحصائياتك كلها، وزر لعبة جديدة+ */
+function endStats(){let st=0;for(let m=1;m<=LV.length;m++)st+=STARS[m]||0;const fm=n=>Math.round(n).toLocaleString('en-US');
+ const row=(i,a,v)=>'<div class="esr"><i>'+i+'</i><span>'+a+'</span><b dir="ltr">'+v+'</b></div>';
+ return '<div class="estat"><p>'+tl('🤖 الروبوت الذهبي خلّص المهمة الأخيرة، والأرض بأمان… وهو قاعد يتفرّج عليها ويضحك 😂','🤖 The Golden Robot finished the final mission. Earth is safe… and he sits there watching it, laughing 😂')+'</p>'+
+  row('⭐',tl('النجوم','Stars'),st+' / '+LV.length*3)+row('💀',tl('الأعداء يلي قتلتهن','Enemies defeated'),fm(KILLS))+row('💵',tl('المصاري يلي جمعتها','Money earned'),fm(EARN))+
+  row('🗼',tl('طوابق البرج','Tower floors'),twLayers()+' / '+TW_N)+(NGP>0?row('💎',tl('لعبة جديدة+','New Game+'),NGP):'')+
+  '<p>'+tl('شكراً إنك لعبت هروب للقمر 🌕❤️','Thanks for playing Moon Escape 🌕❤️')+'</p>'+
+  '<button id="ngbtn">💎 '+tl('لعبة جديدة+ '+(NGP+1),'New Game+ '+(NGP+1))+'<small>'+tl('من المرحلة 1 · الأعداء أقوى · بتضل أسلحتك وقدراتك ومصاريك · طوابق البرج بتصير ألماس','From level 1 · stronger enemies · keep your weapons, perks and money · tower floors turn to diamond')+'</small></button></div>'}
+function ngStart(){NGP++;TOP=1;CUR=1;mission=1;UNL=false;save();state='menu';intro();toast('💎 '+tl('لعبة جديدة+ '+NGP+' بلّشت! الأعداء أقوى '+Math.round(Math.min(5,NGP)*20)+'%','New Game+ '+NGP+' started! Enemies are '+Math.round(Math.min(5,NGP)*20)+'% stronger'),4000)}
 /* تنظيف ذاكرة كرت الشاشة: كل شي انشال من المشهد مع بداية المرحلة منحرّر هيكله العظمي (تكستشر العظام)
    والأشكال اللي ما عاد حدا عم يستعملها. بلا هيك الذاكرة بتكبر مع كل مرحلة وبيتقل الموبايل */
 function gpuSweep(before){const on=new Set(),live=new Set();scene.traverse(o=>{on.add(o);if(o.geometry)live.add(o.geometry)});
@@ -117,7 +136,7 @@ function winHTML(c,g,t,up){const sr=starRows(),ns=sr.filter(r=>r[0]).length;STAR
 function winFx(){const on=[...document.querySelectorAll('#op .stars i')].map(i=>i.classList.contains('on'));on.forEach((o,i)=>{if(o)setTimeout(()=>{if(state!=='menu')tone(660+i*220,990+i*260,.16,.09,'triangle')},520+i*300)});
  for(const b of document.querySelectorAll('#op [data-cu]')){const s=b.dataset.cu,plus=s[0]==='+',n=+s.replace('+',''),t0=performance.now()+1150;b.textContent=(plus?'+':'')+0;
   const st=()=>{const k=clamp((performance.now()-t0)/700,0,1),e=1-Math.pow(1-k,3);b.textContent=(plus?'+':'')+Math.round(n*e);if(k<1&&b.isConnected)requestAnimationFrame(st)};requestAnimationFrame(st)}}
-function win(){MS.won=true;hqStop();setTimeout(()=>hqSay('e_win',false),1400);const RB=window._RB=recWin(Math.round(H.time));if(RB.length)setTimeout(()=>{if(!play('record',.9))SND.win()},900);if(DTH[mission]){delete DTH[mission];try{localStorage.setItem('mk_dth',JSON.stringify(DTH))}catch(e){}}const c=150*mission,g=3*mission,t=Math.round(H.time),bonus=Math.max(5,30-Math.floor(t/6));{const ns=starRows().filter(r=>r[0]).length;dayAdd('win',1);dayAdd('star3',ns===3?1:0);dayAdd('fast',MS.t<120+phExtra()?1:0);dayAdd('hp',MS.minHp>=.5?1:0)}cash+=Math.round(c*pkM('cash',.15));gold+=g+bonus;gems++;hud();const up=UNL=reqOk(mission);if(up)TOP=Math.max(TOP,mission+1);loadChar(up?chOf(mission+1):wantChar());if(up)TWCP=0;SND.win();setUV(false);toolUI();
+function win(){MS.won=true;hqStop();setTimeout(()=>hqSay('e_win',false),1400);const RB=window._RB=recWin(Math.round(H.time));if(RB.length)setTimeout(()=>{if(!play('record',.9))SND.win()},900);if(DTH[mission]){delete DTH[mission];try{localStorage.setItem('mk_dth',JSON.stringify(DTH))}catch(e){}}const c=150*mission,g=3*mission,t=Math.round(H.time),bonus=Math.max(5,30-Math.floor(t/6));{const ns=starRows().filter(r=>r[0]).length;dayAdd('win',1);dayAdd('star3',ns===3?1:0);dayAdd('fast',MS.t<120+phExtra()?1:0);dayAdd('hp',MS.minHp>=.5?1:0)}cash+=Math.round(c*pkM('cash',.15));gold+=g+bonus;gems++;hud();const up=UNL=reqOk(mission);if(up&&NGP>0)NGD[mission]=NGP;if(up)TOP=Math.max(TOP,mission+1);loadChar(up?chOf(mission+1):wantChar());if(up)TWCP=0;SND.win();setUV(false);toolUI();
  if(mission>=100&&ENDC){save();CG.call('game','gameplayStop');endScene();return}
  show('✅ '+tl('تمت المهمة ','Mission complete ')+mission,winHTML(c,g+bonus,t,up),up?'تابع للمرحلة التالية 🕳️':'عيد المرحلة 🔁',()=>twAfterWin(openPortal));winFx();save();offerShop(false);offerDouble(c,g+bonus);CG.call('game','gameplayStop');CG.call('game','happytime')}
 /* ===== الانتقال بين المراحل: حفرة ثم سقوط من السماء وفتح المظلة ===== */

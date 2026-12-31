@@ -22,7 +22,7 @@ const W=[{n:'مسدس',slot:0,r:.35,d:1,s:.02,lv:1,ic:'pistol',snd:0,m:'rev'},
  {n:'قاذف ثقيل',slot:2,r:.55,d:4,s:.03,lv:5,ic:'launcher',snd:2},
  {n:'قنّاصة بسكوب',slot:1,r:1.1,d:7,s:.004,lv:6,ic:'rifle',snd:0,m:'snp',zoom:2.6,range:46},
  {n:'قنّاصة ثقيلة',slot:1,r:1.5,d:12,s:.002,lv:7,ic:'rifle',snd:0,m:'awp',zoom:3.6,range:58}];
-const OWN=()=>W.map((w,i)=>i).filter(i=>W[i].lv<=Math.min(mission,LV.length)),nextW=()=>{const o=OWN();return o[(o.indexOf(wi)+1)%o.length]};
+const OWN=()=>W.map((w,i)=>i).filter(i=>W[i].lv<=Math.min(NGP>0?LV.length:mission,LV.length)) /* بلعبة جديدة+ بتضل كل الأسلحة معك */,nextW=()=>{const o=OWN();return o[(o.indexOf(wi)+1)%o.length]};
 let mission=1,cash=0,gold=0,state='menu',jumped=false,T=0,hp=100,wi=0,wmax=0,cd=0,fb=false,fx=0,fz=-1,base=null,plane=null,chute=null,spawnT=0,crateT=5,cb=null,shotT=9,birdT=2,covered=false,pjv=0;
 const en=[],bul=[],coins=[],crates=[],fxs=[],dead=[];
 /* ===== الترقيات: بتنشترى بين المهمات وبتنحفظ مع المصاري والدهب ===== */
@@ -39,6 +39,7 @@ let WR={own:['o0'],eq:{outfit:'o0'}};
 const wearOn=()=>Object.values(WR.eq).map(id=>WARD.find(w=>w.id===id)).filter(Boolean),wearArm=()=>wearOn().reduce((a,w)=>a+(w.arm||0),0),wearHp=()=>wearOn().reduce((a,w)=>a+(w.hp||0),0);
 /* ===== شروط فتح المرحلة الجاية: بتضل تلعب نفس المرحلة لحتى تجمع (من أول اللعبة) عدد جواهر ومصاري وأسلحة وقتلى ===== */
 let TOP=1,CUR=1,LG=0,KILLS=0,EARN=0,LC=0,UNL=false,HAS=false;
+let NGP=0,NGD={}; /* لعبة جديدة+: كم مرة خلّص اللعبة وبلّش من جديد، والمراحل يلي ربحها بهالدورة (طوابقها بتصير ألماس) */
 /* خزنة الجواهر: شغلات نادرة بتنشرى بالجواهر بس */
 let GV={own:[],eq:{}};
 /* القتال القريب: القبضة مع الكل، والعصاية والسيف بينشروا بالذهب */
@@ -54,7 +55,7 @@ let STARS={}; /* أحسن عدد نجوم بكل مرحلة */
 let CB=[];
 function chapBonus(){const got=[];for(let c=1;c<=10;c++){if(CB.includes(c))continue;let ok=true;for(let m=(c-1)*10+1;m<=c*10;m++)if((STARS[m]||0)<3){ok=false;break}
   if(ok){CB.push(c);const a=TOP;TOP=Math.min(LV.length,TOP+5);if(TOP>a)got.push([c,a+1,TOP])}}return got}
-try{const sv=JSON.parse(localStorage.getItem('mk_save'));if(sv){if(sv.gv&&sv.gv.own)GV={own:sv.gv.own,eq:sv.gv.eq||{}};if(sv.mel&&sv.mel.own){MEL={own:[...new Set(['fist',...sv.mel.own])],eq:sv.mel.eq||'fist'};if(!MW[MEL.eq]||!MEL.own.includes(MEL.eq))MEL.eq='fist'}cash=sv.cash|0;gold=sv.gold|0;Object.assign(U,sv.U);if(sv.wr&&sv.wr.own){WR={own:[...new Set(['o0',...sv.wr.own])],eq:Object.assign({outfit:'o0'},sv.wr.eq)}}TOP=Math.max(1,sv.top|0);CUR=Math.min(TOP,Math.max(1,sv.cur|0||TOP));HAS=true;LG=sv.gems|0;KILLS=sv.kills|0;EARN=sv.earn|0;if(sv.st&&typeof sv.st==='object')STARS=sv.st}if(Array.isArray(sv.cb))CB=sv.cb;}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem('mk_save'));if(sv){if(sv.gv&&sv.gv.own)GV={own:sv.gv.own,eq:sv.gv.eq||{}};if(sv.mel&&sv.mel.own){MEL={own:[...new Set(['fist',...sv.mel.own])],eq:sv.mel.eq||'fist'};if(!MW[MEL.eq]||!MEL.own.includes(MEL.eq))MEL.eq='fist'}cash=sv.cash|0;NGP=sv.ng|0;NGD=sv.ngd||{};gold=sv.gold|0;Object.assign(U,sv.U);if(sv.wr&&sv.wr.own){WR={own:[...new Set(['o0',...sv.wr.own])],eq:Object.assign({outfit:'o0'},sv.wr.eq)}}TOP=Math.max(1,sv.top|0);CUR=Math.min(TOP,Math.max(1,sv.cur|0||TOP));HAS=true;LG=sv.gems|0;KILLS=sv.kills|0;EARN=sv.earn|0;if(sv.st&&typeof sv.st==='object')STARS=sv.st}if(Array.isArray(sv.cb))CB=sv.cb;}catch(e){}
 LC=cash;
 /* ===== مهمة اليوم: وحدة كل يوم بالتاريخ المحلي، جايزتها ذهب وكاش، وكل ما تكمّل أيام ورا بعض بتكبر الجايزة ===== */
 const DAYK={kill:['☠️ اقتل %n عدو','☠️ Kill %n enemies',n=>25+n*5],win:['🏁 خلّص %n مراحل','🏁 Complete %n levels',n=>2+(n>2)],star3:['⭐ خلّص مرحلة بـ3 نجوم','⭐ Finish a level with 3 stars',()=>1],
@@ -98,7 +99,7 @@ function dayUI(){const el=$('iday');if(!el||!DAY)return;el.dir=LANG==='en'?'ltr'
 /* نص المقدمة المتحرّك لازم يخلص فوق الأزرار وبطاقة مهمة اليوم، مهما كان طولها */
 function crawlFit(){const ib=document.querySelector('#intro .ibtns'),cr=document.querySelector('#intro .icrawl');if(!ib||!cr||$('intro').style.display==='none')return;const t=ib.getBoundingClientRect().top;if(t>0)cr.style.bottom=Math.max(0,innerHeight-t+10)+'px'}
 addEventListener('resize',()=>setTimeout(crawlFit,400));
-function save(){try{localStorage.setItem('mk_save',JSON.stringify({cash,gold,U,wr:WR,gv:GV,top:TOP,gems:typeof gems==='number'?gems:LG,kills:KILLS,earn:EARN,cur:mission,st:STARS,cb:CB,mel:MEL}))}catch(e){}}
+function save(){try{localStorage.setItem('mk_save',JSON.stringify({cash,gold,U,wr:WR,gv:GV,top:TOP,gems:typeof gems==='number'?gems:LG,kills:KILLS,earn:EARN,cur:mission,st:STARS,cb:CB,mel:MEL,ng:NGP,ngd:NGD}))}catch(e){}}
 /* شرط كل مرحلة لتنفتح يلي بعدها (بدل معادلة الجواهر والمصاري والقتلى). MS = إحصاءات المهمة الحالية */
 let MS={k:{},rush:0,snipFar:0,stealth:0,boss:0,t:0,minHp:1,won:false};
 const GOALS=[{t:'دمّر القاعدة ولاقي الجوهرة 💎',n:1,v:()=>MS.won?1:0},
@@ -1048,7 +1049,7 @@ const TINT={rush:0x4a4a52,snip:0x5f7a45};let SNIPHINT=0,RUSHHINT=0;
 const fieldKind=i=>mission===3&&i>=1&&i<=2?'rush':mission===6&&i<=2?'snip':mission>=2&&i===0?'snip':mission>=2&&i===1?'rush':mission>=4&&i===2?'rush':'field';
 /* بعد المرحلة 40 الأعداء بيضلّو يقوّو شوي شوي (كانوا يوقفو، واللاعب بيقوى بالقدرات والترقيات): k لكل مرحلة، لحد المرحلة 100 */
 function LATE(k){return 1+k*Math.max(0,Math.min(60,mission-40))}
-function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='rush'||kind==='snip'?1:kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);g.userData.kind=kind;const e={g,w,kind:kind||'yard',hp:(3+Math.floor(ML()/2))*LATE(.01),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
+function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='rush'||kind==='snip'?1:kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);g.userData.kind=kind;const e={g,w,kind:kind||'yard',hp:(3+Math.floor(ML()/2))*LATE(.01)*NGM(),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
  if(kind==='guard'){const q=POSTS[slot];g.position.set(q[0],FH,q[1]);e.wc=FW[q[2]]}
  else if(kind==='field'||kind==='rush'){let x,z,i=0;do{x=rnd(-30,30);z=rnd(-12,2)}while(!free(x,z,.8)&&++i<80);g.position.set(x,0,z)}
  else if(kind==='snip'){let x,z,i=0;do{x=(Math.random()<.5?-1:1)*rnd(16,32);z=rnd(-15,-4)}while(!free(x,z,.8)&&++i<120);g.position.set(x,0,z)}
@@ -1087,7 +1088,8 @@ let AIT=0,COVHINT=0,SNMHINT=0,PSHOT=-9,ALT=-9,NADT=-9,PSTILL={x:0,z:0,t:0};
 /* ===== توازن الصعوبة =====
    ضرر طلقة العدو بيطلع شوي شوي مع المراحل (3.6 بالأولى، 7 من حوالي المرحلة 27). وإذا متت أكتر من مرة بنفس المرحلة منخفّف 12% كل مرة (لحد 36%) */
 let ARMR=0,LHURT=-9,RHP=0,DTH={};try{DTH=JSON.parse(localStorage.getItem('mk_dth')||'{}')}catch(e){}
-const EDM=()=>1-Math.min(.36,Math.max(0,((DTH[mission]||0)-1))*.12),EDMG=()=>(3.5+Math.min(3.5,ML()*.13)+3*(LATE(.0167)-1))*EDM()*(mission===2?.85:mission===3?.78:1) /* المرحلتين 2 و3: كانوا قفزة صعبة بعد الأولى (فحص بلاعب آلي) */;
+const NGM=()=>1+.2*Math.min(5,NGP); /* لعبة جديدة+: كل دورة الأعداء أقوى 20% */
+const EDM=()=>1-Math.min(.36,Math.max(0,((DTH[mission]||0)-1))*.12),EDMG=()=>(3.5+Math.min(3.5,ML()*.13)+3*(LATE(.0167)-1))*EDM()*(mission===2?.85:mission===3?.78:1)*NGM() /* المرحلتين 2 و3: كانوا قفزة صعبة بعد الأولى (فحص بلاعب آلي) */;
 /* الدرع 🦺: بيمتص 70% من الطلقة لحد ما يخلص (50 نقطة) */
 function pHit(v){if(ARMR>0){const a=Math.min(ARMR,v*.7);ARMR-=a;v-=a;play('armor',.5,rnd(.9,1.15));if(ARMR<=0)toast(tl('🦺 الدرع انكسر!','🦺 Armor broken!'),1500)}hp-=v}
 const VESTS=[];
@@ -3343,21 +3345,40 @@ function endScene(){state='ending';setScope(false);const u=P.userData;carOut(tru
  for(const id of ['heliB','carB','jetB','tankB','boatB'])sty(id,'display','none');document.body.classList.add('cine');
  en.forEach(e=>e.g.visible=false);EH.forEach(h=>h.m.visible=false);
  const face=Math.atan2(EARTH_DIR.x,EARTH_DIR.z);P.position.y=0;pjv=0;P.rotation.set(0,face,0);u.st=0;u.run=0;u.cr=u.cw=u.pr=u.air=0;u.climb=null;
- const ch=makeChair();ch.position.set(P.position.x-Math.sin(face)*.22,0,P.position.z-Math.cos(face)*.22);ch.rotation.y=face;scene.add(ch);END={t:0,ch,face};
+ const ch=makeChair();ch.position.set(P.position.x-Math.sin(face)*.22,0,P.position.z-Math.cos(face)*.22);ch.rotation.y=face;scene.add(ch);END={t:0,ch,face,fl:endFlag(face)};
  (u.guns||[]).forEach(q=>q&&(q.visible=false));u.gun.visible=false;u.flash.visible=false;if(u.wear)u.wear.g.visible=false;
  const S=u.sol;if(S&&ENDC){const C=S.ch>=0&&CHC[S.ch]&&CHC[S.ch].cl,cv=c=>C?C.f(c):c;for(const k in S.A)S.A[k].setEffectiveWeight(0);
   END.a1=S.mx.clipAction(cv(ENDC.SitDown));END.a1.setLoop(THREE.LoopOnce);END.a1.clampWhenFinished=true;END.a2=S.mx.clipAction(cv(ENDC.SitLaughX));END.a1.reset().setEffectiveWeight(1).play();u.endS=1}
  SND.win()}
-function endTick(dt){const E=END;E.t+=dt;const t=E.t,p=P.position,f=E.face,fx=Math.sin(f),fz=Math.cos(f);themeTick(dt);anim(P,dt,false);
+function endTick(dt){const E=END;E.t+=dt;const t=E.t,p=P.position,f=E.face,fx=Math.sin(f),fz=Math.cos(f);themeTick(dt);anim(P,dt,false);endFlagTick(E,dt);
  if(E.a2&&!E.l&&t>2.0){E.l=1;E.a2.reset().setEffectiveWeight(1).play();E.a1.crossFadeTo(E.a2,.8,false)}
  if(t<6.5)orbit(p.x,p.y+.9,p.z,3.5-t*.1,.14,f+.8-t*.17);
  else{const k=Math.min(1,(t-6.5)/3),e=k*k*(3-2*k),bd=2.2+1.2*e,cy=2.1+.5*e;cam.position.set(p.x-fx*bd+fz*.5,cy,p.z-fz*bd-fx*.5); /* من ورا وفوق: الروبوت تحت والأرض بالسما */
   cam.lookAt(p.x+fx*20,cy-2.2*(1-e)+.6*e,p.z+fz*20)}
  if(t>12.5&&!E.shown){E.shown=1;document.body.classList.remove('cine');
-  show(tl('🏆 انتصرت على الغزو الفضائي!','🏆 You defeated the alien invasion!'),
-   tl('🤖 الروبوت الذهبي خلّص المهمة الأخيرة\n🌍 الأرض بأمان… وهو قاعد يتفرّج عليها ويضحك 😂\n\n💎 خلّصت المراحل المية كلها!\nشكراً إنك لعبت هروب للقمر 🌕❤️',
-      '🤖 The Golden Robot finished the final mission\n🌍 Earth is safe… and he sits there watching it, laughing 😂\n\n💎 You finished all 100 levels!\nThanks for playing Moon Escape 🌕❤️'),
-   tl('🏠 القائمة الرئيسية','🏠 Main menu'),()=>{if(E.a1)E.a1.stop();if(E.a2)E.a2.stop();P.userData.endS=0;scene.remove(E.ch);state='menu';intro()})}}
+  const out=()=>{if(E.a1)E.a1.stop();if(E.a2)E.a2.stop();P.userData.endS=0;scene.remove(E.ch);if(E.fl)scene.remove(E.fl.g);state='menu'};
+  show(tl('🏆 انتصرت على الغزو الفضائي!','🏆 You defeated the alien invasion!'),endStats(),tl('🏠 القائمة الرئيسية','🏠 Main menu'),()=>{out();intro()});
+  const ng=$('ngbtn');if(ng)ng.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();out();ngStart()})}}
+/* علم القمر: بيطلع من الأرض جنب الكرسي وبيرفرف */
+function endFlag(face){const g=new THREE.Group(),c=document.createElement('canvas');c.width=128;c.height=80;const x=c.getContext('2d');
+ x.fillStyle='#14204a';x.fillRect(0,0,128,80);x.fillStyle='#ffc23a';x.fillRect(0,0,128,10);x.fillRect(0,70,128,10);x.beginPath();x.arc(64,40,19,0,6.283);x.fill();x.fillStyle='#14204a';x.beginPath();x.arc(73,34,16,0,6.283);x.fill();
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const geo=new THREE.PlaneGeometry(1.3,.8,14,6);geo.translate(.65,0,0);
+ const cl=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide}));cl.position.y=2.1;g.add(cl);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.6,8),new THREE.MeshLambertMaterial({color:0xd8dde4}));pole.position.y=1.3;g.add(pole);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshLambertMaterial({color:0xffc23a}));tip.position.y=2.62;g.add(tip);
+ const ya=face+.8-1.1+Math.PI+.45; /* ورا الروبوت من جهة الكاميرا (بنص لفّتها) لحتى يبيّن بالصورة */g.position.set(P.position.x+Math.sin(ya)*2.8,0,P.position.z+Math.cos(ya)*2.8);g.rotation.y=ya+Math.PI;g.scale.set(.85,.01,.85);scene.add(g);
+ return {g,cl,b:Float32Array.from(geo.attributes.position.array)}}
+function endFlagTick(E,dt){const F=E.fl;if(!F)return;const t=E.t,k=Math.min(1,t/1.2);F.g.scale.y=.85*(.01+.99*(1-Math.pow(1-k,3)));
+ const a=F.cl.geometry.attributes.position,b=F.b;for(let i=0;i<a.count;i++){const x=b[i*3];a.array[i*3+2]=Math.sin(x*4-t*5)*.09*x}a.needsUpdate=true;F.cl.geometry.computeVertexNormals()}
+/* شاشة النهاية: إحصائياتك كلها، وزر لعبة جديدة+ */
+function endStats(){let st=0;for(let m=1;m<=LV.length;m++)st+=STARS[m]||0;const fm=n=>Math.round(n).toLocaleString('en-US');
+ const row=(i,a,v)=>'<div class="esr"><i>'+i+'</i><span>'+a+'</span><b dir="ltr">'+v+'</b></div>';
+ return '<div class="estat"><p>'+tl('🤖 الروبوت الذهبي خلّص المهمة الأخيرة، والأرض بأمان… وهو قاعد يتفرّج عليها ويضحك 😂','🤖 The Golden Robot finished the final mission. Earth is safe… and he sits there watching it, laughing 😂')+'</p>'+
+  row('⭐',tl('النجوم','Stars'),st+' / '+LV.length*3)+row('💀',tl('الأعداء يلي قتلتهن','Enemies defeated'),fm(KILLS))+row('💵',tl('المصاري يلي جمعتها','Money earned'),fm(EARN))+
+  row('🗼',tl('طوابق البرج','Tower floors'),twLayers()+' / '+TW_N)+(NGP>0?row('💎',tl('لعبة جديدة+','New Game+'),NGP):'')+
+  '<p>'+tl('شكراً إنك لعبت هروب للقمر 🌕❤️','Thanks for playing Moon Escape 🌕❤️')+'</p>'+
+  '<button id="ngbtn">💎 '+tl('لعبة جديدة+ '+(NGP+1),'New Game+ '+(NGP+1))+'<small>'+tl('من المرحلة 1 · الأعداء أقوى · بتضل أسلحتك وقدراتك ومصاريك · طوابق البرج بتصير ألماس','From level 1 · stronger enemies · keep your weapons, perks and money · tower floors turn to diamond')+'</small></button></div>'}
+function ngStart(){NGP++;TOP=1;CUR=1;mission=1;UNL=false;save();state='menu';intro();toast('💎 '+tl('لعبة جديدة+ '+NGP+' بلّشت! الأعداء أقوى '+Math.round(Math.min(5,NGP)*20)+'%','New Game+ '+NGP+' started! Enemies are '+Math.round(Math.min(5,NGP)*20)+'% stronger'),4000)}
 /* تنظيف ذاكرة كرت الشاشة: كل شي انشال من المشهد مع بداية المرحلة منحرّر هيكله العظمي (تكستشر العظام)
    والأشكال اللي ما عاد حدا عم يستعملها. بلا هيك الذاكرة بتكبر مع كل مرحلة وبيتقل الموبايل */
 function gpuSweep(before){const on=new Set(),live=new Set();scene.traverse(o=>{on.add(o);if(o.geometry)live.add(o.geometry)});
@@ -3415,7 +3436,7 @@ function winHTML(c,g,t,up){const sr=starRows(),ns=sr.filter(r=>r[0]).length;STAR
 function winFx(){const on=[...document.querySelectorAll('#op .stars i')].map(i=>i.classList.contains('on'));on.forEach((o,i)=>{if(o)setTimeout(()=>{if(state!=='menu')tone(660+i*220,990+i*260,.16,.09,'triangle')},520+i*300)});
  for(const b of document.querySelectorAll('#op [data-cu]')){const s=b.dataset.cu,plus=s[0]==='+',n=+s.replace('+',''),t0=performance.now()+1150;b.textContent=(plus?'+':'')+0;
   const st=()=>{const k=clamp((performance.now()-t0)/700,0,1),e=1-Math.pow(1-k,3);b.textContent=(plus?'+':'')+Math.round(n*e);if(k<1&&b.isConnected)requestAnimationFrame(st)};requestAnimationFrame(st)}}
-function win(){MS.won=true;hqStop();setTimeout(()=>hqSay('e_win',false),1400);const RB=window._RB=recWin(Math.round(H.time));if(RB.length)setTimeout(()=>{if(!play('record',.9))SND.win()},900);if(DTH[mission]){delete DTH[mission];try{localStorage.setItem('mk_dth',JSON.stringify(DTH))}catch(e){}}const c=150*mission,g=3*mission,t=Math.round(H.time),bonus=Math.max(5,30-Math.floor(t/6));{const ns=starRows().filter(r=>r[0]).length;dayAdd('win',1);dayAdd('star3',ns===3?1:0);dayAdd('fast',MS.t<120+phExtra()?1:0);dayAdd('hp',MS.minHp>=.5?1:0)}cash+=Math.round(c*pkM('cash',.15));gold+=g+bonus;gems++;hud();const up=UNL=reqOk(mission);if(up)TOP=Math.max(TOP,mission+1);loadChar(up?chOf(mission+1):wantChar());if(up)TWCP=0;SND.win();setUV(false);toolUI();
+function win(){MS.won=true;hqStop();setTimeout(()=>hqSay('e_win',false),1400);const RB=window._RB=recWin(Math.round(H.time));if(RB.length)setTimeout(()=>{if(!play('record',.9))SND.win()},900);if(DTH[mission]){delete DTH[mission];try{localStorage.setItem('mk_dth',JSON.stringify(DTH))}catch(e){}}const c=150*mission,g=3*mission,t=Math.round(H.time),bonus=Math.max(5,30-Math.floor(t/6));{const ns=starRows().filter(r=>r[0]).length;dayAdd('win',1);dayAdd('star3',ns===3?1:0);dayAdd('fast',MS.t<120+phExtra()?1:0);dayAdd('hp',MS.minHp>=.5?1:0)}cash+=Math.round(c*pkM('cash',.15));gold+=g+bonus;gems++;hud();const up=UNL=reqOk(mission);if(up&&NGP>0)NGD[mission]=NGP;if(up)TOP=Math.max(TOP,mission+1);loadChar(up?chOf(mission+1):wantChar());if(up)TWCP=0;SND.win();setUV(false);toolUI();
  if(mission>=100&&ENDC){save();CG.call('game','gameplayStop');endScene();return}
  show('✅ '+tl('تمت المهمة ','Mission complete ')+mission,winHTML(c,g+bonus,t,up),up?'تابع للمرحلة التالية 🕳️':'عيد المرحلة 🔁',()=>twAfterWin(openPortal));winFx();save();offerShop(false);offerDouble(c,g+bonus);CG.call('game','gameplayStop');CG.call('game','happytime')}
 /* ===== الانتقال بين المراحل: حفرة ثم سقوط من السماء وفتح المظلة ===== */
@@ -4187,7 +4208,7 @@ function keysShow(ms){const k=$('keys');const r=(a,b)=>'<div><kbd'+({'✕':' cla
  k.style.display='flex';clearTimeout(k._t);if(ms)k._t=setTimeout(()=>k.style.display='none',ms)}
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='?'||e.key==='F1'){e.preventDefault();const k=$('keys');if(k.style.display==='flex')k.style.display='none';else keysShow()}else if(e.key==='Escape')$('keys').style.display='none'});
 /* شاشة البداية */
-function intro(){window.GAME_UP=1;document.body.classList.add('inmenu');const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';
+function intro(){window.GAME_UP=1;document.body.classList.add('inmenu');const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';if(NGP>0)$('iplay').textContent+=' · 💎+'+NGP;
  $('inew').style.display=cont?'':'none';$('ishop').style.display=HAS?'':'none';$('imap').style.display=$('irec').style.display=HAS?'':'none';if($('itw'))$('itw').style.display=HAS?'':'none';hide();$('intro').style.display='block';dayLoad();dayUI();menuV2();menuNight();if(!window.CINE0){window.CINE0=1;try{cineStart()}catch(e){console.warn('cine',e);cineEnd()}}}
 /* الشاشة الرئيسية الجديدة: العنوان فوق، زر كبير تحت، والباقي أيقونات صغيرة؛ مهمات اليوم والهدية بنافذة صغيرة */
 function menuV2(){const it=$('intro');if(!it.classList.contains('v2')){it.classList.add('v2');const bar=document.querySelector('#intro .ibtns>div:last-child');bar.id='ibar';
@@ -4233,7 +4254,8 @@ requestAnimationFrame(loop);
    بيطلع بعد شاشة الفوز إذا انضاف طابق أو صار أحسن، ومن زر 🗼 بالشاشة الرئيسية ===== */
 var TWS=null;
 let TWV={};try{TWV=JSON.parse(localStorage.getItem('mk_tw')||'{}')||{}}catch(e){TWV={}}
-const TW_N=99,TW_H=.5,TW_B=.9,TW_K=12,TW_COL=[0x000000,0x9a958a,0xd5dde6,0xffc23a];
+const TW_N=99,TW_H=.5,TW_B=.9,TW_K=12,TW_COL=[0x000000,0x9a958a,0xd5dde6,0xffc23a,0x8ff3ff];
+const twC=m=>(STARS[m]||0)>0&&NGD[m]?4:(STARS[m]||0); /* لون الطابق: نجوم المرحلة، أو ألماس إذا ربحتها بلعبة جديدة+ */
 const twR=L=>[4.3,3.6,2.95][Math.min(2,Math.floor(L/33))]-(L%33)/33*.35; /* نص قطر الطابق: بيضيق شوي، وكل 33 طابق درجة */
 const twY=L=>TW_B+L*TW_H;
 function twLayers(){let n=0;for(let m=1;m<=TW_N;m++)if((STARS[m]||0)>0)n++;return n}
@@ -4253,7 +4275,7 @@ function twBuild(){const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b
  const solid=new THREE.InstancedMesh(B,new THREE.MeshLambertMaterial({color:0xffffff}),n),win=new THREE.InstancedMesh(B,new THREE.MeshBasicMaterial({color:0x7fd0ff}),n),
   pil=new THREE.InstancedMesh(B,new THREE.MeshLambertMaterial({color:0x3b4250}),TW_N*4),slab=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,36),new THREE.MeshLambertMaterial({color:0x5a606b}),TW_N+1);
  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sv=new THREE.Vector3(),col=new THREE.Color(),Y=new THREE.Vector3(0,1,0);let si=0,wi=0,pi=0,li=0;const slot={};let hi=-1;
- for(let L=0;L<TW_N;L++){const st=STARS[L+1]||0;if(st<=0)continue;hi=Math.max(hi,L);const R=twR(L),y=twY(L)+TW_H/2,w=2*Math.PI*R/TW_K;
+ for(let L=0;L<TW_N;L++){const st=twC(L+1);if(st<=0)continue;hi=Math.max(hi,L);const R=twR(L),y=twY(L)+TW_H/2,w=2*Math.PI*R/TW_K;
   for(let k=0;k<TW_K;k++){const a=k*Math.PI*2/TW_K;q.setFromAxisAngle(Y,a);
    m4.compose(v.set(Math.sin(a)*R,y,Math.cos(a)*R),q,sv.set(w*1.02,TW_H*.94,.34));solid.setMatrixAt(si,m4);col.setHex(TW_COL[st]).multiplyScalar(.92+((L*7+k*3)%5)*.025);solid.setColorAt(si,col);
    m4.compose(v.set(Math.sin(a)*(R+.18),y+.02,Math.cos(a)*(R+.18)),q,sv.set(w*.58,TW_H*.42,.04));win.setMatrixAt(wi,m4);
@@ -4314,7 +4336,7 @@ function twShow(done,fresh,launch){if(TWS)return;TWL=launch?{}:null;const L=twLa
   const Z=new THREE.Matrix4().makeScale(0,0,0);
   for(let k=0;k<TW_K;k++){const s=T.slot[T.fresh*TW_K+k];if(!s)continue;const mp=new THREE.Matrix4(),mw=new THREE.Matrix4();T.solid.getMatrixAt(s[0],mp);T.win.getMatrixAt(s[1],mw);T.cubes.push({s,mp,mw});T.solid.setMatrixAt(s[0],Z);T.win.setMatrixAt(s[1],Z)}
   T.solid.instanceMatrix.needsUpdate=T.win.instanceMatrix.needsUpdate=true;
-  T.hand=new THREE.Mesh(new THREE.BoxGeometry(.8,.4,.3),new THREE.MeshLambertMaterial({color:TW_COL[STARS[fresh]||1]}));T.sc.add(T.hand);T.hand.visible=false}
+  T.hand=new THREE.Mesh(new THREE.BoxGeometry(.8,.4,.3),new THREE.MeshLambertMaterial({color:TW_COL[twC(fresh)||1]}));T.sc.add(T.hand);T.hand.visible=false}
  /* المقاتل: منستعيره من المشهد ومنرجّعه بالآخر */
  const hi=T.hi;
  T.mid=T.fresh>=0&&T.fresh<hi; /* طابق بنص البرج (عدت مرحلة قديمة): المقاتل فوق، والطابق بيلمع وبيتبدّل لونه */
@@ -4324,7 +4346,7 @@ function twShow(done,fresh,launch){if(TWS)return;TWL=launch?{}:null;const L=twLa
  TWS=T;document.body.classList.add('inmenu','twon');$('ov').style.display='none';
  const o=document.createElement('div');o.id='twov';const left=TW_N-L;
  o.innerHTML='<h3>'+(T.fresh>=0?tl('🧱 طابق جديد بالبرج!','🧱 A new floor on the tower!'):tl('🗼 برج الانطلاق للقمر','🗼 Your launch tower to the Moon'))+'</h3><p>'+tl('البرج: ','Tower: ')+'<b>'+L+'</b> / '+TW_N+(left>0?tl(' · باقيلك '+left+' طابق لمنصة المركبة',' · '+left+' floors to the rocket pad'):tl(' · منصة المركبة جاهزة! يلّا عالقمر 🌕',' · The rocket pad is ready! Off to the Moon 🌕'))+'</p>'+
-  '<div class="twk"><span><i style="background:#9a958a"></i>★</span><span><i style="background:#d5dde6"></i>★★</span><span><i style="background:#ffc23a"></i>★★★</span></div><small>'+tl('كبسة عالشاشة للمتابعة','Tap to continue')+'</small>';
+  '<div class="twk"><span><i style="background:#9a958a"></i>★</span><span><i style="background:#d5dde6"></i>★★</span><span><i style="background:#ffc23a"></i>★★★</span>'+(NGP>0?'<span><i style="background:#8ff3ff"></i>💎</span>':'')+'</div><small>'+tl('كبسة عالشاشة للمتابعة','Tap to continue')+'</small>';
  document.body.appendChild(o);o.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(TWS&&TWS.t>.6)twEnd()});
  if(T.launch){o.classList.add('launch');o.innerHTML='<h3>'+tl('منصة الانطلاق جاهزة! 🌕','The launch pad is ready! 🌕')+'</h3><b class="cd"></b><small>'+tl('كبسة للتخطّي','Tap to skip')+'</small>';setTimeout(()=>{if(TWS===T)o.classList.add('on')},300)}
  else if(T.fresh>=0)setTimeout(()=>{if(TWS===T)o.classList.add('on')},T.cubes.length*160+2600);else o.classList.add('on');
@@ -4333,7 +4355,7 @@ function twPut(T,q,s){const a=s==null?q.mp:q.mp.clone().multiply(new THREE.Matri
  T.solid.setMatrixAt(q.s[0],a);T.win.setMatrixAt(q.s[1],b);T.solid.instanceMatrix.needsUpdate=T.win.instanceMatrix.needsUpdate=true}
 function twEnd(){const T=TWS;if(!T)return;
  for(const q of T.cubes)twPut(T,q); /* إذا تخطّاه بالنص: منكمّل الطابق دغري */
- if(T.fresh>=0){TWV[T.fresh+1]=STARS[T.fresh+1]||0;try{localStorage.setItem('mk_tw',JSON.stringify(TWV))}catch(e){}}
+ if(T.fresh>=0){TWV[T.fresh+1]=twC(T.fresh+1);try{localStorage.setItem('mk_tw',JSON.stringify(TWV))}catch(e){}}
  TWL=null;T.sc.remove(P);const pp=T.pp;P.position.copy(pp.pos);P.rotation.y=pp.ry;P.visible=pp.vis;if(pp.par)pp.par.add(P);
  TWS=null;document.body.classList.remove('twon');if(state!=='menu')document.body.classList.remove('inmenu');const o=$('twov');if(o)o.remove();
  T.sc.traverse(o=>{if(o.geometry&&o!==P&&!P.getObjectById(o.id))o.geometry.dispose()});if(T.done)T.done()}
@@ -4357,7 +4379,7 @@ function twTick(dt){const T=TWS;if(!T)return;T.t+=dt;const c=T.c,t=T.t,fy=T.mid?
 /* القمر بيضل بعيد ورا البرج (من جهة الكاميرا)، عالي بالسما */
 function twMoon(T){const c=T.c.position,a=Math.atan2(c.x,c.z)+.13;T.moon.position.set(-Math.sin(a)*1000,T.padY+330,-Math.cos(a)*1000);T.halo.position.copy(T.moon.position);T.moon.rotation.y+=.0005}
 /* بعد شاشة الفوز: إذا انضاف طابق أو صار لونه أحسن، منفرجيه قبل الحفرة */
-function twAfterWin(f){const s=STARS[mission]||0;
+function twAfterWin(f){const s=twC(mission);
  /* المرحلة 99: البرج كمل، المقاتل بيركب المركبة من فوقه وبتطير عالقمر */
  if(mission===TW_N&&UNL&&evacOK()){const go=()=>twShow(()=>twToSpace(),s>(TWV[mission]||0)?mission:null,true);try{pkShow(go)}catch(e){go()}return} /* بطاقة القدرة قبل مشهد الإطلاق */
 if(mission<=TW_N&&s>(TWV[mission]||0)&&!isTrain())twShow(()=>f(),mission);else f()}

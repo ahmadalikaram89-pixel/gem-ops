@@ -22,7 +22,7 @@ const W=[{n:'مسدس',slot:0,r:.35,d:1,s:.02,lv:1,ic:'pistol',snd:0,m:'rev'},
  {n:'قاذف ثقيل',slot:2,r:.55,d:4,s:.03,lv:5,ic:'launcher',snd:2},
  {n:'قنّاصة بسكوب',slot:1,r:1.1,d:7,s:.004,lv:6,ic:'rifle',snd:0,m:'snp',zoom:2.6,range:46},
  {n:'قنّاصة ثقيلة',slot:1,r:1.5,d:12,s:.002,lv:7,ic:'rifle',snd:0,m:'awp',zoom:3.6,range:58}];
-const OWN=()=>W.map((w,i)=>i).filter(i=>W[i].lv<=Math.min(mission,LV.length)),nextW=()=>{const o=OWN();return o[(o.indexOf(wi)+1)%o.length]};
+const OWN=()=>W.map((w,i)=>i).filter(i=>W[i].lv<=Math.min(NGP>0?LV.length:mission,LV.length)) /* بلعبة جديدة+ بتضل كل الأسلحة معك */,nextW=()=>{const o=OWN();return o[(o.indexOf(wi)+1)%o.length]};
 let mission=1,cash=0,gold=0,state='menu',jumped=false,T=0,hp=100,wi=0,wmax=0,cd=0,fb=false,fx=0,fz=-1,base=null,plane=null,chute=null,spawnT=0,crateT=5,cb=null,shotT=9,birdT=2,covered=false,pjv=0;
 const en=[],bul=[],coins=[],crates=[],fxs=[],dead=[];
 /* ===== الترقيات: بتنشترى بين المهمات وبتنحفظ مع المصاري والدهب ===== */
@@ -39,6 +39,7 @@ let WR={own:['o0'],eq:{outfit:'o0'}};
 const wearOn=()=>Object.values(WR.eq).map(id=>WARD.find(w=>w.id===id)).filter(Boolean),wearArm=()=>wearOn().reduce((a,w)=>a+(w.arm||0),0),wearHp=()=>wearOn().reduce((a,w)=>a+(w.hp||0),0);
 /* ===== شروط فتح المرحلة الجاية: بتضل تلعب نفس المرحلة لحتى تجمع (من أول اللعبة) عدد جواهر ومصاري وأسلحة وقتلى ===== */
 let TOP=1,CUR=1,LG=0,KILLS=0,EARN=0,LC=0,UNL=false,HAS=false;
+let NGP=0,NGD={}; /* لعبة جديدة+: كم مرة خلّص اللعبة وبلّش من جديد، والمراحل يلي ربحها بهالدورة (طوابقها بتصير ألماس) */
 /* خزنة الجواهر: شغلات نادرة بتنشرى بالجواهر بس */
 let GV={own:[],eq:{}};
 /* القتال القريب: القبضة مع الكل، والعصاية والسيف بينشروا بالذهب */
@@ -54,7 +55,7 @@ let STARS={}; /* أحسن عدد نجوم بكل مرحلة */
 let CB=[];
 function chapBonus(){const got=[];for(let c=1;c<=10;c++){if(CB.includes(c))continue;let ok=true;for(let m=(c-1)*10+1;m<=c*10;m++)if((STARS[m]||0)<3){ok=false;break}
   if(ok){CB.push(c);const a=TOP;TOP=Math.min(LV.length,TOP+5);if(TOP>a)got.push([c,a+1,TOP])}}return got}
-try{const sv=JSON.parse(localStorage.getItem('mk_save'));if(sv){if(sv.gv&&sv.gv.own)GV={own:sv.gv.own,eq:sv.gv.eq||{}};if(sv.mel&&sv.mel.own){MEL={own:[...new Set(['fist',...sv.mel.own])],eq:sv.mel.eq||'fist'};if(!MW[MEL.eq]||!MEL.own.includes(MEL.eq))MEL.eq='fist'}cash=sv.cash|0;gold=sv.gold|0;Object.assign(U,sv.U);if(sv.wr&&sv.wr.own){WR={own:[...new Set(['o0',...sv.wr.own])],eq:Object.assign({outfit:'o0'},sv.wr.eq)}}TOP=Math.max(1,sv.top|0);CUR=Math.min(TOP,Math.max(1,sv.cur|0||TOP));HAS=true;LG=sv.gems|0;KILLS=sv.kills|0;EARN=sv.earn|0;if(sv.st&&typeof sv.st==='object')STARS=sv.st}if(Array.isArray(sv.cb))CB=sv.cb;}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem('mk_save'));if(sv){if(sv.gv&&sv.gv.own)GV={own:sv.gv.own,eq:sv.gv.eq||{}};if(sv.mel&&sv.mel.own){MEL={own:[...new Set(['fist',...sv.mel.own])],eq:sv.mel.eq||'fist'};if(!MW[MEL.eq]||!MEL.own.includes(MEL.eq))MEL.eq='fist'}cash=sv.cash|0;NGP=sv.ng|0;NGD=sv.ngd||{};gold=sv.gold|0;Object.assign(U,sv.U);if(sv.wr&&sv.wr.own){WR={own:[...new Set(['o0',...sv.wr.own])],eq:Object.assign({outfit:'o0'},sv.wr.eq)}}TOP=Math.max(1,sv.top|0);CUR=Math.min(TOP,Math.max(1,sv.cur|0||TOP));HAS=true;LG=sv.gems|0;KILLS=sv.kills|0;EARN=sv.earn|0;if(sv.st&&typeof sv.st==='object')STARS=sv.st}if(Array.isArray(sv.cb))CB=sv.cb;}catch(e){}
 LC=cash;
 /* ===== مهمة اليوم: وحدة كل يوم بالتاريخ المحلي، جايزتها ذهب وكاش، وكل ما تكمّل أيام ورا بعض بتكبر الجايزة ===== */
 const DAYK={kill:['☠️ اقتل %n عدو','☠️ Kill %n enemies',n=>25+n*5],win:['🏁 خلّص %n مراحل','🏁 Complete %n levels',n=>2+(n>2)],star3:['⭐ خلّص مرحلة بـ3 نجوم','⭐ Finish a level with 3 stars',()=>1],
@@ -98,7 +99,7 @@ function dayUI(){const el=$('iday');if(!el||!DAY)return;el.dir=LANG==='en'?'ltr'
 /* نص المقدمة المتحرّك لازم يخلص فوق الأزرار وبطاقة مهمة اليوم، مهما كان طولها */
 function crawlFit(){const ib=document.querySelector('#intro .ibtns'),cr=document.querySelector('#intro .icrawl');if(!ib||!cr||$('intro').style.display==='none')return;const t=ib.getBoundingClientRect().top;if(t>0)cr.style.bottom=Math.max(0,innerHeight-t+10)+'px'}
 addEventListener('resize',()=>setTimeout(crawlFit,400));
-function save(){try{localStorage.setItem('mk_save',JSON.stringify({cash,gold,U,wr:WR,gv:GV,top:TOP,gems:typeof gems==='number'?gems:LG,kills:KILLS,earn:EARN,cur:mission,st:STARS,cb:CB,mel:MEL}))}catch(e){}}
+function save(){try{localStorage.setItem('mk_save',JSON.stringify({cash,gold,U,wr:WR,gv:GV,top:TOP,gems:typeof gems==='number'?gems:LG,kills:KILLS,earn:EARN,cur:mission,st:STARS,cb:CB,mel:MEL,ng:NGP,ngd:NGD}))}catch(e){}}
 /* شرط كل مرحلة لتنفتح يلي بعدها (بدل معادلة الجواهر والمصاري والقتلى). MS = إحصاءات المهمة الحالية */
 let MS={k:{},rush:0,snipFar:0,stealth:0,boss:0,t:0,minHp:1,won:false};
 const GOALS=[{t:'دمّر القاعدة ولاقي الجوهرة 💎',n:1,v:()=>MS.won?1:0},

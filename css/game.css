@@ -468,3 +468,6 @@ body.twon #intro,body.twon #hero,body.twon #credit,body.twon #toast,body.twon #o
 .esr i{font-style:normal;font-size:20px}.esr span{flex:1;opacity:.85}.esr b{color:#ffd45a;font-size:17px}
 #ngbtn{margin-top:6px;border:0;border-radius:16px;padding:12px 14px;font:inherit;font-weight:800;font-size:17px;color:#06222c;background:linear-gradient(135deg,#bff8ff,#5fd8f0);box-shadow:0 4px 18px rgba(95,216,240,.45);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
 #ngbtn small{font-weight:500;font-size:12px;opacity:.85;line-height:1.4}
+.lvad{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}.lvad p{margin:0;line-height:1.6}.lvad .lvf{color:#ffb35a}
+#lvback{border:0;background:rgba(255,255,255,.12);color:#fff;font:inherit;border-radius:12px;padding:8px 18px;cursor:pointer}
+.lt{position:relative}.lt .lad{position:absolute;top:2px;inset-inline-end:3px;font-size:11px;font-style:normal}

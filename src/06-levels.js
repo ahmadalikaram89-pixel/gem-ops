@@ -718,7 +718,7 @@ const CHN={1:['العمليات الأولى','First Operations'],2:['فرقة �
 function openLevels(){const b=$('lmb');let h='<div class="lhint">🎁 '+tl('⭐⭐⭐ بكل مراحل الجبهة = بتنفتحلك 5 مراحل لقدّام','⭐⭐⭐ on every level of a chapter = 5 more levels unlocked')+'</div>',tot=0;
  for(let c=1;c<=10;c++){let got=0,row='';
   for(let m=(c-1)*10+1;m<=c*10;m++){const st=STARS[m]||0,L=LV[m-1],open=m<=TOP,boss=m%10===0||(L.boss&&!L.gen&&m<=20&&m>=5&&m%5===0);got+=st;
-   row+='<button class="lt'+(open?'':' lock')+(m===CUR?' cur':'')+(boss?' boss':'')+(st===3?' full':'')+'" data-m="'+m+'"'+(open?'':' disabled')+'><i>'+(open?THI[L.tower?'tower':themeOf(m)]||'':'🔒')+'</i>'+m+'<span class="ls">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span></button>'}
+   row+='<button class="lt'+(open?'':' lock')+(m===CUR?' cur':'')+(boss?' boss':'')+(st===3?' full':'')+'" data-m="'+m+'"'+(open?'':' disabled')+'><i>'+(open?THI[L.tower?'tower':themeOf(m)]||'':'🔒')+'</i>'+m+'<span class="ls">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span>'+(open&&lvLocked(m)?'<b class="lad">🎬</b>':'')+'</button>'}
   tot+=got;const nm=CHN[c]||CHAP[c];h+='<div class="lch"><span>'+tl('الجبهة ','Chapter ')+c+' · '+tl(nm[0],nm[1])+'</span><small>★ '+got+'/30 '+(CB.includes(c)?'· 🔓+5 ✅':'· 🎁 +5')+'</small></div><div class="lgr">'+row+'</div>'}
  b.innerHTML=h;$('lmh').querySelector('h2').textContent=tl('⭐ المراحل','⭐ Levels');$('lmh').querySelector('.tot').textContent='★ '+tot+'/300';
  $('lmap').classList.add('open');const cur=b.querySelector('.lt.cur')||b.querySelector('.lt:not(.lock):last-of-type');if(cur)b.scrollTop=Math.max(0,cur.offsetTop-b.clientHeight/2)}

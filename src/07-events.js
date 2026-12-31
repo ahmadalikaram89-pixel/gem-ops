@@ -166,7 +166,7 @@ m.position.y=o.y+E.A;m.rotation.y+=dt*.25;shipFlame(m,T<1.2?.35+T*.3:1);
  cam.position.set(m.position.x+Math.sin(yw)*cd,m.position.y+2-up*10+Math.sin(T*.6)*.6+Math.sin(T*.05)*4,m.position.z+Math.cos(yw)*cd);
  cam.lookAt(m.position.x,m.position.y+5+up*60,m.position.z-up*20);engineVol(.3,1+Math.min(.4,T*.04));
  if(E.A>=top-40&&!E.fade){E.fade=1;EVF.c='0,0,0';EVF.to=1}
- if(E.fade&&EVF.a>.97&&!E.swap){E.swap=1;spaceClear(E);state='adwait';CG.ad('midgame',()=>evSwap())}}
+ if(E.fade&&EVF.a>.97&&!E.swap){E.swap=1;spaceClear(E);state='adwait';lvAd(mission+1,()=>evSwap())}}
 function evStart(){if(EV)return;const k=evKind();let m,s,from;
  if(k==='heli'){m=makeHeli();s=evSpot();const a=Math.atan2(s.x,s.z+30);from={x:s.x+Math.sin(a)*70,y:42,z:s.z+Math.cos(a)*70};m.position.set(from.x,from.y,from.z);m.rotation.set(0,Math.atan2(-(s.z-from.z),s.x-from.x),0)}
  else if(k==='ship'){spaceLoad();m=shipModel();s=evSpot();from={x:s.x,y:75,z:s.z};m.position.set(from.x,from.y,from.z)}
@@ -212,7 +212,7 @@ function evRide(dt){const E=EV,m=E.m,o=E.o;
   else{m.position.x+=sp*dt;m.rotation.y+=(Math.PI/2-m.rotation.y)*Math.min(1,dt*2);m.position.y=-.35+Math.sin(T*9)*.05;if(Math.random()<dt*30)spark(m.position.x-3,.1,m.position.z+rnd(-1.2,1.2),0xf2f8ff,3,4,.6,.35);EVF.c='226,236,244'}
   cx=m.position.x;cy=m.position.y+1.2;cz=m.position.z;yw=E.k==='truck'?Math.PI*1.0+.5:-Math.PI/2+.5;d=16;pi=.3}
  orbit(cx,cy,cz,d,pi,yw);engineVol(.25,1+Math.min(.3,T*.05));
- if(T>3.6)EVF.to=1;if(T>5.1&&!E.swap){E.swap=1;state='adwait';CG.ad('midgame',()=>evSwap())}}
+ if(T>3.6)EVF.to=1;if(T>5.1&&!E.swap){E.swap=1;state='adwait';lvAd(mission+1,()=>evSwap())}}
 /* بنص الغيم: منبني المرحلة الجاية، ومنحطّ المركبة نفسها بأوّلها */
 function evSwap(){const E=EV;let m=E.m;EV=null;mission++;UNL=false;window.NODROP=E.k==='truck'||E.k==='ship';try{startMission(true)}finally{window.NODROP=0}
  if(E.k==='boat'&&curTh!=='coast'){scene.remove(m);m=makeHeli();E.k='heli'} /* المرحلة الجاية ما فيها بحر: بتكمّل بالهليكوبتر بعد الضباب */
@@ -343,7 +343,7 @@ function chaseRide(E,dt){const m=E.m;T+=dt;let C=E.cs;
     toast(C.kill===C.J.length?tl('🔥 خلّصت عليهن كلّن! +40 💵','🔥 Got them all! +40 💵'):tl('💥 فجّرت سيارة! +40 💵','💥 Car destroyed! +40 💵'),1800)}}}
  orbit(m.position.x,1.6,m.position.z,19,.44,m.rotation.y+.5);engineVol(.25,1+Math.min(.3,T*.05));
  if(!C.over&&(C.s>C.L1+52||T>18||(C.on&&!alive&&T>4&&C.s>C.L1+20)))C.over=T;EVF.c='196,170,128';
- if(C.over){EVF.to=1;if(T>C.over+1.5&&!E.swap){E.swap=1;for(const j of C.J)scene.remove(j.m);state='adwait';CG.ad('midgame',()=>evSwap())}}}
+ if(C.over){EVF.to=1;if(T>C.over+1.5&&!E.swap){E.swap=1;for(const j of C.J)scene.remove(j.m);state='adwait';lvAd(mission+1,()=>evSwap())}}}
 /* احمِ الهليكوبتر: موجة أعداء بتهجم عمكان الإنزال وهي عم تنزل */
 function lzWave(E){const n=mission>=40?4:3;let k=0;for(let i=0;i<n;i++){const a=Math.random()*6.28;let x=E.s.x+Math.sin(a)*26,z=E.s.z+Math.cos(a)*26,ok=0;
   for(let t=0;t<20&&!ok;t++){const b=a+t*.3;x=E.s.x+Math.sin(b)*26;z=E.s.z+Math.cos(b)*26;ok=Math.abs(x)<70&&Math.abs(z)<70&&!inFort({x,z})&&!cov.some(o=>!o.low&&inside(o,x,z,.8))}
@@ -457,7 +457,7 @@ function trRide(){const R=TRN;hide();sty('trnB','display','none');state='trride'
 function trRideTick(dt){const R=TRN;T+=dt;const thr=-(jy+((K.s||K.arrowdown)?1:0)-((K.w||K.arrowup)?1:0));R.v=clamp(R.v+(thr>.12?thr*10:thr<-.12?thr*6:1.5)*dt,6,34);trainScroll(dt);R.dist+=R.v*dt;
  engineVol(.08+R.v*.005,.7+R.v*.018);orbit(R.cab.x,2.4,R.cab.z,17,.3,Math.PI*.75+Math.sin(T*.25)*.5);
  txt('on','🚆 '+Math.round(R.v*3.6)+' '+tl('كم/س · القاعدة الجاية قدّامك','km/h · next base ahead'));
- if(!R.fog&&(R.dist>170||T>16)){R.fog=1;EVF.to=1}if(R.fog&&EVF.a>.96&&!R.sw){R.sw=1;state='adwait';CG.ad('midgame',()=>trSwap())}}
+ if(!R.fog&&(R.dist>170||T>16)){R.fog=1;EVF.to=1}if(R.fog&&EVF.a>.96&&!R.sw){R.sw=1;state='adwait';lvAd(mission+1,()=>trSwap())}}
 function locoModel(){const w=new THREE.Group();if(TRM){const c=TRM.clone();w.add(c);c.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(c);c.position.x-=(b.min.x+b.max.x)/2;c.position.y-=b.min.y;c.position.z-=b.min.z}
  else{bx(2.8,3,12,0x7a2b22,0,1.9,6,w);bx(2.6,1.2,3,0x222222,0,3.6,2,w);cyl(.4,.4,1.4,0x222222,0,3.9,8,w)}return w}
 function trSwap(){mission++;UNL=false;window.NODROP=1;try{startMission(true)}finally{window.NODROP=0}if(plane){scene.remove(plane);plane=null}engineStop();

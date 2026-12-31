@@ -35,10 +35,10 @@ function update(dt){
  if(state==='evac'){evRide(dt);return}if(state==='evin'){evArrive(dt);return}
  if(state==='hfly'){T+=dt;const h=TW.heli,e=Math.max(0,T-.6);spinHeli(h,dt*1.6);h.position.y+=dt*(e>0?Math.min(9,e*7):0);h.position.z-=dt*Math.min(22,e*e*6);h.rotation.z=Math.min(.18,e*.1);
   orbit(h.position.x,h.position.y,h.position.z,camDist*1.4,.35,camYaw);
-  if(T>3.4){try{engineStop()}catch(e){}if(UNL)mission++;UNL=false;state='adwait';CG.ad('midgame',()=>startMission())}return} /* الهليكوبتر بتطير فيك من سطح العمارة */
+  if(T>3.4){try{engineStop()}catch(e){}if(UNL)mission++;UNL=false;state='adwait';lvAd(mission,()=>startMission())}return} /* الهليكوبتر بتطير فيك من سطح العمارة */
  if(state==='dive'){T+=dt;const h=hole.m.position;P.position.x+=(h.x-P.position.x)*Math.min(1,dt*9);P.position.z+=(h.z-P.position.z)*Math.min(1,dt*9);
   P.position.y=T<.3?Math.sin(T/.3*Math.PI)*1.2:-(T-.3)*5;P.rotation.y+=dt*11;anim(P,dt,false);orbit(h.x,.5,h.z-1.5,camDist*.8,camPitch,camYaw);
-  if(T>1.1){if(UNL)mission++;UNL=false;state='adwait';CG.ad('midgame',()=>startMission())}return} /* إعلان بين المراحل (CrazyGames بس، وهو بيقرر إذا في) */
+  if(T>1.1){if(UNL)mission++;UNL=false;state='adwait';lvAd(mission,()=>startMission())}return} /* إعلان بين المراحل (CrazyGames بس، وهو بيقرر إذا في) */
  if(state==='fall'){vfall=Math.min(17,vfall+16*dt);P.position.y-=vfall*dt;P.rotation.x=.75+Math.sin(P.position.y*.35)*.12;P.rotation.z=Math.sin(P.position.y*.22)*.25;anim(P,dt,false);
   windT-=dt;if(windT<=0){SND.wind();windT=.45}
   steer(3,dt);sty('jump','display','flex');
@@ -305,7 +305,7 @@ let imPend=false;const imTap=()=>{if(!imPend&&IMUS.paused&&state==='menu')introM
 for(const ev of ['touchend','click','keydown'])addEventListener(ev,imTap,{capture:true,passive:true});
 /* ومنجرّب نشغّلها فوراً مع فتح اللعبة: الكمبيوتر والتطبيق المنزّل غالباً بيسمحوا، الآيفون بيرفض وبتشتغل مع أول لمسة */
 try{IMUS.preload='auto';IMUS.load();introMusic(true)}catch(e){console.warn('music',e)}
-$('iplay').onclick=()=>{initAudio();introMusic(false);$('intro').style.display='none';$('intro').classList.remove('dayon');if(brfNeed())brfStart(()=>startMission());else startMission()};
+$('iplay').onclick=()=>{initAudio();introMusic(false);$('intro').style.display='none';$('intro').classList.remove('dayon');lvGate(mission,()=>{if(brfNeed())brfStart(()=>startMission());else startMission()},true)};
 $('inew').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
 /* آيفون (Safari) ما بيحترم touch-action:none، فالقرصة بالإصبعين أو الدبل تاب بيكبّروا الصفحة كلها وبتطلع الأزرار والسكوب برّا الشاشة. منمنعهن هون */
 for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});

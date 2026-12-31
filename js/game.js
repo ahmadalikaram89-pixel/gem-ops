@@ -1250,6 +1250,20 @@ function offerRevive(){if(MS.revived)return;if(gems>=1){const g=$('oag');g.textC
 function offerDouble(c,g){if(!CG.on)return;const b=$('oad');b.textContent='🎬 ضاعف المكافأة (إعلان) +'+c+' 💵 +'+g+' 🪙';b.style.display='block';
  b.onclick=()=>{b.style.display='none';CG.ad('rewarded',ok=>{if(ok){cash+=c;gold+=g;save();hud();offerShop(false);toast('💰 تضاعفت المكافأة!')}else toast('⚠️ الإعلان مش متاح هلق')})}}
 CG.init();
+/* ===== آخر 15 مرحلة (86–100) بتنفتح بإعلان مكافأة، مرة وحدة لكل مرحلة وللأبد. إذا ما في إعلانات (موقع بلا شبكة إعلانات) بتضل مفتوحة،
+   وإذا فشل الإعلان مرتين منفتحها مجاناً لحتى ما يعلق اللاعب ===== */
+const AD_LV0=86,AD_LV1=100;let ADU={};try{ADU=JSON.parse(localStorage.getItem('mk_adu')||'{}')||{}}catch(e){ADU={}}
+const lvLocked=m=>m>=AD_LV0&&m<=AD_LV1&&!ADU[m]&&CG.on;
+function lvUnlock(m){ADU[m]=1;try{localStorage.setItem('mk_adu',JSON.stringify(ADU))}catch(e){}}
+function lvGate(m,go,menu){if(!lvLocked(m)){go();return}let fail=0;const prevSt=state;
+ const ask=()=>{show('🔒 '+tl('المرحلة ','Level ')+m,'<div class="lvad"><p>'+tl('آخر 15 مرحلة بتنفتح بإعلان قصير.<br>احضر إعلان، وبتنفتح المرحلة '+m+' للأبد.','The last 15 levels unlock with a short ad.<br>Watch one, and level '+m+' stays unlocked for good.')+'</p>'+
+   (fail?'<p class="lvf">'+tl('⚠️ الإعلان مش متاح هلق، جرّب كمان مرة','⚠️ No ad available right now, try again')+'</p>':'')+(menu?'<button id="lvback">'+tl('↩️ رجوع','↩️ Back')+'</button>':'')+'</div>',tl('🎬 افتح بإعلان','🎬 Unlock with an ad'),watch);
+  const bk=$('lvback');if(bk)bk.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();hide();state='menu';$('intro').style.display='';intro()})};
+ const watch=()=>{$('ob').disabled=true;CG.ad('rewarded',ok=>{$('ob').disabled=false;if(ok){lvUnlock(m);hide();toast('🔓 '+tl('انفتحت المرحلة '+m+'!','Level '+m+' unlocked!'),2600);go();return}
+  if(++fail>=2){lvUnlock(m);hide();toast('🔓 '+tl('الإعلان مش متاح، فتحناها إلك مجاناً','No ad available, so it is unlocked for free'),3000);go();return}ask()})};
+ ask()}
+/* بين المراحل: إذا المرحلة الجاية مقفولة بنطلب إعلان المكافأة بدل الإعلان العادي */
+function lvAd(m,go){if(lvLocked(m))lvGate(m,go);else CG.ad('midgame',go)}
 $('ob').onclick=()=>{initAudio();$('ob2').style.display='none';cb&&cb()};
 $('ob2').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
 $('credit').onclick=()=>$('credit').classList.toggle('open');
@@ -1261,7 +1275,7 @@ $('imap').onclick=()=>{initAudio();openLevels()};
 $('irec').onclick=()=>{initAudio();$('intro').style.display='none';show('🏆 '+tl('أرقامك القياسية','Your records'),recHTML(),'⬅️ رجوع',()=>{hide();intro()});$('hero').style.display='none'};
 $('mapLB').onclick=()=>{$('gearP').classList.remove('open');openLevels()};
 $('lmx').onclick=closeLevels;
-$('lmb').onclick=e=>{const t=e.target.closest('.lt');if(!t||t.disabled)return;const m=+t.dataset.m;if(m>TOP)return;closeLevels();SND.pick();initAudio();introMusic(false);hide();$('intro').style.display='none';document.body.classList.remove('inmenu');mission=CUR=m;TWCP=0;save();startMission()};
+$('lmb').onclick=e=>{const t=e.target.closest('.lt');if(!t||t.disabled)return;const m=+t.dataset.m;if(m>TOP)return;closeLevels();SND.pick();initAudio();introMusic(false);hide();$('intro').style.display='none';document.body.classList.remove('inmenu');mission=CUR=m;TWCP=0;save();lvGate(m,()=>startMission(),true)};
 const QN={auto:['تلقائية','Auto','A'],low:['منخفضة','Low','L'],high:['عالية','High','H']};
 function qLabel(){txt('qBl',QN[QM][2])}qLabel();
 $('qB').onclick=()=>{QM=QM==='auto'?'low':QM==='low'?'high':'auto';localStorage.setItem('mk_q',QM);applyQ();qLabel();
@@ -2144,7 +2158,7 @@ const CHN={1:['العمليات الأولى','First Operations'],2:['فرقة �
 function openLevels(){const b=$('lmb');let h='<div class="lhint">🎁 '+tl('⭐⭐⭐ بكل مراحل الجبهة = بتنفتحلك 5 مراحل لقدّام','⭐⭐⭐ on every level of a chapter = 5 more levels unlocked')+'</div>',tot=0;
  for(let c=1;c<=10;c++){let got=0,row='';
   for(let m=(c-1)*10+1;m<=c*10;m++){const st=STARS[m]||0,L=LV[m-1],open=m<=TOP,boss=m%10===0||(L.boss&&!L.gen&&m<=20&&m>=5&&m%5===0);got+=st;
-   row+='<button class="lt'+(open?'':' lock')+(m===CUR?' cur':'')+(boss?' boss':'')+(st===3?' full':'')+'" data-m="'+m+'"'+(open?'':' disabled')+'><i>'+(open?THI[L.tower?'tower':themeOf(m)]||'':'🔒')+'</i>'+m+'<span class="ls">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span></button>'}
+   row+='<button class="lt'+(open?'':' lock')+(m===CUR?' cur':'')+(boss?' boss':'')+(st===3?' full':'')+'" data-m="'+m+'"'+(open?'':' disabled')+'><i>'+(open?THI[L.tower?'tower':themeOf(m)]||'':'🔒')+'</i>'+m+'<span class="ls">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span>'+(open&&lvLocked(m)?'<b class="lad">🎬</b>':'')+'</button>'}
   tot+=got;const nm=CHN[c]||CHAP[c];h+='<div class="lch"><span>'+tl('الجبهة ','Chapter ')+c+' · '+tl(nm[0],nm[1])+'</span><small>★ '+got+'/30 '+(CB.includes(c)?'· 🔓+5 ✅':'· 🎁 +5')+'</small></div><div class="lgr">'+row+'</div>'}
  b.innerHTML=h;$('lmh').querySelector('h2').textContent=tl('⭐ المراحل','⭐ Levels');$('lmh').querySelector('.tot').textContent='★ '+tot+'/300';
  $('lmap').classList.add('open');const cur=b.querySelector('.lt.cur')||b.querySelector('.lt:not(.lock):last-of-type');if(cur)b.scrollTop=Math.max(0,cur.offsetTop-b.clientHeight/2)}
@@ -2412,7 +2426,7 @@ m.position.y=o.y+E.A;m.rotation.y+=dt*.25;shipFlame(m,T<1.2?.35+T*.3:1);
  cam.position.set(m.position.x+Math.sin(yw)*cd,m.position.y+2-up*10+Math.sin(T*.6)*.6+Math.sin(T*.05)*4,m.position.z+Math.cos(yw)*cd);
  cam.lookAt(m.position.x,m.position.y+5+up*60,m.position.z-up*20);engineVol(.3,1+Math.min(.4,T*.04));
  if(E.A>=top-40&&!E.fade){E.fade=1;EVF.c='0,0,0';EVF.to=1}
- if(E.fade&&EVF.a>.97&&!E.swap){E.swap=1;spaceClear(E);state='adwait';CG.ad('midgame',()=>evSwap())}}
+ if(E.fade&&EVF.a>.97&&!E.swap){E.swap=1;spaceClear(E);state='adwait';lvAd(mission+1,()=>evSwap())}}
 function evStart(){if(EV)return;const k=evKind();let m,s,from;
  if(k==='heli'){m=makeHeli();s=evSpot();const a=Math.atan2(s.x,s.z+30);from={x:s.x+Math.sin(a)*70,y:42,z:s.z+Math.cos(a)*70};m.position.set(from.x,from.y,from.z);m.rotation.set(0,Math.atan2(-(s.z-from.z),s.x-from.x),0)}
  else if(k==='ship'){spaceLoad();m=shipModel();s=evSpot();from={x:s.x,y:75,z:s.z};m.position.set(from.x,from.y,from.z)}
@@ -2458,7 +2472,7 @@ function evRide(dt){const E=EV,m=E.m,o=E.o;
   else{m.position.x+=sp*dt;m.rotation.y+=(Math.PI/2-m.rotation.y)*Math.min(1,dt*2);m.position.y=-.35+Math.sin(T*9)*.05;if(Math.random()<dt*30)spark(m.position.x-3,.1,m.position.z+rnd(-1.2,1.2),0xf2f8ff,3,4,.6,.35);EVF.c='226,236,244'}
   cx=m.position.x;cy=m.position.y+1.2;cz=m.position.z;yw=E.k==='truck'?Math.PI*1.0+.5:-Math.PI/2+.5;d=16;pi=.3}
  orbit(cx,cy,cz,d,pi,yw);engineVol(.25,1+Math.min(.3,T*.05));
- if(T>3.6)EVF.to=1;if(T>5.1&&!E.swap){E.swap=1;state='adwait';CG.ad('midgame',()=>evSwap())}}
+ if(T>3.6)EVF.to=1;if(T>5.1&&!E.swap){E.swap=1;state='adwait';lvAd(mission+1,()=>evSwap())}}
 /* بنص الغيم: منبني المرحلة الجاية، ومنحطّ المركبة نفسها بأوّلها */
 function evSwap(){const E=EV;let m=E.m;EV=null;mission++;UNL=false;window.NODROP=E.k==='truck'||E.k==='ship';try{startMission(true)}finally{window.NODROP=0}
  if(E.k==='boat'&&curTh!=='coast'){scene.remove(m);m=makeHeli();E.k='heli'} /* المرحلة الجاية ما فيها بحر: بتكمّل بالهليكوبتر بعد الضباب */
@@ -2589,7 +2603,7 @@ function chaseRide(E,dt){const m=E.m;T+=dt;let C=E.cs;
     toast(C.kill===C.J.length?tl('🔥 خلّصت عليهن كلّن! +40 💵','🔥 Got them all! +40 💵'):tl('💥 فجّرت سيارة! +40 💵','💥 Car destroyed! +40 💵'),1800)}}}
  orbit(m.position.x,1.6,m.position.z,19,.44,m.rotation.y+.5);engineVol(.25,1+Math.min(.3,T*.05));
  if(!C.over&&(C.s>C.L1+52||T>18||(C.on&&!alive&&T>4&&C.s>C.L1+20)))C.over=T;EVF.c='196,170,128';
- if(C.over){EVF.to=1;if(T>C.over+1.5&&!E.swap){E.swap=1;for(const j of C.J)scene.remove(j.m);state='adwait';CG.ad('midgame',()=>evSwap())}}}
+ if(C.over){EVF.to=1;if(T>C.over+1.5&&!E.swap){E.swap=1;for(const j of C.J)scene.remove(j.m);state='adwait';lvAd(mission+1,()=>evSwap())}}}
 /* احمِ الهليكوبتر: موجة أعداء بتهجم عمكان الإنزال وهي عم تنزل */
 function lzWave(E){const n=mission>=40?4:3;let k=0;for(let i=0;i<n;i++){const a=Math.random()*6.28;let x=E.s.x+Math.sin(a)*26,z=E.s.z+Math.cos(a)*26,ok=0;
   for(let t=0;t<20&&!ok;t++){const b=a+t*.3;x=E.s.x+Math.sin(b)*26;z=E.s.z+Math.cos(b)*26;ok=Math.abs(x)<70&&Math.abs(z)<70&&!inFort({x,z})&&!cov.some(o=>!o.low&&inside(o,x,z,.8))}
@@ -2703,7 +2717,7 @@ function trRide(){const R=TRN;hide();sty('trnB','display','none');state='trride'
 function trRideTick(dt){const R=TRN;T+=dt;const thr=-(jy+((K.s||K.arrowdown)?1:0)-((K.w||K.arrowup)?1:0));R.v=clamp(R.v+(thr>.12?thr*10:thr<-.12?thr*6:1.5)*dt,6,34);trainScroll(dt);R.dist+=R.v*dt;
  engineVol(.08+R.v*.005,.7+R.v*.018);orbit(R.cab.x,2.4,R.cab.z,17,.3,Math.PI*.75+Math.sin(T*.25)*.5);
  txt('on','🚆 '+Math.round(R.v*3.6)+' '+tl('كم/س · القاعدة الجاية قدّامك','km/h · next base ahead'));
- if(!R.fog&&(R.dist>170||T>16)){R.fog=1;EVF.to=1}if(R.fog&&EVF.a>.96&&!R.sw){R.sw=1;state='adwait';CG.ad('midgame',()=>trSwap())}}
+ if(!R.fog&&(R.dist>170||T>16)){R.fog=1;EVF.to=1}if(R.fog&&EVF.a>.96&&!R.sw){R.sw=1;state='adwait';lvAd(mission+1,()=>trSwap())}}
 function locoModel(){const w=new THREE.Group();if(TRM){const c=TRM.clone();w.add(c);c.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(c);c.position.x-=(b.min.x+b.max.x)/2;c.position.y-=b.min.y;c.position.z-=b.min.z}
  else{bx(2.8,3,12,0x7a2b22,0,1.9,6,w);bx(2.6,1.2,3,0x222222,0,3.6,2,w);cyl(.4,.4,1.4,0x222222,0,3.9,8,w)}return w}
 function trSwap(){mission++;UNL=false;window.NODROP=1;try{startMission(true)}finally{window.NODROP=0}if(plane){scene.remove(plane);plane=null}engineStop();
@@ -3458,7 +3472,7 @@ function holeSpot(){const p=P.position;for(let r=5;r<30;r+=1)for(let k=0;k<16;k+
   if(Math.abs(x)>38||Math.abs(z)>38||inFort({x,z})!==inFort(p))continue;const q={x,y:0,z};push(q,2);if(Math.hypot(q.x-x,q.z-z)<.01)return{x,z}}return{x:0,z:12}}
 /* live = الشرط كمل بنص المعركة: الحفرة بتطلع والقتال بيكمّل */
 function openPortal(live){if(isTower()&&live===true)return; /* العمارة: الهليكوبتر بتاخدك بعد شاشة الفوز، ما في حفرة */
- if(isTrain()){sty('trnB','display','none');if(live===true)return;hide();if(TRN&&TRN.drive){TRN.drive=0;try{engineStop()}catch(e){}}if(!UNL){startMission();return}if(TRN&&trNextOK()){trRide();return}mission++;UNL=false;state='adwait';CG.ad('midgame',()=>startMission());return} /* القطار بعيد عن الخريطة: ما في حفرة، بتنتقل دغري للمرحلة الجاية */
+ if(isTrain()){sty('trnB','display','none');if(live===true)return;hide();if(TRN&&TRN.drive){TRN.drive=0;try{engineStop()}catch(e){}}if(!UNL){startMission();return}if(TRN&&trNextOK()){trRide();return}mission++;UNL=false;state='adwait';lvAd(mission,()=>startMission());return} /* القطار بعيد عن الخريطة: ما في حفرة، بتنتقل دغري للمرحلة الجاية */
  if(evacOK()&&!(TW&&TW.heli)){if(live!==true){hide();state='portal'}if(EV){toast(tl('🟢 المركبة لسّا ناطرتك عند الدخان الأخضر','🟢 Your ride is still waiting at the green smoke'));return}evStart();$('on').textContent=tl('🟢 روح عالدخان الأخضر للمرحلة الجاية','🟢 Head to the green smoke for the next level');$('bf').style.width='0%';return}
  if(TW&&TW.heli&&live!==true){hide();if(!UNL){startMission();return}state='hfly';T=0;P.visible=false;try{engineStart()}catch(e){}toast(tl('🚁 ركبت الهليكوبتر... يلّا عالمرحلة الجاية','🚁 You boarded the helicopter... on to the next level'));return} /* العمارة: الهليكوبتر بتاخدك، ما في حفرة */
  if(live!==true){hide();state='portal'}if(hole){toolUI();toast('🕳️ الحفرة لسّا ناطرتك');return}const q=holeSpot(),m=new THREE.Group(),flat=(r,h,c,y,o)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,24),new THREE.MeshBasicMaterial({color:c,transparent:o<1,opacity:o,depthWrite:o>=1}));k.position.y=y;m.add(k);return k};
@@ -3975,10 +3989,10 @@ function update(dt){
  if(state==='evac'){evRide(dt);return}if(state==='evin'){evArrive(dt);return}
  if(state==='hfly'){T+=dt;const h=TW.heli,e=Math.max(0,T-.6);spinHeli(h,dt*1.6);h.position.y+=dt*(e>0?Math.min(9,e*7):0);h.position.z-=dt*Math.min(22,e*e*6);h.rotation.z=Math.min(.18,e*.1);
   orbit(h.position.x,h.position.y,h.position.z,camDist*1.4,.35,camYaw);
-  if(T>3.4){try{engineStop()}catch(e){}if(UNL)mission++;UNL=false;state='adwait';CG.ad('midgame',()=>startMission())}return} /* الهليكوبتر بتطير فيك من سطح العمارة */
+  if(T>3.4){try{engineStop()}catch(e){}if(UNL)mission++;UNL=false;state='adwait';lvAd(mission,()=>startMission())}return} /* الهليكوبتر بتطير فيك من سطح العمارة */
  if(state==='dive'){T+=dt;const h=hole.m.position;P.position.x+=(h.x-P.position.x)*Math.min(1,dt*9);P.position.z+=(h.z-P.position.z)*Math.min(1,dt*9);
   P.position.y=T<.3?Math.sin(T/.3*Math.PI)*1.2:-(T-.3)*5;P.rotation.y+=dt*11;anim(P,dt,false);orbit(h.x,.5,h.z-1.5,camDist*.8,camPitch,camYaw);
-  if(T>1.1){if(UNL)mission++;UNL=false;state='adwait';CG.ad('midgame',()=>startMission())}return} /* إعلان بين المراحل (CrazyGames بس، وهو بيقرر إذا في) */
+  if(T>1.1){if(UNL)mission++;UNL=false;state='adwait';lvAd(mission,()=>startMission())}return} /* إعلان بين المراحل (CrazyGames بس، وهو بيقرر إذا في) */
  if(state==='fall'){vfall=Math.min(17,vfall+16*dt);P.position.y-=vfall*dt;P.rotation.x=.75+Math.sin(P.position.y*.35)*.12;P.rotation.z=Math.sin(P.position.y*.22)*.25;anim(P,dt,false);
   windT-=dt;if(windT<=0){SND.wind();windT=.45}
   steer(3,dt);sty('jump','display','flex');
@@ -4245,7 +4259,7 @@ let imPend=false;const imTap=()=>{if(!imPend&&IMUS.paused&&state==='menu')introM
 for(const ev of ['touchend','click','keydown'])addEventListener(ev,imTap,{capture:true,passive:true});
 /* ومنجرّب نشغّلها فوراً مع فتح اللعبة: الكمبيوتر والتطبيق المنزّل غالباً بيسمحوا، الآيفون بيرفض وبتشتغل مع أول لمسة */
 try{IMUS.preload='auto';IMUS.load();introMusic(true)}catch(e){console.warn('music',e)}
-$('iplay').onclick=()=>{initAudio();introMusic(false);$('intro').style.display='none';$('intro').classList.remove('dayon');if(brfNeed())brfStart(()=>startMission());else startMission()};
+$('iplay').onclick=()=>{initAudio();introMusic(false);$('intro').style.display='none';$('intro').classList.remove('dayon');lvGate(mission,()=>{if(brfNeed())brfStart(()=>startMission());else startMission()},true)};
 $('inew').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
 /* آيفون (Safari) ما بيحترم touch-action:none، فالقرصة بالإصبعين أو الدبل تاب بيكبّروا الصفحة كلها وبتطلع الأزرار والسكوب برّا الشاشة. منمنعهن هون */
 for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});

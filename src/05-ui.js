@@ -40,6 +40,20 @@ function offerRevive(){if(MS.revived)return;if(gems>=1){const g=$('oag');g.textC
 function offerDouble(c,g){if(!CG.on)return;const b=$('oad');b.textContent='🎬 ضاعف المكافأة (إعلان) +'+c+' 💵 +'+g+' 🪙';b.style.display='block';
  b.onclick=()=>{b.style.display='none';CG.ad('rewarded',ok=>{if(ok){cash+=c;gold+=g;save();hud();offerShop(false);toast('💰 تضاعفت المكافأة!')}else toast('⚠️ الإعلان مش متاح هلق')})}}
 CG.init();
+/* ===== آخر 15 مرحلة (86–100) بتنفتح بإعلان مكافأة، مرة وحدة لكل مرحلة وللأبد. إذا ما في إعلانات (موقع بلا شبكة إعلانات) بتضل مفتوحة،
+   وإذا فشل الإعلان مرتين منفتحها مجاناً لحتى ما يعلق اللاعب ===== */
+const AD_LV0=86,AD_LV1=100;let ADU={};try{ADU=JSON.parse(localStorage.getItem('mk_adu')||'{}')||{}}catch(e){ADU={}}
+const lvLocked=m=>m>=AD_LV0&&m<=AD_LV1&&!ADU[m]&&CG.on;
+function lvUnlock(m){ADU[m]=1;try{localStorage.setItem('mk_adu',JSON.stringify(ADU))}catch(e){}}
+function lvGate(m,go,menu){if(!lvLocked(m)){go();return}let fail=0;const prevSt=state;
+ const ask=()=>{show('🔒 '+tl('المرحلة ','Level ')+m,'<div class="lvad"><p>'+tl('آخر 15 مرحلة بتنفتح بإعلان قصير.<br>احضر إعلان، وبتنفتح المرحلة '+m+' للأبد.','The last 15 levels unlock with a short ad.<br>Watch one, and level '+m+' stays unlocked for good.')+'</p>'+
+   (fail?'<p class="lvf">'+tl('⚠️ الإعلان مش متاح هلق، جرّب كمان مرة','⚠️ No ad available right now, try again')+'</p>':'')+(menu?'<button id="lvback">'+tl('↩️ رجوع','↩️ Back')+'</button>':'')+'</div>',tl('🎬 افتح بإعلان','🎬 Unlock with an ad'),watch);
+  const bk=$('lvback');if(bk)bk.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();hide();state='menu';$('intro').style.display='';intro()})};
+ const watch=()=>{$('ob').disabled=true;CG.ad('rewarded',ok=>{$('ob').disabled=false;if(ok){lvUnlock(m);hide();toast('🔓 '+tl('انفتحت المرحلة '+m+'!','Level '+m+' unlocked!'),2600);go();return}
+  if(++fail>=2){lvUnlock(m);hide();toast('🔓 '+tl('الإعلان مش متاح، فتحناها إلك مجاناً','No ad available, so it is unlocked for free'),3000);go();return}ask()})};
+ ask()}
+/* بين المراحل: إذا المرحلة الجاية مقفولة بنطلب إعلان المكافأة بدل الإعلان العادي */
+function lvAd(m,go){if(lvLocked(m))lvGate(m,go);else CG.ad('midgame',go)}
 $('ob').onclick=()=>{initAudio();$('ob2').style.display='none';cb&&cb()};
 $('ob2').onclick=()=>{try{localStorage.removeItem('mk_save')}catch(e){}location.reload()};
 $('credit').onclick=()=>$('credit').classList.toggle('open');
@@ -51,7 +65,7 @@ $('imap').onclick=()=>{initAudio();openLevels()};
 $('irec').onclick=()=>{initAudio();$('intro').style.display='none';show('🏆 '+tl('أرقامك القياسية','Your records'),recHTML(),'⬅️ رجوع',()=>{hide();intro()});$('hero').style.display='none'};
 $('mapLB').onclick=()=>{$('gearP').classList.remove('open');openLevels()};
 $('lmx').onclick=closeLevels;
-$('lmb').onclick=e=>{const t=e.target.closest('.lt');if(!t||t.disabled)return;const m=+t.dataset.m;if(m>TOP)return;closeLevels();SND.pick();initAudio();introMusic(false);hide();$('intro').style.display='none';document.body.classList.remove('inmenu');mission=CUR=m;TWCP=0;save();startMission()};
+$('lmb').onclick=e=>{const t=e.target.closest('.lt');if(!t||t.disabled)return;const m=+t.dataset.m;if(m>TOP)return;closeLevels();SND.pick();initAudio();introMusic(false);hide();$('intro').style.display='none';document.body.classList.remove('inmenu');mission=CUR=m;TWCP=0;save();lvGate(m,()=>startMission(),true)};
 const QN={auto:['تلقائية','Auto','A'],low:['منخفضة','Low','L'],high:['عالية','High','H']};
 function qLabel(){txt('qBl',QN[QM][2])}qLabel();
 $('qB').onclick=()=>{QM=QM==='auto'?'low':QM==='low'?'high':'auto';localStorage.setItem('mk_q',QM);applyQ();qLabel();

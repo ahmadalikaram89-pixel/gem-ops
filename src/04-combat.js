@@ -148,7 +148,7 @@ const TINT={rush:0x4a4a52,snip:0x5f7a45};let SNIPHINT=0,RUSHHINT=0;
 const fieldKind=i=>mission===3&&i>=1&&i<=2?'rush':mission===6&&i<=2?'snip':mission>=2&&i===0?'snip':mission>=2&&i===1?'rush':mission>=4&&i===2?'rush':'field';
 /* بعد المرحلة 40 الأعداء بيضلّو يقوّو شوي شوي (كانوا يوقفو، واللاعب بيقوى بالقدرات والترقيات): k لكل مرحلة، لحد المرحلة 100 */
 function LATE(k){return 1+k*Math.max(0,Math.min(60,mission-40))}
-function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='rush'||kind==='snip'?1:kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);g.userData.kind=kind;const e={g,w,kind:kind||'yard',hp:(3+Math.floor(ML()/2))*LATE(.01),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
+function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='rush'||kind==='snip'?1:kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);g.userData.kind=kind;const e={g,w,kind:kind||'yard',hp:(3+Math.floor(ML()/2))*LATE(.01)*NGM(),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
  if(kind==='guard'){const q=POSTS[slot];g.position.set(q[0],FH,q[1]);e.wc=FW[q[2]]}
  else if(kind==='field'||kind==='rush'){let x,z,i=0;do{x=rnd(-30,30);z=rnd(-12,2)}while(!free(x,z,.8)&&++i<80);g.position.set(x,0,z)}
  else if(kind==='snip'){let x,z,i=0;do{x=(Math.random()<.5?-1:1)*rnd(16,32);z=rnd(-15,-4)}while(!free(x,z,.8)&&++i<120);g.position.set(x,0,z)}
@@ -187,7 +187,8 @@ let AIT=0,COVHINT=0,SNMHINT=0,PSHOT=-9,ALT=-9,NADT=-9,PSTILL={x:0,z:0,t:0};
 /* ===== توازن الصعوبة =====
    ضرر طلقة العدو بيطلع شوي شوي مع المراحل (3.6 بالأولى، 7 من حوالي المرحلة 27). وإذا متت أكتر من مرة بنفس المرحلة منخفّف 12% كل مرة (لحد 36%) */
 let ARMR=0,LHURT=-9,RHP=0,DTH={};try{DTH=JSON.parse(localStorage.getItem('mk_dth')||'{}')}catch(e){}
-const EDM=()=>1-Math.min(.36,Math.max(0,((DTH[mission]||0)-1))*.12),EDMG=()=>(3.5+Math.min(3.5,ML()*.13)+3*(LATE(.0167)-1))*EDM()*(mission===2?.85:mission===3?.78:1) /* المرحلتين 2 و3: كانوا قفزة صعبة بعد الأولى (فحص بلاعب آلي) */;
+const NGM=()=>1+.2*Math.min(5,NGP); /* لعبة جديدة+: كل دورة الأعداء أقوى 20% */
+const EDM=()=>1-Math.min(.36,Math.max(0,((DTH[mission]||0)-1))*.12),EDMG=()=>(3.5+Math.min(3.5,ML()*.13)+3*(LATE(.0167)-1))*EDM()*(mission===2?.85:mission===3?.78:1)*NGM() /* المرحلتين 2 و3: كانوا قفزة صعبة بعد الأولى (فحص بلاعب آلي) */;
 /* الدرع 🦺: بيمتص 70% من الطلقة لحد ما يخلص (50 نقطة) */
 function pHit(v){if(ARMR>0){const a=Math.min(ARMR,v*.7);ARMR-=a;v-=a;play('armor',.5,rnd(.9,1.15));if(ARMR<=0)toast(tl('🦺 الدرع انكسر!','🦺 Armor broken!'),1500)}hp-=v}
 const VESTS=[];

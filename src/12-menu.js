@@ -280,7 +280,7 @@ function keysShow(ms){const k=$('keys');const r=(a,b)=>'<div><kbd'+({'✕':' cla
  k.style.display='flex';clearTimeout(k._t);if(ms)k._t=setTimeout(()=>k.style.display='none',ms)}
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.key==='?'||e.key==='F1'){e.preventDefault();const k=$('keys');if(k.style.display==='flex')k.style.display='none';else keysShow()}else if(e.key==='Escape')$('keys').style.display='none'});
 /* شاشة البداية */
-function intro(){window.GAME_UP=1;document.body.classList.add('inmenu');const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';
+function intro(){window.GAME_UP=1;document.body.classList.add('inmenu');const cont=HAS&&(CUR>1||KILLS>0);$('iplay').textContent=cont?'▶️ كمّل من المرحلة '+CUR:'✈️ ابدأ الإنزال';if(NGP>0)$('iplay').textContent+=' · 💎+'+NGP;
  $('inew').style.display=cont?'':'none';$('ishop').style.display=HAS?'':'none';$('imap').style.display=$('irec').style.display=HAS?'':'none';if($('itw'))$('itw').style.display=HAS?'':'none';hide();$('intro').style.display='block';dayLoad();dayUI();menuV2();menuNight();if(!window.CINE0){window.CINE0=1;try{cineStart()}catch(e){console.warn('cine',e);cineEnd()}}}
 /* الشاشة الرئيسية الجديدة: العنوان فوق، زر كبير تحت، والباقي أيقونات صغيرة؛ مهمات اليوم والهدية بنافذة صغيرة */
 function menuV2(){const it=$('intro');if(!it.classList.contains('v2')){it.classList.add('v2');const bar=document.querySelector('#intro .ibtns>div:last-child');bar.id='ibar';

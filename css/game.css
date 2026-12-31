@@ -462,3 +462,9 @@ body.twon #intro,body.twon #hero,body.twon #credit,body.twon #toast,body.twon #o
 #twov.launch{justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 8vh)}
 #twov .cd{display:block;margin-top:18vh;font-size:72px;font-weight:900;color:#fff;text-shadow:0 0 24px #ffb13a,0 4px 12px #000}
 #twfade{position:fixed;inset:0;z-index:70;background:#fff;opacity:0;pointer-events:none;transition:opacity .8s}#twfade.on{opacity:1}
+.estat{display:flex;flex-direction:column;gap:7px;text-align:center;max-width:340px;margin:0 auto}
+.estat p{margin:4px 0;line-height:1.5}
+.esr{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:12px;padding:7px 12px;text-align:start}
+.esr i{font-style:normal;font-size:20px}.esr span{flex:1;opacity:.85}.esr b{color:#ffd45a;font-size:17px}
+#ngbtn{margin-top:6px;border:0;border-radius:16px;padding:12px 14px;font:inherit;font-weight:800;font-size:17px;color:#06222c;background:linear-gradient(135deg,#bff8ff,#5fd8f0);box-shadow:0 4px 18px rgba(95,216,240,.45);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+#ngbtn small{font-weight:500;font-size:12px;opacity:.85;line-height:1.4}

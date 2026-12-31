@@ -8,7 +8,11 @@
 - Merge only when the owner asks («ادمج»). Before that, push to the working branch and show screenshots of visual changes.
 
 ## Project facts
-- Static three.js (r128) game; almost everything is in `index.html`. Deployed by Vercel from `main`.
+- Static three.js (r128) game. Deployed by Vercel from `main`.
+  - `index.html`: page markup, loading screen, error boxes, three.js loader.
+  - `css/game.css`: all styles. `js/game.js`: all game code (classic script, shared globals).
+  - `lib/GLTFLoader.js`, `lib/SkeletonUtils.js`: three.js r128 add-ons (+ the GLTFLoader.parse wrapper).
+  - When you change a `css/`, `js/` or `lib/` file, bump its `?v=` in `index.html` (`/lib` is cached for a week).
 - `soldier.glb` = enemies and the level-1 player; `chars/*.glb` = one fighter per level (`CHARS` in `index.html`).
 - `anims.json` = extra clips (Death, Dying, Climb, ClimbTop, ClimbDown), stored in the **soldier's** skeleton frame.
   Fighters get every clip through the world-space retarget in `charFor()`; never copy raw local rotations between skeletons.

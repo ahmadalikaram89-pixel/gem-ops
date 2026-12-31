@@ -1,5 +1,5 @@
 /* ===== برج القمر: كل مرحلة بتربحها = طابق مكعبات. المقاتل بيبنيه بإيده، ولون الطابق حسب النجوم (حجر ★، فضة ★★، دهب ★★★).
-   بالمرحلة 100 البرج بيوصل للقمر. بيطلع بعد شاشة الفوز إذا انضاف طابق أو صار أحسن، ومن زر 🗼 بالشاشة الرئيسية ===== */
+   فوق آخر طابق منصة انطلاق المركبة الفضائية يلي بتسافر عالقمر. بيطلع بعد شاشة الفوز إذا انضاف طابق أو صار أحسن، ومن زر 🗼 بالشاشة الرئيسية ===== */
 var TWS=null;
 let TWV={};try{TWV=JSON.parse(localStorage.getItem('mk_tw')||'{}')||{}}catch(e){TWV={}}
 const TW_N=100,TW_H=.5,TW_COL=[0x000000,0x9a958a,0xd5dde6,0xffc23a];
@@ -22,10 +22,20 @@ function twBuild(){const sc=new THREE.Scene();sc.background=new THREE.Color(0x0b
   if(st>0){solid.setMatrixAt(si,m4);col.setHex(TW_COL[st]).multiplyScalar(.9+((L*7+k*3)%5)*.03);solid.setColorAt(si,col);slot[L*8+k]=si;si++}else{ghost.setMatrixAt(gi++,m4)}}}
  solid.count=si;ghost.count=gi;solid.instanceMatrix.needsUpdate=true;if(solid.instanceColor)solid.instanceColor.needsUpdate=true;ghost.instanceMatrix.needsUpdate=true;sc.add(solid,ghost);
  /* القمر فوق آخر طابق */
- const moonY=TW_N*TW_H+13,mm=new THREE.MeshBasicMaterial({color:0xf2efe6});const moon=new THREE.Mesh(new THREE.SphereGeometry(8,32,24),mm);moon.position.set(0,moonY,0);sc.add(moon);
+ /* منصة انطلاق المركبة فوق آخر طابق: مخطط شفاف لحد ما يكمل البرج، وبعدين حقيقية */
+ const padY=TW_N*TW_H,pad=twPad(twLayers()>=TW_N);pad.position.y=padY;sc.add(pad);
+ const moonY=padY+44,mm=new THREE.MeshBasicMaterial({color:0xf2efe6});const moon=new THREE.Mesh(new THREE.SphereGeometry(6,32,24),mm);moon.position.set(0,moonY,0);sc.add(moon);
  new THREE.TextureLoader().load('space/moon.webp',t=>{t.encoding=THREE.sRGBEncoding;mm.map=t;mm.needsUpdate=true});
- const halo=new THREE.Mesh(new THREE.SphereGeometry(9.6,24,16),new THREE.MeshBasicMaterial({color:0xfff6d8,transparent:true,opacity:.12,depthWrite:false}));halo.position.copy(moon.position);sc.add(halo);
- return {sc,c,solid,slot,moonY,moon}}
+ const halo=new THREE.Mesh(new THREE.SphereGeometry(7.2,24,16),new THREE.MeshBasicMaterial({color:0xfff6d8,transparent:true,opacity:.12,depthWrite:false}));halo.position.copy(moon.position);sc.add(halo);
+ return {sc,c,solid,slot,moonY,moon,pad}}
+function twPad(done){const g=new THREE.Group(),dk=new THREE.MeshLambertMaterial({color:0x3a3f48}),yl=new THREE.MeshLambertMaterial({color:0xe8b830});
+ const add=(ge,mt,x,y,z)=>{const o=new THREE.Mesh(ge,mt);o.position.set(x,y,z);g.add(o);return o};
+ add(new THREE.CylinderGeometry(3.4,2.4,.6,28),dk,0,.25,0);add(new THREE.CylinderGeometry(3.42,3.42,.08,28),yl,0,.62,0);
+ /* برج الخدمة جنب الصاروخ */
+ add(new THREE.BoxGeometry(.6,11,.6),dk,3,6.1,0);for(let i=0;i<7;i++)add(new THREE.BoxGeometry(1.6,.1,.14),yl,2.2,1.8+i*1.4,0);
+ const s=shipModel();s.scale.setScalar(1.15);s.position.y=.66;g.add(s);g.userData.ship=s;
+ if(!done){const gm=new THREE.MeshBasicMaterial({color:0x9fe3ff,transparent:true,opacity:.28,depthWrite:false});g.traverse(o=>{if(o.isMesh&&o.material.blending!==THREE.AdditiveBlending)o.material=gm})}
+ return g}
 /* fresh: رقم المرحلة يلي انبنى طابقها هلق (أو null للمشاهدة بس) */
 function twShow(done,fresh){if(TWS)return;const L=twLayers();
  const T=twBuild();T.done=done;T.t=0;T.fresh=fresh?fresh-1:-1;T.put=0;T.cubes=[];
@@ -41,7 +51,7 @@ function twShow(done,fresh){if(TWS)return;const L=twLayers();
  if(P.userData)P.userData.run=0;
  TWS=T;document.body.classList.add('inmenu','twon');$('ov').style.display='none';
  const o=document.createElement('div');o.id='twov';const left=TW_N-L;
- o.innerHTML='<h3>'+(T.fresh>=0?tl('🧱 طابق جديد بالبرج!','🧱 A new floor on the tower!'):tl('🗼 برجك للقمر','🗼 Your tower to the Moon'))+'</h3><p>'+tl('البرج: ','Tower: ')+'<b>'+L+'</b> / '+TW_N+(left>0?tl(' · باقيلك '+left+' طابق للقمر 🌕',' · '+left+' floors to the Moon 🌕'):tl(' · وصلت للقمر! 🌕',' · You reached the Moon! 🌕'))+'</p>'+
+ o.innerHTML='<h3>'+(T.fresh>=0?tl('🧱 طابق جديد بالبرج!','🧱 A new floor on the tower!'):tl('🗼 برج الانطلاق للقمر','🗼 Your launch tower to the Moon'))+'</h3><p>'+tl('البرج: ','Tower: ')+'<b>'+L+'</b> / '+TW_N+(left>0?tl(' · باقيلك '+left+' طابق لمنصة المركبة',' · '+left+' floors to the rocket pad'):tl(' · منصة المركبة جاهزة! يلّا عالقمر 🌕',' · The rocket pad is ready! Off to the Moon 🌕'))+'</p>'+
   '<div class="twk"><span><i style="background:#9a958a"></i>★</span><span><i style="background:#d5dde6"></i>★★</span><span><i style="background:#ffc23a"></i>★★★</span></div><small>'+tl('كبسة عالشاشة للمتابعة','Tap to continue')+'</small>';
  document.body.appendChild(o);o.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(TWS&&TWS.t>.6)twEnd()});
  if(T.fresh>=0)setTimeout(()=>{if(TWS===T)o.classList.add('on')},T.cubes.length*260+2600);else o.classList.add('on');

@@ -449,3 +449,13 @@ body.inmenu #grenB,body.inmenu #tmr,body.inmenu #rstHint,body.inmenu #meleeB{dis
 #hq .rw b{font-weight:700;padding:2px 8px;border-radius:9px;background:rgba(255,255,255,.08);white-space:nowrap;max-width:62vw;overflow:hidden;text-overflow:ellipsis}
 #hq .ar{display:inline-block;transition:transform .15s}
 #hq:empty{display:none}
+/* برج القمر */
+#twov{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12vh);color:#fff;text-align:center;pointer-events:auto;touch-action:none;text-shadow:0 2px 8px #000c}
+#twov h3{margin:0;font-size:22px;font-weight:900;color:#ffd54a;opacity:0;transform:translateY(-8px);transition:.5s}
+#twov p{margin:8px 12px 0;font-size:15px;font-weight:700;background:#0008;border:1px solid #fff3;border-radius:12px;padding:6px 12px;opacity:0;transition:.5s .15s}
+#twov p b{color:#ffd54a;font-size:18px}
+#twov .twk{display:flex;gap:12px;margin-top:8px;font-size:13px;opacity:0;transition:.5s .3s}#twov .twk i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+#twov small{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 5vh);font-size:13px;opacity:0;transition:.5s .5s;animation:twb 1.4s ease-in-out infinite}
+#twov.on h3,#twov.on p,#twov.on .twk{opacity:1;transform:none}#twov.on small{opacity:.85}
+@keyframes twb{50%{transform:translateY(-4px)}}
+body.twon #intro,body.twon #hero,body.twon #credit,body.twon #toast,body.twon #obj,body.twon #tbub,body.twon #tring{display:none!important}

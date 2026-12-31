@@ -266,19 +266,22 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
 if(localStorage.getItem('mk_grade')!=='0'){R.toneMapping=THREE.CustomToneMapping;R.toneMappingExposure=1.05;const v=document.createElement('div');v.id='vig';document.body.appendChild(v)}$('wrap').appendChild(R.domElement);
 /* دقة متكيّفة: منبلش بدقة معقولة، وإذا الفريمات بطيئة منخفّض الدقة، وإذا في مجال منرجّعها.
    على الموبايل الدقة ×3 بتكلّف 9 أضعاف البكسلات وما بينفرق كتير على شاشة صغيرة، فسقفها 1.5 */
-const COARSE=matchMedia('(pointer:coarse)').matches,Q={max:Math.min(devicePixelRatio||1,COARSE?1.5:2),min:.75,pr:0,ft:16.7,t:0,prev:0,up:0,ok:0,locked:false,shadowOff:false};
+const COARSE=matchMedia('(pointer:coarse)').matches,Q={max:Math.min(devicePixelRatio||1,COARSE?1.5:2),min:.75,pr:0,ft:16.7,t:0,prev:0,up:0,ok:0,locked:false,shadowOff:false,slow:0};
 Q.pr=Q.cap=Q.max;R.setPixelRatio(Q.pr);
 /* إعداد الجودة من الإعدادات: تلقائية (متكيّفة) أو منخفضة للموبايلات الضعيفة أو عالية */
 let QM=localStorage.getItem('mk_q')||'auto';
 /* متوسط زمن الفريم كل ثانيتين */
+function shOff(){Q.shadowOff=true;sun.castShadow=false;R.shadowMap.enabled=false;scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)})}
 function quality(ms){if(ms>250||document.hidden)return;Q.t+=ms;Q.n=(Q.n||0)+1;if(Q.t<2000)return;Q.ft=Q.t/Q.n;Q.t=Q.n=0;
  /* إذا نزّلنا الدقة وما تحسن شي، يعني الجهاز مقفول على 30 فريم أو البطء مش من الرسم: منرجّعها ومنوقف */
  if(Q.prev){const was=Q.prev;Q.prev=0;if(Q.ft>was.ft*.92){Q.locked=true;setPR(was.pr);return}}
+ /* الدقة مقفولة لأنو تنزيلها ما فاد (البطء من المعالج مش من الشاشة)، بس اللعبة لسّا بطيئة: الظلال بتكلّف رسمة تانية لكل شي، فمنطفيها */
+ if(Q.locked&&QM==='auto'&&!Q.shadowOff){if(Q.ft>30){if(++Q.slow>=2)shOff()}else Q.slow=0}
  if(Q.ft>21&&!Q.locked){Q.ok=0;
   /* إذا رفعنا الدقة وبطّأت، هاد سقف هالجهاز */
   if(Q.up){Q.cap=Q.pr-.25;Q.up=0}
   if(Q.pr>Q.min){Q.prev={ft:Q.ft,pr:Q.pr};setPR(Math.max(Q.min,Q.pr-.25))}
-  else if(!Q.shadowOff&&Q.ft>28){Q.shadowOff=true;sun.castShadow=false;R.shadowMap.enabled=false;scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)})}}
+  else if(!Q.shadowOff&&Q.ft>28)shOff()}
  else{Q.up=0;if(Q.ft<18&&Q.pr<Q.cap&&++Q.ok>=3){Q.ok=0;Q.up=1;setPR(Math.min(Q.cap,Q.pr+.25))}}}
 function setPR(v){Q.pr=v;R.setPixelRatio(v);R.setSize(innerWidth,innerHeight)}
 function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
@@ -3860,7 +3863,11 @@ function grasp(g,S,h,q,k,side){const nm=h.name,F=n=>h.getObjectByName(nm+n),mid=
 loadChar(menuCh()); /* منبلّش نحمّل مقاتل شاشة البداية فوراً مع فتح الصفحة */
 const _real=new Set();
 function solUpd(dt){if(!SRC)return;{const u=P.userData,c=curCh(),want=c?c.i:-1;if(u.sol&&!u.dying&&(u.sol.ch!==want||u.sol.bk!==beastKey()))unreal(P);if(!c)loadChar(wantChar())}realify(P);for(const e of en)realify(e.g);for(const g of FRIENDS)realify(g);
- _real.clear();_real.add(P);for(const e of en)_real.add(e.g);for(const g of FRIENDS)_real.add(g);for(const e of dead)_real.add(e.g);for(const g of _real)solOne(g,dt)}
+ _real.clear();_real.add(P);for(const e of en)_real.add(e.g);for(const g of FRIENDS)_real.add(g);for(const e of dead)_real.add(e.g);
+ /* الحركات للبعاد: العدو البعيد ما بيبيّن تفاصيل حركته، فمنحدّثه كل 2 أو 3 فريمات (بنفس الوقت الكلي). بيوفّر شغل المعالج عالموبايلات */
+ const pp=P.position;for(const g of _real){const u=g.userData;if(g===P||u.dying||!u.sol){u.adt=0;solOne(g,dt);continue}
+  const d=Math.hypot(g.position.x-pp.x,g.position.z-pp.z),k=d>45?3:d>24?2:1;u.adt=(u.adt||0)+dt;if(u.lodI==null)u.lodI=Math.floor(Math.random()*6);
+  if(k===1||(FR+u.lodI)%k===0){solOne(g,Math.min(u.adt,.2));u.adt=0}}}
 /* القطع الصغيرة كتير (براغي، حجار، دواير عالأرض) ظلها ما بيبين بس بتكلّف رسمة زيادة بممر الظل */
 const _ps=new THREE.Vector3();
 function pruneShadows(){scene.traverse(o=>{if(!o.isMesh||o.userData.sp||o.isSkinnedMesh)return;o.userData.sp=1;if(!o.castShadow)return;const g=o.geometry;

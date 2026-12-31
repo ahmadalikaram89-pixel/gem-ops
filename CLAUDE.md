@@ -18,10 +18,10 @@
     `src/` and `tools/` are kept out of Vercel deploys (`.vercelignore`).
   - `lib/GLTFLoader.js`, `lib/SkeletonUtils.js`: three.js r128 add-ons (+ the GLTFLoader.parse wrapper).
   - When you change a `css/`, `js/` or `lib/` file, bump its `?v=` in `index.html` (`/lib` is cached for a week).
-- `soldier.glb` = enemies and the level-1 player; `chars/*.glb` = one fighter per level (`CHARS` in `index.html`).
+- `soldier.glb` = enemies and the level-1 player; `chars/*.glb` = one fighter per level (`CHARS` in `src/11-soldiers.js`).
 - `anims.json` = extra clips (Death, Dying, Climb, ClimbTop, ClimbDown), stored in the **soldier's** skeleton frame.
   Fighters get every clip through the world-space retarget in `charFor()`; never copy raw local rotations between skeletons.
-- Whenever `anims.json` changes, bump `ANIMS_V` in `index.html` (phones cache the JSON for a day),
+- Whenever `anims.json` changes, bump `ANIMS_V` in `src/11-soldiers.js` (then rebuild) (phones cache the JSON for a day),
   and update the matching `<link rel="preload" href="anims.json?v=…">` in `<head>` (the URL must match exactly).
 - Mixamo FBX clips use the fighters' bone axes, not the soldier's: convert them to the soldier frame before adding to `anims.json`.
 - three.js r128 is self-hosted at `lib/three.min.js` (cdnjs is only a fallback: some players' networks can't reach it,

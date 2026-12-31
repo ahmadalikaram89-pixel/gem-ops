@@ -32,12 +32,12 @@ const chapOf=m=>Math.floor((m-1)/10)+1;
  const VS=['car','heli','tank','jet','car tank','heli','tank','car heli','jet','heli jet'],VS2=['glider','heli','tank','glider jet','car','glider','tank heli','car glider','jet','glider heli'],VE={horse:'🐎',car:'🚙',heli:'🚁',jet:'✈️',tank:'🛡️',boat:'🚤',glider:'🪁'};
  const kills=()=>Object.values(MS.k).reduce((a,b)=>a+b,0);
  for(let m=21;m<=100;m++){const c=chapOf(m),i=(m-1)%10,d=(m-21)/79,C=CHAP[c];
-  const th=i%2===0||i===9?C[2]:TH[(m*2+c)%5];let ty=TY[i];if(i===0&&c%2)ty='towers';if(i===2&&c%2===0)ty='speed';if(th==='coast'&&(i===3||i===7))ty='naval';if(i===6&&(c===3||c===8))ty='train';
+  const th=i%2===0||i===9?C[2]:TH[(m*2+c)%5];let ty=TY[i];if(i===0&&c%2)ty='towers';if(i===2&&c%2===0)ty='speed';if(th==='coast'&&(i===3||i===7))ty='naval';if(i===6&&(c===3||c===8))ty='train';if(c>=5&&i===2)ty='stealth';if(c>=5&&i===5)ty='hvt'; /* من المرحلة 41: مهمات جديدة بدل «اقتل 15» و«أسقط الهليكوبترات» */
   let veh=(m>=31?VS2:VS)[(i+c)%10];if(m===31)veh='glider'; /* كل مرحلة وسيلة أو تنتين بس */
   if(ty==='naval')veh='boat '+veh.split(' ')[0];if(ty==='train')veh='';else if((th==='forest'||th==='mountain')&&!veh.includes(' '))veh+=' horse';
   const L={f:m===100?tl('بطل الأبطال','Hero of Heroes'):tl(RK[i][0]+' '+C[0],RK[i][1]+' of '+C[1]),th,camps:Math.min(4,2+(m+c)%3),tur:Math.min(4,2+Math.floor(d*2)+(i%2)),mines:8+Math.floor(d*12),
    boss:['boss','nohit','final'].includes(ty)||i%3===0?1:0,start:2,extra:2+Math.floor(d*8)+(i===9?4:0),veh,gen:1};if(ty==='train')Object.assign(L,{train:1,camps:0,tur:0,mines:0,boss:0,extra:0,far:0});
-  if(ty==='heli')L.ehel=2;if(ty==='final'){L.ehel=m===100?4:3;if(m<100)L.cboss=1}if(ty==='naval'){L.naval=1;L.camps=2}if(['rescue','defend','sabotage','convoy'].includes(ty))L.op=ty;if(ty==='depots'&&i>=5)L.far=1;
+  if(ty==='heli')L.ehel=2;if(ty==='final'){L.ehel=m===100?4:3;if(m<100)L.cboss=1}if(ty==='naval'){L.naval=1;L.camps=2}if(['rescue','defend','sabotage','convoy','stealth','hvt'].includes(ty))L.op=ty;if(ty==='depots'&&i>=5)L.far=1;
   let g;const K=15+Math.floor(d*20),T=Math.max(4,7-Math.floor(d*3));
   if(ty==='depots')g={t:tl('دمّر كل مخازن الذخيرة 🏕️','Destroy every ammo depot 🏕️'),n:()=>Math.max(1,camps.length),v:()=>camps.filter(c=>c.down).length};
   else if(ty==='towers')g={t:tl('دمّر كل الأبراج والمخازن 🛡️','Destroy every tower and depot 🛡️'),n:()=>Math.max(1,turrets.length+camps.length),v:()=>turrets.filter(t=>t.down).length+camps.filter(c=>c.down).length};
@@ -49,6 +49,8 @@ const chapOf=m=>Math.floor((m-1)/10)+1;
   else if(ty==='defend')g={t:tl('دافع عن محطة الاتصال لحد ما يخلص الهجوم 📡','Defend the radio station until the attack ends 📡'),n:1,v:()=>MS.defd||0};
   else if(ty==='sabotage')g={t:tl('فخّخ الأهداف التلاتة واهرب قبل الانفجار 💣','Rig the 3 targets and get away before they blow 💣'),n:3,v:()=>MS.sabo||0};
   else if(ty==='convoy')g={t:tl('رافق شاحنة الإمدادات لحد ما توصل بأمان 🚚','Escort the supply truck until it arrives safely 🚚'),n:1,v:()=>MS.conv||0};
+  else if(ty==='stealth')g={t:tl('تسلّل واسرق ملفين سرّيين بلا ما يشوفك حراسهن 🥷','Sneak in and steal 2 secret files without their guards seeing you 🥷'),n:2,v:()=>Math.min(2,MS.stl||0)};
+  else if(ty==='hvt')g={t:tl('اقتل القائد الهربان قبل ما يوصل لسيارتو 🎖️','Kill the fleeing commander before he reaches his car 🎖️'),n:1,v:()=>MS.hvt||0};
   else if(ty==='heli')g={t:tl('أسقط هليكوبترات العدو 🚁','Shoot down the enemy helicopters 🚁'),n:2,v:()=>Math.min(2,MS.ehk||0)};
   else if(ty==='train')g={t:tl('وقّف قطار العدو قبل ما يوصل الجسر 🚆🌉','Stop the enemy train before it reaches the bridge 🚆🌉'),n:1,v:()=>MS.train?1:0,lim:c===3?240:210};
   else if(ty==='naval')g={t:tl('غرّق زوارق العدو التلاتة والبارجة 🚢','Sink the three enemy boats and the battleship 🚢'),n:4,v:()=>Math.min(3,MS.ribk||0)+(MS.ship?1:0)};
@@ -223,14 +225,14 @@ function opEdge(cx,cz,r0,r1){const L=opLim();for(let i=0;i<50;i++){const a=rnd(0
 function opVeh(){if(CAR&&CAR.on)return{p:CAR.m.position,low:true};if(heliOn())return{p:HELI.m.position,low:(HELI.alt||0)<2.5};if(tankOn())return{p:TANK.m.position,low:true};if(horseOn())return{p:HRS.m.position,low:true};if(jetOn())return{p:JET.m.position,low:false};return null}
 function opsSetup(){opsClear();const L=lvl(),k=L.op;if(!k||isTower()||isTrain()||mission>LV.length)return;
  OPS={k,d:clamp((mission-21)/79,0,1),cov:[],mk:[],g:new THREE.Group(),done:false,fail:false};scene.add(OPS.g);
- ({rescue:opRescue,defend:opDefend,sabotage:opSab,convoy:opConvoy})[k]()}
+ ({rescue:opRescue,defend:opDefend,sabotage:opSab,convoy:opConvoy,stealth:opStl,hvt:opHvt})[k]()}
 function opsClear(){if(OPS){scene.remove(OPS.g);for(const m of OPS.mk)scene.remove(m);for(const o of OPS.cov){const i=cov.indexOf(o);if(i>=0)cov.splice(i,1)}
  for(const g of FRIENDS)scene.remove(g);if(OPS.tk)scene.remove(OPS.tk.m)}OPS=null;FRIENDS.length=0;txt('ops','')}
 const opsReady=()=>!OPS||OPS.done||OPS.fail;
 function opEnd(ok,msg){if(ok)OPS.done=true;else OPS.fail=true;for(const m of OPS.mk)m.visible=false;toast(msg,4200);if(ok){SND.gem();setTimeout(()=>hqSay('e_win',false),600)}else play('lose',.5)}
 function opsTick(dt){if(!OPS||state!=='play')return;
- if(!OPS.done&&!OPS.fail){const f={rescue:opRescueTick,defend:opDefTick,sabotage:opSabTick,convoy:opConvTick}[OPS.k];f(dt)}
- else if(OPS.k==='convoy'||OPS.k==='rescue'){const f={rescue:opRescueTick,convoy:opConvTick}[OPS.k];f(dt)}
+ if(!OPS.done&&!OPS.fail){const f={rescue:opRescueTick,defend:opDefTick,sabotage:opSabTick,convoy:opConvTick,stealth:opStlTick,hvt:opHvtTick}[OPS.k];f(dt)}
+ else if(OPS.k==='convoy'||OPS.k==='rescue'||OPS.k==='hvt'){const f={rescue:opRescueTick,convoy:opConvTick,hvt:opHvtTick}[OPS.k];f(dt)}
  if(baseDown&&!en.length&&!leftCamps()&&!opsReady())txt('on','🎯 '+tl('باقي: ','Still to do: ')+goal(mission).t)}
 /* رصاص العدو بيصيب الرهائن والشاحنة */
 function opBul(p){if(!OPS||OPS.done||OPS.fail)return false;
@@ -344,6 +346,57 @@ function opConvTick(dt){const t=OPS.tk,pp=P.position;
  if(!t.path[t.wi]){MS.conv=1;opEnd(true,tl('🚚 الشاحنة وصلت بأمان! المهمة نجحت ✅','🚚 The truck made it safely! Mission complete ✅'));txt('ops','🚚 ✅');return}
  let rem=Math.hypot(wp[0]-p.x,wp[1]-p.z);for(let i=t.wi+1;i<t.path.length;i++)rem+=Math.hypot(t.path[i][0]-t.path[i-1][0],t.path[i][1]-t.path[i-1][1]);
  txt('ops','🚚 '+tl('الشاحنة ','Truck ')+'❤️'+Math.ceil(t.hp)+'% · '+Math.round(rem)+tl('م للوصول','m to go')+(go?'':' · ⏸️ '+tl('ناطرتك، قرّب منها','waiting, get closer')))}
+/* ---- 🥷 تسلّل: 3 ملفات سرّية بأطراف الخريطة، كل واحد عليه حراس. إذا حدا من حراسه شافك (أو سمع طخ قريب) بيحرقوا الملف. بدك ملفين عالأقل ----
+   الطرق: اقترب من ورا وسقّطهن بصمت 🔪، أو قنّاصة من بعيد، أو بالطيارة الشراعية، أو ما تقرّب من الحراس أبداً */
+function opStl(){OPS.fs=[];opSpots([[-52,-8],[52,-6],[-44,-48],[44,-48],[-58,24],[58,22],[-26,-58],[26,-58],[-30,44],[30,44]],2.6,3,24).forEach(([x,z])=>{
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rnd(0,6.3);OPS.g.add(g);
+  bx(1.5,.08,.85,M_wood,0,.82,0,g);for(const a of [-.65,.65])for(const b of [-.33,.33])bx(.08,.82,.08,M_wood,a,.41,b,g);
+  const f=new THREE.Group();f.position.set(0,.88,0);g.add(f);bx(.42,.05,.32,0xc9a24a,0,0,0,f);bx(.2,.02,.12,0xb8352a,.05,.035,0,f);bx(.36,.6,.36,0x3c4048,-.45,.3,0,g).position.y=1.16;
+  opCov({x,z,r:.9,low:true});const mk=opBeam(0x9a6bff,2.6);mk.position.set(x,0,z);
+  const n0=en.length;opGuard(x,z,2+Math.round(OPS.d));const gs=en.slice(n0);for(const e of gs){e.spot=0;e.op=1}
+  OPS.fs.push({x,z,g,f,mk,gs,t:0,st:'open'})});
+ toast(tl('🥷 مهمة تسلّل: خود الملفات السرّية بلا ما يشوفك حراسها. سقّطهن من ورا بصمت أو من بعيد بالقنّاصة','🥷 Stealth op: grab the secret files without their guards seeing you. Take them down quietly from behind or snipe from afar'),5500)}
+function opStlTick(dt){const pp=P.position,veh=opVeh();let msg='';
+ for(const f of OPS.fs){if(f.st!=='open')continue;
+  if(f.gs.some(e=>e.hp>0&&e.spot)){f.st='burn';f.f.visible=false;f.mk.visible=false;for(let i=0;i<3;i++)setTimeout(()=>spark(f.x,1.1,f.z,0xff7a1a,10,2.2,.6),i*250);play('alert',.7);
+   toast(tl('🔥 الحراس كشفوك وحرقوا الملف!','🔥 The guards spotted you and burned the file!'),3200);continue}
+  if(Math.hypot(pp.x-f.x,pp.z-f.z)<2.4&&!veh){f.t+=dt;msg='🥷 '+tl('عم تاخد الملف… ','Taking the file… ')+Math.round(Math.min(1,f.t/1.4)*100)+'%';
+   if(f.t>=1.4){f.st='got';f.f.visible=false;f.mk.visible=false;SND.pick();MS.stl=OPS.fs.filter(q=>q.st==='got').length;toast('🥷 '+tl('أخدت ملف ','File taken ')+MS.stl+'/'+OPS.fs.length,2200)}}
+  else f.t=Math.max(0,f.t-dt*.5)}
+ const got=OPS.fs.filter(f=>f.st==='got').length,open=OPS.fs.filter(f=>f.st==='open'),lost=OPS.fs.length-got-open.length;
+ if(got>=2||got+open.length<2){const ok=got>=2;opEnd(ok,ok?tl('🥷 سرقت الملفات بلا ما يحسّوا! المهمة نجحت ✅','🥷 You stole the files unseen! Mission complete ✅'):tl('🔥 انحرقوا كتير ملفات. المهمة فشلت','🔥 Too many files were burned. Mission failed'));txt('ops',ok?'🥷 ✅':'🥷 ✗');return}
+ const nx=Math.min(...open.map(f=>Math.hypot(pp.x-f.x,pp.z-f.z)));
+ txt('ops',msg||('🥷 '+tl('ملفات ','Files ')+got+'/'+OPS.fs.length+(lost?' · 🔥'+lost:'')+' · '+tl('أقرب ملف ','nearest ')+Math.round(nx)+tl('م','m')+' · 👁️ '+tl('ما يشوفك حراسه','stay unseen')))}
+
+/* ---- 🎖️ قائد هربان: قائد العدو مع حراسه. أول ما يحسّ فيك بيركض لسيارة الهروب، وإذا وصلها بيهرب. اقتله قبل ----*/
+function opHvt(){const [x,z]=opSpots([[-50,-30],[50,-30],[-54,6],[54,6],[-40,-52],[40,-52]],1.5,1,0)[0]||opNear(-48,-20,1.5);
+ let ux=x-OPSX.x,uz=z-OPSX.z;const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;
+ /* سيارة الهروب: 32م عالأقل منو، بعيدة عن نقطة الإنزال، وفي طريق إلها (عالأطراف في شجر وصخر بيسدّ الطريق) */
+ let E=null,path=null;for(let i=0;i<18&&!E;i++){const a=Math.atan2(ux,uz)+(i%2?1:-1)*Math.ceil(i/2)*.35,r=i<10?44:38,q=opNear(clamp(x+Math.sin(a)*r,-56,56),clamp(z+Math.cos(a)*r,-56,opLim()-6),3);
+  const dq=Math.hypot(q[0]-x,q[1]-z);if(dq>32&&dq<52&&Math.hypot(q[0]-OPSX.x,q[1]-OPSX.z)>30){const pa=opPath([x,z],q);if(pa){let L=0;for(let k=1;k<pa.length;k++)L+=Math.hypot(pa[k][0]-pa[k-1][0],pa[k][1]-pa[k-1][1]);if(L<70){E=q;path=pa}}}}
+ E=E||opNear(-x*.2,-52,3);
+ spawnEnemy('field');const e=en[en.length-1];e.g.position.set(x,0,z);e.spot=0;e.op=1;e.hp*=3;e.hm=e.hp;e.hvt=1;
+ const cap=new THREE.Group();bx(.36,.1,.36,0x7a1f1f,0,0,0,cap);bx(.1,.06,.04,0xffc21a,0,.04,.18,cap);cap.position.y=1.86;e.g.add(cap);
+ const n0=en.length;opGuard(x,z,3);for(const q of en.slice(n0)){q.spot=0;q.op=1}
+ const car=jeepModel();car.position.set(E[0],0,E[1]);car.rotation.y=Math.atan2(x-E[0],z-E[1]);OPS.g.add(car);
+ OPS.hv={e,E,car,run:false,path0:path,path:null,wi:1,mk:opMark(0xff3030,OPS.g,0),t:0};const b=opBeam(0xff3030,4);b.position.set(E[0],0,E[1]);OPS.hv.b=b}
+function opHvtRun(e,dt){const h=OPS.hv,p=e.g.position,w=h.path[h.wi];if(!w){opHvtGone();return}
+ const dx=w[0]-p.x,dz=w[1]-p.z,l=Math.hypot(dx,dz);if(l<1.4){h.wi++;return}
+ /* إذا علق بشي (أكياس رمل، برج…) بيلفّ عالجنب شوي */
+ h.sk=(h.sk||0)+dt;if(h.sk>.8){const m=Math.hypot(p.x-(h.lx||0),p.z-(h.lz||0));if(m<.8)h.side=.9;h.lx=p.x;h.lz=p.z;h.sk=0}
+ let mx=dx/l,mz=dz/l;if(h.side>0){h.side-=dt;const s=h.sd||(h.sd=Math.random()<.5?1:-1);mx=mx*.3-dz/l*s;mz=mz*.3+dx/l*s;const n=Math.hypot(mx,mz);mx/=n;mz/=n}
+ const v=5.3;p.x+=mx*v*dt;p.z+=mz*v*dt;push(p,.4);turn(e.g,Math.atan2(mx,mz),10,dt);anim(e.g,dt,false)}
+function opHvtGone(){const h=OPS.hv,e=h.e,i=en.indexOf(e);if(i>=0){scene.remove(e.g);en.splice(i,1)}
+ h.gone=1;h.mk.visible=false;h.car.userData.go=1;tone(300,200,.3,.12,'sawtooth');opEnd(false,tl('🎖️ القائد ركب السيارة وهرب! المهمة فشلت','🎖️ The commander reached the car and escaped! Mission failed'));txt('ops','🎖️ ✗')}
+function opHvtTick(dt){const h=OPS.hv,e=h.e,pp=P.position;h.t+=dt;
+ if(h.car.userData.go){const c=h.car;c.position.x+=Math.sin(c.rotation.y)*14*dt;c.position.z+=Math.cos(c.rotation.y)*14*dt;if(Math.abs(c.position.x)>90||Math.abs(c.position.z)>90)c.visible=false}
+ if(OPS.done||OPS.fail)return;
+ if(e.hp<=0||en.indexOf(e)<0){h.mk.visible=false;MS.hvt=1;cash+=500;gold+=6;opEnd(true,tl('🎖️ وقّعت القائد! +500 💵 +6 🪙 · المهمة نجحت ✅','🎖️ Commander down! +500 💵 +6 🪙 · Mission complete ✅'));txt('ops','🎖️ ✅');return}
+ const p=e.g.position,d=Math.hypot(pp.x-p.x,pp.z-p.z);h.mk.position.set(p.x,2.9+Math.sin(h.t*5)*.2,p.z);h.mk.rotation.y+=dt*3;
+ if(!h.run&&(e.spot||d<22||e.hp<e.hm)){h.run=true;h.path=opPath([p.x,p.z],h.E)||h.path0||[[p.x,p.z],h.E];h.wi=1;e.spot=1;for(const q of en)if(q.op&&q!==e&&dd(q.g.position,p)<14)q.spot=1;
+  play('alert',.9);tone(700,900,.2,.12,'square');toast(tl('🎖️ القائد عم يهرب لسيارته! الحقو واقتلو قبل ما يوصل','🎖️ The commander is running for his car! Catch him before he gets there'),4000)}
+ const left=h.run?Math.hypot(h.E[0]-p.x,h.E[1]-p.z):0;
+ txt('ops','🎖️ '+(h.run?tl('القائد هربان! بعدو ','Commander fleeing! ')+Math.round(left)+tl('م عن سيارتو',' m from his car')+' · '+tl('إنت ','you ')+Math.round(d)+tl('م','m'):tl('اقتل القائد 🎖️ · ','Kill the commander 🎖️ · ')+Math.round(d)+tl('م · إذا حسّ فيك بيهرب',' m · he runs if he notices you')))}
 function boomAt(x,y,z,big){SND.boom();if(state!=='menu'&&Math.hypot(x-P.position.x,z-P.position.z)<(big?22:12))buzz(big?[60,40,90]:50);shakeT=Math.max(shakeT||0,big?.5:.3);blast3d(x,y,z,big?1.25:.85)}
 let shakeT=0;
 /* ===== زعيم القيادة (المراحل 30، 40 … 90): شريط صحة، دخلة، قنابل بتبيّن دايرتها عالأرض قبل ما تنفجر، تعزيزات، وغضب لما تنزل صحته ===== */

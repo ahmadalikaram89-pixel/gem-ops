@@ -233,7 +233,7 @@ function snipMove(e){const p=e.g.position;let pick=null;
  if(pick){e.mv=pick;e.mt=4;e.aim=0;laser(e,false);if(!SNMHINT&&dd(p,P.position)<45){SNMHINT=1;if(tipOK('SNMHINT'))toast(tl('🎯 القنّاص عم يغيّر مكانه!','🎯 The sniper is relocating!'))}}}
 function enemyAI(dt){AIT+=dt;vestTick(dt);{const q=P.position;if(Math.hypot(q.x-PSTILL.x,q.z-PSTILL.z)>2.5){PSTILL.x=q.x;PSTILL.z=q.z;PSTILL.t=0}else PSTILL.t+=dt}const lr0=breach&&breach.active?breach.m.position:null;
  if(HRS&&!MS.cour&&MS.t>25&&mission>=21)courStart();courIdle(dt);raceTick(dt);
- for(const e of en){if(e.courier){courTick(e,dt);continue}const p=e.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz)||1;e.cd-=dt;if(e.stun>0){e.stun-=dt;if(!e.fly)anim(e.g,dt,false);continue}const fl=lr0?null:fireLure(e),lr=lr0||(fl&&fl.p);if(fl&&!e.lured&&Math.hypot(fl.p.x-p.x,fl.p.z-p.z)<(e.kind==='guard'?40:3.6)){e.lured=1;fl.f.n++;MS.lured=(MS.lured||0)+1}
+ for(const e of en){if(e.courier){courTick(e,dt);continue}if(e.hvt&&OPS&&OPS.hv&&OPS.hv.run&&!OPS.done&&!OPS.fail&&e.hp>0){opHvtRun(e,dt);continue}const p=e.g.position,dx=P.position.x-p.x,dz=P.position.z-p.z,d=Math.hypot(dx,dz)||1;e.cd-=dt;if(e.stun>0){e.stun-=dt;if(!e.fly)anim(e.g,dt,false);continue}const fl=lr0?null:fireLure(e),lr=lr0||(fl&&fl.p);if(fl&&!e.lured&&Math.hypot(fl.p.x-p.x,fl.p.z-p.z)<(e.kind==='guard'?40:3.6)){e.lured=1;fl.f.n++;MS.lured=(MS.lured||0)+1}
   if(!e.spot&&!(gliderOn()&&P.position.y>6)&&d<(e.kind==='snip'?(WX==='night'||WX==='fog'?22:40):SEER())&&sight(p,P.position,e.wc)){e.spot=1;foeAlert(e)} /* اكتشف مكانك: بيصرّخ وبيخبّر رفقاته */
   /* بيسمع طخّك إذا كنت قريب، وبيحس فيك إذا لزقت فيه */
   if(!e.spot&&(d<4.5||(AIT-PSHOT<.25&&d<(lr0?14:HEARR())))){e.spot=1;foeAlert(e)}

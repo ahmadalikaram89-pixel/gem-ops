@@ -436,6 +436,7 @@ body.inmenu #hud,body.inmenu #camB,body.inmenu #gear,body.inmenu #gearP,body.inm
 #wact button{display:none;pointer-events:auto;touch-action:none;white-space:nowrap}
 #fireB{background:linear-gradient(rgba(214,92,24,.92),rgba(140,40,8,.92))!important;border-color:#ffb066!important}
 #obj{pointer-events:auto;transition:opacity .3s,max-width .3s}#obj.mini{opacity:.72;max-width:min(52%,210px)!important}#obj.mini #on{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#obj.mini #side{display:none}
+#req{font-size:.9em;color:#9fe3ff;margin-top:3px;line-height:1.35}#req:empty,#req.off{display:none}#req .rn{margin-inline-start:5px;font-weight:800}#req.ok{color:#8dff9a}#obj.mini #req .rt{display:none}#obj.mini #req:before{content:attr(data-i)}#obj.mini #req .rn{margin-inline-start:4px}
 #tmr{position:fixed;top:calc(env(safe-area-inset-top,0px) + 86px);right:10px;display:flex;align-items:center;gap:4px;background:var(--glass,#000a);border:1px solid var(--line,#fff3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-radius:10px;padding:3px 10px;font-size:15px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums;color:#fff;z-index:5}
 #tmr b{font-size:17px}#tmr small{font-size:11px;font-weight:700}#tmr.warn{color:#ffd54a}#tmr.hot{color:#ff6b5a;animation:tmrp 1s infinite}#tmr.out{color:#ff6b5a;opacity:.85}
 @keyframes tmrp{50%{transform:scale(1.12)}}
@@ -484,7 +485,7 @@ if(LANG==='en'){document.documentElement.lang='en';document.title='Moon Escape';
   <div id="tmr" style="display:none"></div>
   <button id="rstHint" style="display:none"></button>
   <div id="cv" title="محتمي خلف ساتر"><svg class="ic" direction="ltr"><use href="#i-shield"/></svg></div>
-  <div id="obj"><div id="on"></div><div id="bar"><i id="bf"></i></div><div id="side"></div><div id="ops"></div><div id="perk" style="display:none"></div><div id="evfog" style="display:none;position:fixed;inset:0;pointer-events:none;z-index:60"></div></div>
+  <div id="obj"><div id="on"></div><div id="bar"><i id="bf"></i></div><div id="side"></div><div id="req"><span class="rt"></span><b class="rn"></b></div><div id="ops"></div><div id="perk" style="display:none"></div><div id="evfog" style="display:none;position:fixed;inset:0;pointer-events:none;z-index:60"></div></div>
 </div>
 <div id="joy"><i id="kn"></i></div>
 <button id="fire" aria-label="إطلاق النار"><svg class="ic" direction="ltr"><use href="#i-pistol"/></svg></button>
@@ -6907,7 +6908,12 @@ function hurtDir(vx,vz){const y=camYaw,fx_=-Math.sin(y),fz_=-Math.cos(y),rx=Math
  const el=document.querySelectorAll('#fx .hd')[HDI++%3];if(!el)return;el.style.transform='rotate('+a+'rad)';el.style.transition='none';el.style.opacity=1;el._t=.9}
 let OBJS='',OBJT=0;
 /* لوحة المهمة بتصغر لحالها بعد كم ثانية لحتى ما تغطّي الشوفة، وبتكبر لما تتغيّر المهمة أو لما تكبس عليها */
-function objTick(dt){const o=$('obj');if(!o)return;const sig=($('on').textContent+'|'+$('side').textContent).replace(/[\d٠-٩\/·.%]+/g,'');if(sig!==OBJS){OBJS=sig;OBJT=7}OBJT-=dt;o.classList.toggle('mini',OBJT<=0)}
+/* شرط فتح المرحلة الجاية: بيضل ظاهر بلوحة المهمة مع العدّاد، لحتى ما يتفاجأ اللاعب بآخر المرحلة إنو لازم يعيدها */
+let REQT=0;function reqTick(dt){const r=$('req');if(!r)return;if((REQT-=dt)>0)return;REQT=.4;
+ const on=mission>=2&&(state==='play'||state==='hunt')&&!isTower()&&!isTrain()&&!TW&&TOP<=mission;let g=null;try{g=on&&goal(mission)}catch(e){}
+ if(!g){r.classList.add('off');return}r.classList.remove('off');const [[ok,,h,w]]=reqRows(mission);r.classList.toggle('ok',ok);
+ r.querySelector('.rt').textContent=(ok?'✅ ':'🔓 ')+tl('لتفتح المرحلة الجاية: ','To unlock the next level: ')+g.t;r.querySelector('.rn').textContent=w>1?Math.min(h,w)+'/'+w:(ok?'✓':'');r.dataset.i=ok?'✅':'🔓'}
+function objTick(dt){reqTick(dt);const o=$('obj');if(!o)return;const sig=($('on').textContent+'|'+$('side').textContent+'|'+(($('req')||{}).className||'')).replace(/[\d٠-٩\/·.%]+/g,'');if(sig!==OBJS){OBJS=sig;OBJT=7}OBJT-=dt;o.classList.toggle('mini',OBJT<=0)}
 function fxTick(dt){gunFxTick(dt);objTick(dt);const W_=innerWidth,H_=innerHeight,play=state!=='menu'&&state!=='over';if(state!=='play'){sty('chopB','display','none');sty('fireB','display','none')}
  for(const d of FXL){if(!d.on)continue;d.t+=dt;const k=d.t/.8;if(k>=1||!play){d.on=0;d.el.style.display='none';continue}
   FXV.set(d.x,d.y+k*1.1,d.z).project(cam);if(FXV.z>1){d.el.style.display='none';continue}d.el.style.display='';

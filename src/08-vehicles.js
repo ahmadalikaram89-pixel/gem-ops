@@ -435,7 +435,7 @@ function missileTick(dt){for(let i=MIS.length-1;i>=0;i--){const q=MIS[i],p=q.m.p
  if(d<(q.team?2.2:1.2)||q.t<=0||p.y<=.2){scene.remove(q.m);MIS.splice(i,1);if(q.tk)tkArea(p.x,p.z,2.6);airBlast(p,q.team,q)}}}
 function airBlast(p,team,q){boomAt(p.x,Math.max(.6,p.y),p.z,true);if(!team){if(jetOn()&&Math.hypot(p.x-JET.m.position.x,p.z-JET.m.position.z)<5&&Math.abs(p.y-JET.m.position.y)<5)JET.hp-=35;else if(!jetOn()&&dd(P.position,p)<3&&p.y<4){hp-=14*armM();SND.hurt()}return}
  if(p.y<5)nxBlast(p.x,p.z,6,40*dmgM());for(const e of en)if(e.hp>0&&dd(e.g.position,p)<6&&p.y<5){e.hp-=40*dmgM();e.lw=4;e.ld=dd(P.position,e.g.position)}
- for(const c of camps)if(!c.down&&dd(c,p)<6.5&&p.y<5)c.hp-=110;if(base.hp>0&&Math.abs(p.x-base.position.x)<6&&Math.abs(p.z-base.position.z)<6&&p.y<6){base.hp-=q&&q.hb?110:60;if(q&&q.hb&&base.hp<=0&&!MS.hbase){MS.hbase=1;toast(tl('🚁💥 دمّرت مقر العدو من الجو!','🚁💥 You destroyed the enemy HQ from the air!'),3000)}}for(const t of turrets)if(!t.down&&dd(t,p)<5)t.hp-=80;
+ for(const c of camps)if(!c.down&&dd(c,p)<6.5&&p.y<5)c.hp-=110;if(base.hp>0&&Math.abs(p.x-base.position.x)<6&&Math.abs(p.z-base.position.z)<6&&p.y<6){base.hp-=q&&q.hb?110:q&&q.air?15:60;if(q&&q.hb&&base.hp<=0&&!MS.hbase){MS.hbase=1;toast(tl('🚁💥 دمّرت مقر العدو من الجو!','🚁💥 You destroyed the enemy HQ from the air!'),3000)}}for(const t of turrets)if(!t.down&&dd(t,p)<5)t.hp-=80;
  for(const h of EH)if(h.hp>0&&Math.hypot(p.x-h.m.position.x,p.z-h.m.position.z)<6&&Math.abs(p.y-h.m.position.y)<6)h.hp-=60;
  for(const r of RIBS)if(r.hp>0&&dd(r.m.position,p)<5)r.hp-=45;if(SHIP&&!SHIP.down&&inShip(p.x,p.z,3))SHIP.hp-=50;
  if(!jetOn()&&dd(P.position,p)<2.5&&p.y<3){hp-=12*armM();SND.hurt()}}

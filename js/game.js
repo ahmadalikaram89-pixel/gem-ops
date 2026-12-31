@@ -1043,7 +1043,9 @@ const POSTS=[[-6.5,GZ,'l'],[6.5,GZ,'r'],[-13,-24,'w'],[13,-24,'e']];
 /* أنواع الأعداء الجديدة بالساحة: مقتحم (رمادي غامق، سريع، رشقة من قريب) وقنّاص (أخضر، ثابت وبعيد، بيأشّر بليزر أحمر قبل ما يطخ) */
 const TINT={rush:0x4a4a52,snip:0x5f7a45};let SNIPHINT=0,RUSHHINT=0;
 const fieldKind=i=>mission===3&&i>=1&&i<=2?'rush':mission===6&&i<=2?'snip':mission>=2&&i===0?'snip':mission>=2&&i===1?'rush':mission>=4&&i===2?'rush':'field';
-function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='rush'||kind==='snip'?1:kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);g.userData.kind=kind;const e={g,w,kind:kind||'yard',hp:3+Math.floor(ML()/2),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
+/* بعد المرحلة 40 الأعداء بيضلّو يقوّو شوي شوي (كانوا يوقفو، واللاعب بيقوى بالقدرات والترقيات): k لكل مرحلة، لحد المرحلة 100 */
+function LATE(k){return 1+k*Math.max(0,Math.min(60,mission-40))}
+function spawnEnemy(kind,slot){const rr=Math.random(),w=kind==='rush'||kind==='snip'?1:kind==='guard'?(rr<.75?1:0):rr<.3?0:rr<.82?1:2,g=man(true,w);g.userData.kind=kind;const e={g,w,kind:kind||'yard',hp:(3+Math.floor(ML()/2))*LATE(.01),cd:rnd(.8,2.4),side:Math.random()<.5?1:-1,stuck:0};
  if(kind==='guard'){const q=POSTS[slot];g.position.set(q[0],FH,q[1]);e.wc=FW[q[2]]}
  else if(kind==='field'||kind==='rush'){let x,z,i=0;do{x=rnd(-30,30);z=rnd(-12,2)}while(!free(x,z,.8)&&++i<80);g.position.set(x,0,z)}
  else if(kind==='snip'){let x,z,i=0;do{x=(Math.random()<.5?-1:1)*rnd(16,32);z=rnd(-15,-4)}while(!free(x,z,.8)&&++i<120);g.position.set(x,0,z)}
@@ -1082,7 +1084,7 @@ let AIT=0,COVHINT=0,SNMHINT=0,PSHOT=-9,ALT=-9,NADT=-9,PSTILL={x:0,z:0,t:0};
 /* ===== توازن الصعوبة =====
    ضرر طلقة العدو بيطلع شوي شوي مع المراحل (3.6 بالأولى، 7 من حوالي المرحلة 27). وإذا متت أكتر من مرة بنفس المرحلة منخفّف 12% كل مرة (لحد 36%) */
 let ARMR=0,LHURT=-9,RHP=0,DTH={};try{DTH=JSON.parse(localStorage.getItem('mk_dth')||'{}')}catch(e){}
-const EDM=()=>1-Math.min(.36,Math.max(0,((DTH[mission]||0)-1))*.12),EDMG=()=>(3.5+Math.min(3.5,ML()*.13))*EDM()*(mission===2?.85:mission===3?.78:1) /* المرحلتين 2 و3: كانوا قفزة صعبة بعد الأولى (فحص بلاعب آلي) */;
+const EDM=()=>1-Math.min(.36,Math.max(0,((DTH[mission]||0)-1))*.12),EDMG=()=>(3.5+Math.min(3.5,ML()*.13)+3*(LATE(.0167)-1))*EDM()*(mission===2?.85:mission===3?.78:1) /* المرحلتين 2 و3: كانوا قفزة صعبة بعد الأولى (فحص بلاعب آلي) */;
 /* الدرع 🦺: بيمتص 70% من الطلقة لحد ما يخلص (50 نقطة) */
 function pHit(v){if(ARMR>0){const a=Math.min(ARMR,v*.7);ARMR-=a;v-=a;play('armor',.5,rnd(.9,1.15));if(ARMR<=0)toast(tl('🦺 الدرع انكسر!','🦺 Armor broken!'),1500)}hp-=v}
 const VESTS=[];
@@ -2420,7 +2422,12 @@ function airStrike(){if(state!=='play'||AIRN<=0)return;let best=null,bn=0;for(co
  for(const a of APCS)if(a.hp>0&&dd(a.m.position,P.position)<55&&bn<3){best=a.m.position;bn=3}
  if(!best&&base&&base.hp>0)best=base.position;if(!best){toast(tl('✈️ ما في هدف قريب للغارة','✈️ No target close enough'));return}
  AIRN--;airUI();const t={x:best.x,z:best.z},a=Math.random()*6.28,ux=Math.sin(a),uz=Math.cos(a);play('missile',.9,.8);shakeT=Math.max(shakeT,.3);toast(tl('✈️ غارة جوية جاية!','✈️ Airstrike inbound!'),2000);
- for(let i=0;i<6;i++)setTimeout(()=>{if(state!=='play'&&state!=='hunt')return;const k=(i-2.5)*2.6,p={x:t.x+ux*k+rnd(-.8,.8),y:.5,z:t.z+uz*k+rnd(-.8,.8)};airBlast(p,true);shakeT=Math.max(shakeT,.4)},700+i*150)}
+ for(let i=0;i<6;i++)setTimeout(()=>{if(state!=='play'&&state!=='hunt')return;const k=(i-2.5)*2.6,p={x:t.x+ux*k+rnd(-.8,.8),y:.5,z:t.z+uz*k+rnd(-.8,.8)};airBlast(p,true,{air:1});shakeT=Math.max(shakeT,.4)},700+i*150);
+ setTimeout(airReinf,6500)}
+/* بعد غارتك، العدو بيبعت دعم: 3 أو 4 عساكر بيوصلو ركض من طرف الساحة (لحتى الغارة ما تخلّص المرحلة لحالها) */
+function airReinf(){if(state!=='play'||!base)return;const n=mission>=60?4:3,a=Math.random()*6.28;let k=0;
+ for(let i=0;i<24&&k<n;i++){const b=a+i*.3,r=22+(i%3)*3,x=clamp(P.position.x+Math.sin(b)*r,-60,60),z=clamp(P.position.z+Math.cos(b)*r,-60,40);if(!free(x,z,.8))continue;spawnEnemy('rush');const e=en[en.length-1];e.g.position.set(x,0,z);e.spot=1;k++}
+ if(k)toast(tl('📢 العدو بعت دعم بعد الغارة!','📢 The enemy sent backup after the airstrike!'),2600)}
 /* عسكري الدرع: الرصاص من قدّام ما بيأثّر فيه، لفّ عليه أو ارميله قنبلة */
 const SHG=new THREE.BoxGeometry(.9,1.25,.08),SHM=new THREE.MeshLambertMaterial({color:0x3c4048}),SHW=new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.55});
 let SHL=[],DRN=[],APCS=[],SHHINT=0,APHINT=0;
@@ -2435,9 +2442,9 @@ function apcMake(){const m=jeepModel();const t=new THREE.Group();bx(1.5,.5,1.5,l
  const a=Math.random()*6.28,R=24;m.position.set(Math.sin(a)*R,0,-30+Math.cos(a)*R);scene.add(m);APCS.push({m,t,hp:34+ML()*.6,a,R,dir:Math.random()<.5?1:-1,cd:rnd(1.5,3),bn:0,bt:0,dead:0});}
 function nxSetup(){GRN.max=3+(PK.gren||0);GRN.n=GRN.max;AIRN=mission>=22?(PK.air||0):0;airUI();
  if(mission<22||isTower()||isTrain())return nx2Setup();const m=mission,cand=en.filter(e=>!e.boss&&!e.queen&&(e.kind==='field'||e.kind==='rush'||e.kind==='yard'));
- for(let i=0;i<Math.min(3,1+Math.floor((m-22)/12))&&cand.length;i++){const e=cand.splice(Math.floor(Math.random()*cand.length),1)[0];shieldOn(e);e.hp*=1.3}
- if(m>=24){const n=m>=50?2:1;for(let i=0;i<n;i++){const a=Math.random()*6.28;droneMake(Math.sin(a)*14,-24+Math.cos(a)*10)}}
- if(m>=27)for(let i=0;i<(m>=60?2:1);i++)apcMake();nx2Setup()}
+ for(let i=0;i<Math.min(m>=40?5:3,1+Math.floor((m-22)/12))&&cand.length;i++){const e=cand.splice(Math.floor(Math.random()*cand.length),1)[0];shieldOn(e);e.hp*=1.3}
+ if(m>=24){const n=m>=70?3:m>=40?2:1;for(let i=0;i<n;i++){const a=Math.random()*6.28;droneMake(Math.sin(a)*14,-24+Math.cos(a)*10)}}
+ if(m>=27)for(let i=0;i<(m>=80?3:m>=45?2:1);i++)apcMake();nx2Setup()}
 function nxClear(){for(const e of SHL)if(e.shd)scene.remove(e.shd);SHL=[];for(const d of DRN)scene.remove(d.g);DRN=[];for(const a of APCS)scene.remove(a.m);APCS=[];const b=$('airB');if(b)b.style.display='none';nx2Clear()}
 function nxBul(b,p){for(const d of DOGS)if(!d.dead&&p.y<1.5&&Math.hypot(p.x-d.g.position.x,p.z-d.g.position.z)<.75){d.hp-=b.wi===4?99:b.d;if(b.team&&PK.inc)d.hp-=.4*PK.inc;spark(p.x,.7,p.z,0x8a1c14,5,2,.3);SND.flesh(near(p));return true}
  for(const d of DRN)if(!d.dead&&Math.hypot(p.x-d.g.position.x,p.z-d.g.position.z)<1.2&&Math.abs(p.y-d.g.position.y)<2.4){d.hp-=b.wi===4?99:b.d;spark(p.x,d.g.position.y,p.z,0xffcc66,5,2,.3);SND.wall(near(p));return true}
@@ -3096,7 +3103,7 @@ function missileTick(dt){for(let i=MIS.length-1;i>=0;i--){const q=MIS[i],p=q.m.p
  if(d<(q.team?2.2:1.2)||q.t<=0||p.y<=.2){scene.remove(q.m);MIS.splice(i,1);if(q.tk)tkArea(p.x,p.z,2.6);airBlast(p,q.team,q)}}}
 function airBlast(p,team,q){boomAt(p.x,Math.max(.6,p.y),p.z,true);if(!team){if(jetOn()&&Math.hypot(p.x-JET.m.position.x,p.z-JET.m.position.z)<5&&Math.abs(p.y-JET.m.position.y)<5)JET.hp-=35;else if(!jetOn()&&dd(P.position,p)<3&&p.y<4){hp-=14*armM();SND.hurt()}return}
  if(p.y<5)nxBlast(p.x,p.z,6,40*dmgM());for(const e of en)if(e.hp>0&&dd(e.g.position,p)<6&&p.y<5){e.hp-=40*dmgM();e.lw=4;e.ld=dd(P.position,e.g.position)}
- for(const c of camps)if(!c.down&&dd(c,p)<6.5&&p.y<5)c.hp-=110;if(base.hp>0&&Math.abs(p.x-base.position.x)<6&&Math.abs(p.z-base.position.z)<6&&p.y<6){base.hp-=q&&q.hb?110:60;if(q&&q.hb&&base.hp<=0&&!MS.hbase){MS.hbase=1;toast(tl('🚁💥 دمّرت مقر العدو من الجو!','🚁💥 You destroyed the enemy HQ from the air!'),3000)}}for(const t of turrets)if(!t.down&&dd(t,p)<5)t.hp-=80;
+ for(const c of camps)if(!c.down&&dd(c,p)<6.5&&p.y<5)c.hp-=110;if(base.hp>0&&Math.abs(p.x-base.position.x)<6&&Math.abs(p.z-base.position.z)<6&&p.y<6){base.hp-=q&&q.hb?110:q&&q.air?15:60;if(q&&q.hb&&base.hp<=0&&!MS.hbase){MS.hbase=1;toast(tl('🚁💥 دمّرت مقر العدو من الجو!','🚁💥 You destroyed the enemy HQ from the air!'),3000)}}for(const t of turrets)if(!t.down&&dd(t,p)<5)t.hp-=80;
  for(const h of EH)if(h.hp>0&&Math.hypot(p.x-h.m.position.x,p.z-h.m.position.z)<6&&Math.abs(p.y-h.m.position.y)<6)h.hp-=60;
  for(const r of RIBS)if(r.hp>0&&dd(r.m.position,p)<5)r.hp-=45;if(SHIP&&!SHIP.down&&inShip(p.x,p.z,3))SHIP.hp-=50;
  if(!jetOn()&&dd(P.position,p)<2.5&&p.y<3){hp-=12*armM();SND.hurt()}}

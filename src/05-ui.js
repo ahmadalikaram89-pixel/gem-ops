@@ -130,7 +130,7 @@ function chestModel(x,z){const g=new THREE.Group();bx(1.5,.8,1,M_wood,0,.4,0,g);
 function prepareHunt(){
  if(!bag.length)bag=['dirt','rock','rubble','chest','tree'].sort(()=>Math.random()-.5);
  const vrocks=rocks.filter(k=>k.m.visible&&cov.includes(k.c)); /* بس الصخور الظاهرة: بعض المراحل بتخبّي صخور تحت بناياتها */
- let type=bag.pop();if(type==='rock'&&!vrocks.length)type='dirt';if(type==='tree'&&!trees.some(t=>t.g.visible&&Math.abs(t.x)<40&&Math.abs(t.z)<40))type='chest';
+ let type=bag.pop();if(TU&&TU.on&&mission===1){const i=bag.indexOf('rubble');if(type!=='rubble'&&i>=0){bag[i]=type}type='rubble'} /* أول مرة مع التعليم: أسهل بحث (الركام جنب القاعدة) */if(type==='rock'&&!vrocks.length)type='dirt';if(type==='tree'&&!trees.some(t=>t.g.visible&&Math.abs(t.x)<40&&Math.abs(t.z)<40))type='chest';
  H={type,marks:[],time:0,hits:0,found:false,hasKey:false,bomb:null,fall:null,t:0,beep:0,piles:[],holes:0};
  let clue;
  if(type==='dirt'){H.p=spot();tool='pick';clue='الجوهرة مدفونة تحت التراب.\nكاشف المعادن شغّال: كل ما صفّر أسرع كنت أقرب.\nاحفر بالمعول ⛏️'}
@@ -152,8 +152,8 @@ function prepareHunt(){
  H.clue=clue}
 function startHunt(){carOut(true);gliderOut(true);jetGround();tankOut(true);boatOut(true);if(heliOn()){HELI.alt=0;heliOut(true);HELI.m.position.y=1.25}state='brief';P.userData.st=0;openGate(true);if(breach){scene.remove(breach.m);breach=null}breachUI();fb=false;covered=false;shotT=9;useCd=.6;P.userData.ft=0;
  for(const b of bul)scene.remove(b.m);for(const c of crates)scene.remove(c.m);bul.length=crates.length=0;
- prepareHunt();txt('side','');sty('mapB','display','none');$('on').textContent='💎 '+H.clue.split('\n')[0];$('bf').style.width='0%';toolUI();hud();SND.pick();
- show('💎 مهمة الجوهرة',H.clue,'ابدأ البحث',()=>{state='hunt';hide()})}
+ prepareHunt();txt('side','');sty('mapB','display','none');$('on').textContent='💎 '+H.clue.split('\n').join(' · ');$('bf').style.width='0%';toolUI();hud();SND.pick();
+ show('💎 مهمة الجوهرة',H.clue,'ابدأ البحث',()=>{state='hunt';hide();OBJT=14})} /* التلميح كامل فوق أول 14 ثانية، وبعدين بكبسة عليه */
 function resetHunt(){if(H&&H.chestCov){const i=cov.indexOf(H.chestCov);if(i>=0)cov.splice(i,1)}
  H=null;baseDown=false;boomT=0;while(hg.children.length)hg.remove(hg.children[0]);
  for(const o of [...rocks,...trees]){const m=o.m||o.g;m.visible=true;m.rotation.x=0;m.rotation.z=0;if(!cov.includes(o.c))cov.push(o.c)}

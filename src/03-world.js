@@ -402,7 +402,7 @@ function applyTheme(k){const th=THEMES[k]||THEMES.forest;curTh=k;
  const wm=th.wall?ttex(th.wall,1,1):T_stone;if(wm)for(const m of [M_fort,M_conc]){m.map=wm;m.needsUpdate=true}
  if(M_rock)M_rock.color.setRGB(...(th.rock||[1,1,1]));
  WRECKS.forEach(w=>w.visible=k!=='moon'); /* ما في سيارات محروقة عالقمر */
- try{bmP.color.setHex(k==='moon'?0x56d8ff:0xffe066);bmE.color.setHex(k==='moon'?0x7dff5a:0xff6a3a)}catch(e){} /* ليزر عالقمر */
+ try{const L=k==='moon';bmP[2].color.setHex(L?0x56d8ff:0xfff1c0);bmE[2].color.setHex(L?0x7dff5a:0xffa070);bmP[2].opacity=bmE[2].opacity=L?.95:.42;BRASS.visible=COPPER.visible=!L}catch(e){} /* ليزر عالقمر: بس خيط الضو */
  skyCol(false);if(window.FORG)FORG.gain.value=th.amb}
 function themeTick(dt){const B=THB[curTh];if(B&&B.up)B.up(dt)}
 

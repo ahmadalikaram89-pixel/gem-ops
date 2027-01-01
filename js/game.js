@@ -895,7 +895,7 @@ function applyTheme(k){const th=THEMES[k]||THEMES.forest;curTh=k;
  const wm=th.wall?ttex(th.wall,1,1):T_stone;if(wm)for(const m of [M_fort,M_conc]){m.map=wm;m.needsUpdate=true}
  if(M_rock)M_rock.color.setRGB(...(th.rock||[1,1,1]));
  WRECKS.forEach(w=>w.visible=k!=='moon'); /* ما في سيارات محروقة عالقمر */
- try{bmP.color.setHex(k==='moon'?0x56d8ff:0xffe066);bmE.color.setHex(k==='moon'?0x7dff5a:0xff6a3a)}catch(e){} /* ليزر عالقمر */
+ try{const L=k==='moon';bmP[2].color.setHex(L?0x56d8ff:0xfff1c0);bmE[2].color.setHex(L?0x7dff5a:0xffa070);bmP[2].opacity=bmE[2].opacity=L?.95:.42;BRASS.visible=COPPER.visible=!L}catch(e){} /* ليزر عالقمر: بس خيط الضو */
  skyCol(false);if(window.FORG)FORG.gain.value=th.amb}
 function themeTick(dt){const B=THB[curTh];if(B&&B.up)B.up(dt)}
 
@@ -970,7 +970,15 @@ function lowClear(a,b,over){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i+
 function sight(a,b,skip){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;if(cov.some(o=>o!==skip&&!o.low&&inside(o,x,z,.05)))return false}return true}
 
 /* ===== الرصاص والأعداء والغنائم ===== */
-const bg=new THREE.CylinderGeometry(.045,.045,1.5,5);bg.rotateX(Math.PI/2);const bmP=new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}),bmE=new THREE.MeshBasicMaterial({color:0xff7a40,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
+/* الرصاصة: جسم نحاسي (أسطوانة + راس مدبّب) وخيط ضو رفيع وخفيف وراها (أثر الطلقة)، بدل عود النار الأحمر. جسم وحدة بمادتين */
+const bg=(()=>{const P=[],N=[],G=[];const add=(g,m)=>{g=g.toNonIndexed();const s=P.length/3;P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);G.push([s,P.length/3-s,m])};
+ const body=new THREE.CylinderGeometry(.055,.06,.2,8);body.rotateX(Math.PI/2);add(body,0);
+ const tip=new THREE.ConeGeometry(.055,.13,8);tip.rotateX(Math.PI/2);tip.translate(0,0,.165);add(tip,1);
+ const tr=new THREE.CylinderGeometry(.03,.006,1.25,5,1,true);tr.rotateX(Math.PI/2);tr.translate(0,0,-.72);add(tr,2);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));for(const [s,c,m] of G)g.addGroup(s,c,m);return g})();
+const BRASS=new THREE.MeshPhongMaterial({color:0xc9962e,emissive:0x4a3208,specular:0xfff0b0,shininess:70}),COPPER=new THREE.MeshPhongMaterial({color:0xb5652e,emissive:0x3a1804,specular:0xffd0a0,shininess:60});
+const trM=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false});
+const bmP=[BRASS,COPPER,trM(0xfff1c0)],bmE=[BRASS,COPPER,trM(0xffa070)];
 /* ===== وميض الفوّهة + فشك فاضي: مخزون ثابت (ما في إنشاء بكل طلقة)، ومن غير أضواء حقيقية لحتى ما تتقل ===== */
 const MZT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,235,1)');r.addColorStop(.25,'rgba(255,215,120,.95)');r.addColorStop(.6,'rgba(255,130,30,.35)');r.addColorStop(1,'rgba(255,90,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
  return new THREE.CanvasTexture(c)})(); /* ومضة مدوّرة ناعمة بس (شلنا الأشعة لأنها كانت تبيّن متل نجوم مضوية) */

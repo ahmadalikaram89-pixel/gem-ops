@@ -988,7 +988,11 @@ const MZT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;con
  return new THREE.CanvasTexture(c)})(); /* ومضة مدوّرة ناعمة بس (شلنا الأشعة لأنها كانت تبيّن متل نجوم مضوية) */
 const MZ=[],MZN=10;for(let i=0;i<MZN;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:MZT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.visible=false;sp.renderOrder=6;scene.add(sp);MZ.push({sp,t:0})}let MZI=0;
 const CSG=latheOf(BUL_CASE,.00055,132,8),CSM=new THREE.MeshPhongMaterial({color:0xd4a030,specular:0xffe7a0,shininess:60,side:THREE.DoubleSide}),CS=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(CSG,CSM);m.visible=false;scene.add(m);CS.push({m,t:0,vx:0,vy:0,vz:0})}let CSI=0;
-function muzzle(x,y,z,a,team,big){const o=MZ[MZI++%MZN];o.sp.position.set(x+Math.sin(a)*.95,y,z+Math.cos(a)*.95);const k=(big?.5:.32)*rnd(.8,1.1);o.sp.scale.set(k,k,k);o.sp.material.rotation=Math.random()*6.28;o.sp.material.opacity=1;o.sp.visible=true;o.t=.06;
+function muzzle(x,y,z,a,team,big){if(!MZ_ON){muzzleCase(x,y,z,a,team);return}const o=MZ[MZI++%MZN];o.sp.position.set(x+Math.sin(a)*.95,y,z+Math.cos(a)*.95);const k=(big?.5:.32)*rnd(.8,1.1);o.sp.scale.set(k,k,k);o.sp.material.rotation=Math.random()*6.28;o.sp.material.opacity=1;o.sp.visible=true;o.t=.06;
+ muzzleCase(x,y,z,a,team)}
+/* صاحب اللعبة ما بدّه الومضة الصفرا عند الفوّهة (كانت تبيّن متل أضواء عالشاشة)، فبس الفشكة بتنط */
+const MZ_ON=false;
+function muzzleCase(x,y,z,a,team){
  if(team){const c=CS[CSI++%CS.length],sd=a-Math.PI/2;c.m.position.set(x+Math.sin(a)*.3,y-.1,z+Math.cos(a)*.3);c.vx=Math.sin(sd)*rnd(1.6,2.6);c.vz=Math.cos(sd)*rnd(1.6,2.6);c.vy=rnd(2,3);c.t=.9;c.m.visible=true}}
 /* ===== غبار وآثار دواليب: غبار تحت إجرين المقاتل وهو راكض، ورا الشاحنة والدبابة والحصان، وتحت الهليكوبتر قريب من الأرض، وآثار دواليب بتضل عالأرض. مخزون ثابت ===== */
 const DSTT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');for(let i=0;i<7;i++){const x=20+Math.random()*24,y=20+Math.random()*24,r=g.createRadialGradient(x,y,0,x,y,22);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();

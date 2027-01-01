@@ -972,11 +972,12 @@ function sight(a,b,skip){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){
 /* ===== الرصاص والأعداء والغنائم ===== */
 /* الرصاصة: جسم نحاسي (أسطوانة + راس مدبّب) وخيط ضو رفيع وخفيف وراها (أثر الطلقة)، بدل عود النار الأحمر. جسم وحدة بمادتين */
 const bg=(()=>{const P=[],N=[],G=[];const add=(g,m)=>{g=g.toNonIndexed();const s=P.length/3;P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);G.push([s,P.length/3-s,m])};
- const body=new THREE.CylinderGeometry(.024,.026,.1,6);body.rotateX(Math.PI/2);add(body,0);
- const tip=new THREE.ConeGeometry(.024,.07,6);tip.rotateX(Math.PI/2);tip.translate(0,0,.085);add(tip,1);
- const tr=new THREE.CylinderGeometry(.016,.003,1.6,5,1,true);tr.rotateX(Math.PI/2);tr.translate(0,0,-.85);add(tr,2);
+  /* شكل رصاصة حقيقية (مقطع دوراني): قاعدة مشطوفة شوي، جسم أسطواني، وراس مقوّس (ogive) لقدّام */
+ const R=.026,pts=[[0,-.075],[R*.82,-.075],[R,-.06],[R,.01]];for(let i=1;i<=9;i++){const t=i/9;pts.push([R*Math.sqrt(1-t*t)*Math.pow(1-t,.3),.01+.11*t])}
+ const lg=new THREE.LatheGeometry(pts.map(([x,y])=>new THREE.Vector2(Math.max(x,.0005),y)),10);lg.rotateX(Math.PI/2);add(lg,1);
+ const tr=new THREE.CylinderGeometry(.007,.0015,1.6,5,1,true);tr.rotateX(Math.PI/2);tr.translate(0,0,-.85);add(tr,2);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));for(const [s,c,m] of G)g.addGroup(s,c,m);return g})();
-const BRASS=new THREE.MeshPhongMaterial({color:0xc9962e,emissive:0x4a3208,specular:0xfff0b0,shininess:70}),COPPER=new THREE.MeshPhongMaterial({color:0xb5652e,emissive:0x3a1804,specular:0xffd0a0,shininess:60});
+const BRASS=new THREE.MeshPhongMaterial({color:0xc9962e,emissive:0x4a3208,specular:0xfff0b0,shininess:70}),COPPER=new THREE.MeshPhongMaterial({color:0xa4532a,emissive:0x2a1004,specular:0xffc090,shininess:80});
 const trM=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false});
 const bmP=[BRASS,COPPER,trM(0xfff1c0)],bmE=[BRASS,COPPER,trM(0xffa070)];
 /* ===== وميض الفوّهة + فشك فاضي: مخزون ثابت (ما في إنشاء بكل طلقة)، ومن غير أضواء حقيقية لحتى ما تتقل ===== */

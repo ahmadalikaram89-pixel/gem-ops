@@ -191,7 +191,7 @@ function houseBoom(){const h=HOUSE;h.done=true;h.smoke=6;boomAt(h.X,1.5,h.Z,true
  for(let i=0;i<26;i++){const p=bx(rnd(.5,1.4),rnd(.25,.7),rnd(.5,1.4),i%5?m:lam(0x2a2622),rnd(-3.6,3.6),rnd(.1,.45),rnd(-3,3),rub);p.rotation.set(rnd(-.5,.5),rnd(0,3),rnd(-.5,.5))}
  for(const [x,z] of [[-3.5,-3],[3.5,-3],[-3.5,3]]){const p=bx(.35,rnd(.8,1.6),.35,m,x,.5,z,rub);p.rotation.z=rnd(-.3,.3)}
  scene.add(rub);h.rub=rub;h.ch.g.visible=false}
-function setupLevel(){clearLevel();if(window.ECHOG)ECHOG.gain.value=echoAmt();WX=null;applyTheme(themeOf(mission));WX=pickWX();skyCol(false);const L=lvl();
+function setupLevel(){clearLevel();fxClear();if(window.ECHOG)ECHOG.gain.value=echoAmt();WX=null;applyTheme(themeOf(mission));WX=pickWX();skyCol(false);const L=lvl();
  if(!isTower()&&!isTrain())for(let i=0;i<2;i++){const c=buildCache();if(c)caches.push(c)}
  const FAR_SPOTS=[[-62,-40],[60,-44],[-64,32],[62,36]];
  const CSP=campSpots(L);for(let i=0;i<L.camps;i++){let [x,z]=(L.far&&!genOn()&&mission<=LV.length?FAR_SPOTS:CSP)[i];if(curTh==='coast'){x=Math.min(x,47);z=Math.min(z,47)}/* عالساحل البحر بعد 55: لا تحط مخزن بالمي */const c=buildCamp(x,z);camps.push(c);
@@ -743,7 +743,7 @@ TORCH.rotation.x=-Math.PI/2;TORCH.renderOrder=3;TORCH.visible=false;scene.add(TO
 let RAINM=null,WXS_=null,BOLT=8,BOLTF=0;
 function wxSnd(k){if(!AC||!master)return;const want=k&&SFX[k]?k:null;if(WXS_&&WXS_.k===want)return;if(WXS_){const o=WXS_;o.g.gain.setTargetAtTime(0,AC.currentTime,.4);setTimeout(()=>{try{o.s.stop()}catch(e){}},1500);WXS_=null}
  if(!want)return;const s_=AC.createBufferSource(),g=AC.createGain();s_.buffer=SFX[want];s_.loop=true;g.gain.value=0;g.gain.setTargetAtTime(want==='rain'?.55:.4,AC.currentTime,.6);s_.connect(g);g.connect(master);s_.start();WXS_={k:want,s:s_,g}}
-function wxTick(dt){const live=state!=='menu'&&!!WX,night=live&&WX==='night',storm=live&&WX==='storm';
+function wxTick(dt){fxTick(dt);const live=state!=='menu'&&!!WX,night=live&&WX==='night',storm=live&&WX==='storm';
  /* الفلاش: لقدّام المقاتل، أو لقدّام الحصان/السيارة */
  TORCH.visible=night&&P.visible;if(night){const p=P.position,a=P.rotation.y;TORCH.position.set(p.x+Math.sin(a)*5.2,(p.y>.3?p.y:0)+.06,p.z+Math.cos(a)*5.2);TORCH.rotation.z=a;TORCH.scale.set(6.5,11,1)}
  if(state==='play'&&live&&!wxTick.h){wxTick.h=1;const k='mk_wxh_'+WX;if(!localStorage.getItem(k)&&(night||storm||WX==='fog')){localStorage.setItem(k,'1');toast(night?tl('🌙 ليل: العدو ما بيشوفك إلا من قريب. استغل العتمة وطخ بحذر، الطخ بيفضحك','🌙 Night: enemies only see you up close. Use the dark, but gunfire gives you away'):storm?tl('⛈️ عاصفة: صوت المطر بيغطّي على طخّك','⛈️ Storm: the rain covers the sound of your shots'):tl('🌫️ ضباب: العدو ما بيشوفك من بعيد','🌫️ Fog: enemies cannot see you from far away'),5000)}}

@@ -4462,7 +4462,7 @@ function pudBuild(){const g=new THREE.Group();scene.add(g);const geo=new THREE.C
  const rt=tex(64,(c,s)=>{c.strokeStyle='rgba(220,235,255,.9)';c.lineWidth=3;c.beginPath();c.arc(s/2,s/2,s/2-3,0,6.283);c.stroke()}),rm=new THREE.MeshBasicMaterial({map:rt,transparent:true,depthWrite:false,opacity:.5});
  const rs=[];for(let i=0;i<(QM==='low'?20:40);i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),rm.clone());m.rotation.x=-Math.PI/2;m.position.y=.04;m.userData.t=Math.random();g.add(m);rs.push(m)}
  PUD={g,rs}}
-function fxTick(dt){const live=state!=='menu'&&!!WX&&!TWS,night=live&&WX==='night',storm=live&&WX==='storm',fog=live&&WX==='fog',dark=night||storm||fog;
+function fxTick(dt){objTick(dt);const live=state!=='menu'&&!!WX&&!TWS,night=live&&WX==='night',storm=live&&WX==='storm',fog=live&&WX==='fog',dark=night||storm||fog;
  BEAMM.uniforms.k.value=night?1:storm?.8:.55;
  /* فلاش المقاتل (بالليل بس، متل بقعة الضو عالأرض) */
  FLB.visible=night&&P.visible&&!(CAR&&CAR.on)&&!heliOn()&&!tankOn();if(FLB.visible){const p=P.position,a=P.rotation.y;FLB.position.set(p.x+Math.sin(a)*.35,(p.y>.3?p.y:0)+1.3,p.z+Math.cos(a)*.35);FLB.rotation.set(0,a,0)}
@@ -4473,3 +4473,18 @@ function fxTick(dt){const live=state!=='menu'&&!!WX&&!TWS,night=live&&WX==='nigh
   if(!PUD)pudBuild();PUDM.uniforms.t.value+=dt;PUDM.uniforms.sky.value.copy(scene.background);PUDM.uniforms.fl.value=BOLTF>0?1:Math.max(0,PUDM.uniforms.fl.value-dt*4);
   const c=cam.position;for(const m of PUD.rs){let u=m.userData.t+dt*2.2;if(u>=1){u=0;m.position.x=c.x+rnd(-12,12);m.position.z=c.z+rnd(-14,4)}m.userData.t=u;m.scale.setScalar(.25+u*.95);m.material.opacity=.7*(1-u)}}
  else if(PUD||GNDM)fxClear()}
+/* ===== مؤشّر الهدف: سهم ذهبي على طرف الشاشة بيدلّ وين تروح (الباب، وبعدين القاعدة)، ولما يكون الهدف بالشاشة بيصير علامة فوقه مع المسافة.
+   اللاعب الجديد كان يوقف عند السور ويطخ عالحيط لأنه ما بيعرف وين الباب ===== */
+const OBJP={el:null,v:new THREE.Vector3(),t:0};
+function objTarget(){if(state!=='play'||!base||TWS)return null;if(typeof bossOn!=='undefined'&&bossOn)return null;
+ if(P.userData.climb||(typeof heliOn==='function'&&heliOn())||(typeof jetOn==='function'&&jetOn()))return null;
+ if(!gate.open&&!breach&&gate.c)return[gate.c.x,gate.c.z,'🏰'];if(base.hp>0)return[base.position.x,base.position.z,'🎯'];return null}
+function objTick(dt){let el=OBJP.el;if(!el){el=OBJP.el=document.createElement('div');el.id='objp';el.innerHTML='<i></i><b></b>';document.body.appendChild(el)}
+ const T=objTarget();if(!T||document.body.classList.contains('cining')){if(el.style.display!=='none')el.style.display='none';return}
+ const d=Math.hypot(T[0]-P.position.x,T[1]-P.position.z);if(d<(T[2]==='🏰'?6:14)){el.style.display='none';return}
+ const v=OBJP.v.set(T[0],T[2]==='🏰'?3.6:5,T[1]).project(cam),W=innerWidth,Hh=innerHeight;let x=v.x,y=v.y;const bh=v.z>1;if(bh){x=-x;y=-y}
+ const on=!bh&&Math.abs(x)<.82&&y<.55&&y>-.5;let px,py,rot;
+ if(on){px=(x+1)/2*W;py=(1-y)/2*Hh;rot=90}else{const a=Math.atan2(y,x),ex=.84,ey=.5;let k=Math.min(ex/Math.max(1e-4,Math.abs(Math.cos(a))),ey/Math.max(1e-4,Math.abs(Math.sin(a))));if(!isFinite(k))k=.5;
+  px=(Math.cos(a)*k+1)/2*W;py=(1-(Math.sin(a)*k+.05))/2*Hh;rot=-a*180/Math.PI}
+ el.style.display='block';el.className=on?'on':'';el.style.transform='translate('+(px|0)+'px,'+(py|0)+'px)';el.firstChild.style.transform='rotate('+rot.toFixed(1)+'deg)';
+ OBJP.t-=dt;if(OBJP.t<=0){OBJP.t=.25;el.lastChild.textContent=T[2]+' '+Math.round(d)+(LANG==='en'?'m':'م')}}

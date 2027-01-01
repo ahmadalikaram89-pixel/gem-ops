@@ -895,7 +895,7 @@ function applyTheme(k){const th=THEMES[k]||THEMES.forest;curTh=k;
  const wm=th.wall?ttex(th.wall,1,1):T_stone;if(wm)for(const m of [M_fort,M_conc]){m.map=wm;m.needsUpdate=true}
  if(M_rock)M_rock.color.setRGB(...(th.rock||[1,1,1]));
  WRECKS.forEach(w=>w.visible=k!=='moon'); /* ما في سيارات محروقة عالقمر */
- try{bmP.color.setHex(k==='moon'?0x56d8ff:0xffe066);bmE.color.setHex(k==='moon'?0x7dff5a:0xff6a3a)}catch(e){} /* ليزر عالقمر */
+ try{const L=k==='moon';bmP[2].color.setHex(L?0x56d8ff:0xfff1c0);bmE[2].color.setHex(L?0x7dff5a:0xffa070);bmP[2].opacity=bmE[2].opacity=L?.95:.55;BRASS.visible=COPPER.visible=!L}catch(e){} /* ليزر عالقمر: بس خيط الضو */
  skyCol(false);if(window.FORG)FORG.gain.value=th.amb}
 function themeTick(dt){const B=THB[curTh];if(B&&B.up)B.up(dt)}
 
@@ -970,12 +970,24 @@ function lowClear(a,b,over){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i+
 function sight(a,b,skip){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;if(cov.some(o=>o!==skip&&!o.low&&inside(o,x,z,.05)))return false}return true}
 
 /* ===== الرصاص والأعداء والغنائم ===== */
-const bg=new THREE.CylinderGeometry(.045,.045,1.5,5);bg.rotateX(Math.PI/2);const bmP=new THREE.MeshBasicMaterial({color:0xffe9a0,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}),bmE=new THREE.MeshBasicMaterial({color:0xff7a40,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
+/* مقاطع دورانية من موديل الطلقة (bullet1.0.fbx): [ارتفاع، نص قطر] بوحدات الموديل */
+const BUL_HEAD=[[244,0],[244,10.3],[247.5,12.1],[249.5,13.2],[262.5,17.4],[268,18.4],[272,18.7],[304,18.7],[312,18],[329,15.3],[350,11.2],[367,7.3],[370,5.9],[372.5,3.2],[373.2,0]],
+ BUL_CASE=[[0,0],[0,26.6],[1.5,27.2],[19,27.2],[21,22],[29,22],[30.5,27.1],[100,26.1],[202,24.8],[221.5,19.4],[264.5,19.4],[265,16.7],[250,16.7]];
+function latheOf(pr,s,y0,seg){return new THREE.LatheGeometry(pr.map(([y,r])=>new THREE.Vector2(Math.max(r*s,.00005),(y-y0)*s)),seg)}
+/* الرصاصة: جسم نحاسي (أسطوانة + راس مدبّب) وخيط ضو رفيع وخفيف وراها (أثر الطلقة)، بدل عود النار الأحمر. جسم وحدة بمادتين */
+const bg=(()=>{const P=[],N=[],G=[];const add=(g,m)=>{g=g.toNonIndexed();const s=P.length/3;P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);G.push([s,P.length/3-s,m])};
+  /* شكل الرصاصة من موديل bullet1.0.fbx يلي بعته صاحب اللعبة: أخدنا مقطعه الدوراني (boat-tail spitzer) وعملناه Lathe خفيف بدل 9 آلاف مثلث */
+ const lg=latheOf(BUL_HEAD,.0013,308.5,10);lg.rotateX(Math.PI/2);add(lg,1);
+ const tr=new THREE.CylinderGeometry(.007,.0015,1.6,5,1,true);tr.rotateX(Math.PI/2);tr.translate(0,0,-.85);add(tr,2);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));for(const [s,c,m] of G)g.addGroup(s,c,m);return g})();
+const BRASS=new THREE.MeshPhongMaterial({color:0xc9962e,emissive:0x4a3208,specular:0xfff0b0,shininess:70}),COPPER=new THREE.MeshPhongMaterial({color:0xa4532a,emissive:0x2a1004,specular:0xffc090,shininess:80});
+const trM=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false});
+const bmP=[BRASS,COPPER,trM(0xfff1c0)],bmE=[BRASS,COPPER,trM(0xffa070)];
 /* ===== وميض الفوّهة + فشك فاضي: مخزون ثابت (ما في إنشاء بكل طلقة)، ومن غير أضواء حقيقية لحتى ما تتقل ===== */
 const MZT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,235,1)');r.addColorStop(.25,'rgba(255,215,120,.95)');r.addColorStop(.6,'rgba(255,130,30,.35)');r.addColorStop(1,'rgba(255,90,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);
  return new THREE.CanvasTexture(c)})(); /* ومضة مدوّرة ناعمة بس (شلنا الأشعة لأنها كانت تبيّن متل نجوم مضوية) */
 const MZ=[],MZN=10;for(let i=0;i<MZN;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:MZT,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.visible=false;sp.renderOrder=6;scene.add(sp);MZ.push({sp,t:0})}let MZI=0;
-const CSG=new THREE.CylinderGeometry(.025,.025,.09,5),CSM=new THREE.MeshPhongMaterial({color:0xd4a030,specular:0xffe7a0,shininess:60}),CS=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(CSG,CSM);m.visible=false;scene.add(m);CS.push({m,t:0,vx:0,vy:0,vz:0})}let CSI=0;
+const CSG=latheOf(BUL_CASE,.00055,132,8),CSM=new THREE.MeshPhongMaterial({color:0xd4a030,specular:0xffe7a0,shininess:60,side:THREE.DoubleSide}),CS=[];for(let i=0;i<14;i++){const m=new THREE.Mesh(CSG,CSM);m.visible=false;scene.add(m);CS.push({m,t:0,vx:0,vy:0,vz:0})}let CSI=0;
 function muzzle(x,y,z,a,team,big){const o=MZ[MZI++%MZN];o.sp.position.set(x+Math.sin(a)*.95,y,z+Math.cos(a)*.95);const k=(big?.5:.32)*rnd(.8,1.1);o.sp.scale.set(k,k,k);o.sp.material.rotation=Math.random()*6.28;o.sp.material.opacity=1;o.sp.visible=true;o.t=.06;
  if(team){const c=CS[CSI++%CS.length],sd=a-Math.PI/2;c.m.position.set(x+Math.sin(a)*.3,y-.1,z+Math.cos(a)*.3);c.vx=Math.sin(sd)*rnd(1.6,2.6);c.vz=Math.cos(sd)*rnd(1.6,2.6);c.vy=rnd(2,3);c.t=.9;c.m.visible=true}}
 /* ===== غبار وآثار دواليب: غبار تحت إجرين المقاتل وهو راكض، ورا الشاحنة والدبابة والحصان، وتحت الهليكوبتر قريب من الأرض، وآثار دواليب بتضل عالأرض. مخزون ثابت ===== */

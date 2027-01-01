@@ -2,9 +2,9 @@
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c6d4);scene.fog=new THREE.Fog(0xa9c6d4,60,135);
 const cam=new THREE.PerspectiveCamera(55,1,.1,300);
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-/* ألوان سينمائية: تدريج ألوان جوّا الشيدر (ما في مرور إضافي، فما بتتقل عالموبايل): إشباع أكتر، منحنى تباين ناعم، وكتف ناعم للأضواء القوية لحتى النار والانفجارات ما تحترق أبيض */
+/* ألوان سينمائية (ظلال مايلة للأزرق وضو دافي): تدريج ألوان جوّا الشيدر (ما في مرور إضافي، فما بتتقل عالموبايل): إشباع أكتر، منحنى تباين ناعم، وكتف ناعم للأضواء القوية لحتى النار والانفجارات ما تحترق أبيض */
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
- 'vec3 CustomToneMapping( vec3 color ) { vec3 c=color*toneMappingExposure; float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,1.24),0.); vec3 o=max(c-.78,0.); c=min(c,.78)+o/(1.+o*1.6); c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),.3); c*=vec3(1.025,1.,.965); return c; }');
+ 'vec3 CustomToneMapping( vec3 color ) { vec3 c=color*toneMappingExposure; float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,1.24),0.); vec3 o=max(c-.78,0.); c=min(c,.78)+o/(1.+o*1.6); c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),.3); float L2=dot(c,vec3(.2126,.7152,.0722)); c+=vec3(-.028,.004,.042)*(1.-smoothstep(0.,.5,L2))+vec3(.04,.012,-.035)*smoothstep(.45,1.,L2); c*=vec3(1.015,1.,.975); return clamp(c,0.,1.); }');
 if(localStorage.getItem('mk_grade')!=='0'){R.toneMapping=THREE.CustomToneMapping;R.toneMappingExposure=1.05;const v=document.createElement('div');v.id='vig';document.body.appendChild(v)}$('wrap').appendChild(R.domElement);
 /* دقة متكيّفة: منبلش بدقة معقولة، وإذا الفريمات بطيئة منخفّض الدقة، وإذا في مجال منرجّعها.
    على الموبايل الدقة ×3 بتكلّف 9 أضعاف البكسلات وما بينفرق كتير على شاشة صغيرة، فسقفها 1.5 */

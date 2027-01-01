@@ -261,9 +261,9 @@ function engineStop(){if(engine){engine.src.forEach(s=>s.stop());engine.g.discon
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c6d4);scene.fog=new THREE.Fog(0xa9c6d4,60,135);
 const cam=new THREE.PerspectiveCamera(55,1,.1,300);
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-/* ألوان سينمائية: تدريج ألوان جوّا الشيدر (ما في مرور إضافي، فما بتتقل عالموبايل): إشباع أكتر، منحنى تباين ناعم، وكتف ناعم للأضواء القوية لحتى النار والانفجارات ما تحترق أبيض */
+/* ألوان سينمائية (ظلال مايلة للأزرق وضو دافي): تدريج ألوان جوّا الشيدر (ما في مرور إضافي، فما بتتقل عالموبايل): إشباع أكتر، منحنى تباين ناعم، وكتف ناعم للأضواء القوية لحتى النار والانفجارات ما تحترق أبيض */
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
- 'vec3 CustomToneMapping( vec3 color ) { vec3 c=color*toneMappingExposure; float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,1.24),0.); vec3 o=max(c-.78,0.); c=min(c,.78)+o/(1.+o*1.6); c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),.3); c*=vec3(1.025,1.,.965); return c; }');
+ 'vec3 CustomToneMapping( vec3 color ) { vec3 c=color*toneMappingExposure; float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,1.24),0.); vec3 o=max(c-.78,0.); c=min(c,.78)+o/(1.+o*1.6); c=clamp(c,0.,1.); c=mix(c,c*c*(3.-2.*c),.3); float L2=dot(c,vec3(.2126,.7152,.0722)); c+=vec3(-.028,.004,.042)*(1.-smoothstep(0.,.5,L2))+vec3(.04,.012,-.035)*smoothstep(.45,1.,L2); c*=vec3(1.015,1.,.975); return clamp(c,0.,1.); }');
 if(localStorage.getItem('mk_grade')!=='0'){R.toneMapping=THREE.CustomToneMapping;R.toneMappingExposure=1.05;const v=document.createElement('div');v.id='vig';document.body.appendChild(v)}$('wrap').appendChild(R.domElement);
 /* دقة متكيّفة: منبلش بدقة معقولة، وإذا الفريمات بطيئة منخفّض الدقة، وإذا في مجال منرجّعها.
    على الموبايل الدقة ×3 بتكلّف 9 أضعاف البكسلات وما بينفرق كتير على شاشة صغيرة، فسقفها 1.5 */
@@ -1631,7 +1631,7 @@ function houseBoom(){const h=HOUSE;h.done=true;h.smoke=6;boomAt(h.X,1.5,h.Z,true
  for(let i=0;i<26;i++){const p=bx(rnd(.5,1.4),rnd(.25,.7),rnd(.5,1.4),i%5?m:lam(0x2a2622),rnd(-3.6,3.6),rnd(.1,.45),rnd(-3,3),rub);p.rotation.set(rnd(-.5,.5),rnd(0,3),rnd(-.5,.5))}
  for(const [x,z] of [[-3.5,-3],[3.5,-3],[-3.5,3]]){const p=bx(.35,rnd(.8,1.6),.35,m,x,.5,z,rub);p.rotation.z=rnd(-.3,.3)}
  scene.add(rub);h.rub=rub;h.ch.g.visible=false}
-function setupLevel(){clearLevel();if(window.ECHOG)ECHOG.gain.value=echoAmt();WX=null;applyTheme(themeOf(mission));WX=pickWX();skyCol(false);const L=lvl();
+function setupLevel(){clearLevel();fxClear();if(window.ECHOG)ECHOG.gain.value=echoAmt();WX=null;applyTheme(themeOf(mission));WX=pickWX();skyCol(false);const L=lvl();
  if(!isTower()&&!isTrain())for(let i=0;i<2;i++){const c=buildCache();if(c)caches.push(c)}
  const FAR_SPOTS=[[-62,-40],[60,-44],[-64,32],[62,36]];
  const CSP=campSpots(L);for(let i=0;i<L.camps;i++){let [x,z]=(L.far&&!genOn()&&mission<=LV.length?FAR_SPOTS:CSP)[i];if(curTh==='coast'){x=Math.min(x,47);z=Math.min(z,47)}/* عالساحل البحر بعد 55: لا تحط مخزن بالمي */const c=buildCamp(x,z);camps.push(c);
@@ -2183,7 +2183,7 @@ TORCH.rotation.x=-Math.PI/2;TORCH.renderOrder=3;TORCH.visible=false;scene.add(TO
 let RAINM=null,WXS_=null,BOLT=8,BOLTF=0;
 function wxSnd(k){if(!AC||!master)return;const want=k&&SFX[k]?k:null;if(WXS_&&WXS_.k===want)return;if(WXS_){const o=WXS_;o.g.gain.setTargetAtTime(0,AC.currentTime,.4);setTimeout(()=>{try{o.s.stop()}catch(e){}},1500);WXS_=null}
  if(!want)return;const s_=AC.createBufferSource(),g=AC.createGain();s_.buffer=SFX[want];s_.loop=true;g.gain.value=0;g.gain.setTargetAtTime(want==='rain'?.55:.4,AC.currentTime,.6);s_.connect(g);g.connect(master);s_.start();WXS_={k:want,s:s_,g}}
-function wxTick(dt){const live=state!=='menu'&&!!WX,night=live&&WX==='night',storm=live&&WX==='storm';
+function wxTick(dt){fxTick(dt);const live=state!=='menu'&&!!WX,night=live&&WX==='night',storm=live&&WX==='storm';
  /* الفلاش: لقدّام المقاتل، أو لقدّام الحصان/السيارة */
  TORCH.visible=night&&P.visible;if(night){const p=P.position,a=P.rotation.y;TORCH.position.set(p.x+Math.sin(a)*5.2,(p.y>.3?p.y:0)+.06,p.z+Math.cos(a)*5.2);TORCH.rotation.z=a;TORCH.scale.set(6.5,11,1)}
  if(state==='play'&&live&&!wxTick.h){wxTick.h=1;const k='mk_wxh_'+WX;if(!localStorage.getItem(k)&&(night||storm||WX==='fog')){localStorage.setItem(k,'1');toast(night?tl('🌙 ليل: العدو ما بيشوفك إلا من قريب. استغل العتمة وطخ بحذر، الطخ بيفضحك','🌙 Night: enemies only see you up close. Use the dark, but gunfire gives you away'):storm?tl('⛈️ عاصفة: صوت المطر بيغطّي على طخّك','⛈️ Storm: the rain covers the sound of your shots'):tl('🌫️ ضباب: العدو ما بيشوفك من بعيد','🌫️ Fog: enemies cannot see you from far away'),5000)}}
@@ -4435,3 +4435,41 @@ function twLaunchTick(T,dt,c){const L=TWL;if(!L)return;L.t=(L.t||0)+dt;const t=L
 /* بعد مشهد الإطلاق: منكمّل بالرحلة بين الكواكب للقمر (نفس رحلة المركبة الموجودة)، والمركبة طالعة من مكان المقاتل */
 function twToSpace(){hide();const f=$('twfade');try{evStart();const E=EV;if(!E||E.k!=='ship'){openPortal();return}E.m.position.set(P.position.x,0,P.position.z);evBoard();E.pk=2;sty('perk','display','none');toast(tl('الوجهة: القمر 🌕','Destination: the Moon 🌕'),3000)}catch(e){console.warn(e);openPortal()}
  if(f){f.classList.remove('on');setTimeout(()=>f.remove(),900)}}
+/* ===== لمسات سينمائية للطقس =====
+   1) أشعة ضو بالهوا (ليل / ضباب / عاصفة): فلاش المقاتل، ضواو السيارة والدبابة، وكشّاف الهليكوبتر. مخروط شفاف بشيدر خفيف (مش حساب ضو حقيقي)
+   2) أرض مبلولة بالعاصفة: الأرض أغمق ولامعة، بقع مي بتعكس السما والبرق، ودواير نقط المطر عالأرض */
+const BEAMM=new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(0xfff0c8)},k:{value:1}},
+ vertexShader:'varying float vT;varying vec3 vN,vV;varying float vD;void main(){vT=uv.y;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);vD=-mv.z;gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'uniform vec3 c;uniform float k;varying float vT;varying vec3 vN,vV;varying float vD;void main(){float e=abs(dot(vN,vV));float a=pow(vT,1.5)*pow(e,.8)*.42*k*clamp(1.2-vD/90.,0.,1.);gl_FragColor=vec4(c,a);}',
+ transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const _bg={};
+/* شعاع: الراس عند الضو، وبيفتح لقدّام (+z) وبيميل لتحت شوي */
+function beam(len,r,tilt){const k=len+'_'+r+'_'+tilt;if(!_bg[k]){const g=new THREE.ConeGeometry(r,len,20,1,true);g.translate(0,-len/2,0);g.rotateX(-Math.PI/2);g.rotateX(tilt||0);_bg[k]=g}
+ const m=new THREE.Mesh(_bg[k],BEAMM);m.renderOrder=4;m.frustumCulled=false;m.visible=false;return m}
+const FLB=beam(7.5,1.7,.24);scene.add(FLB); /* فلاش المقاتل */
+function vehBeams(V,list){if(!V||!V.m)return null;const m=V.m;if(!m.userData.bm){m.userData.bm=list.map(([x,y,z,l,r,t])=>{const b=beam(l,r,t);b.position.set(x,y,z);m.add(b);return b})}return m.userData.bm}
+let PUD=null,WETM=null,GNDM=null;
+function fxClear(){if(PUD){scene.remove(PUD.g);PUD=null}if(GNDM){ground.material=GNDM;GNDM=null}}
+const PUDM=new THREE.ShaderMaterial({uniforms:{sky:{value:new THREE.Color()},fl:{value:0},t:{value:0}},
+ vertexShader:'varying vec2 vU;varying vec3 vW;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+ fragmentShader:'uniform vec3 sky;uniform float fl,t;varying vec2 vU;varying vec3 vW;void main(){vec2 q=vU-.5;float d=length(q)*2.;float edge=1.-smoothstep(.55,1.,d);'+
+  'vec3 v=normalize(cameraPosition-vW);float fr=.35+.65*pow(1.-v.y,2.);float rip=.5+.5*sin(length(vW.xz*3.1+vec2(sin(t*.7),cos(t*.9)))*9.-t*6.);'+
+  'float hl=pow(max(0.,1.-abs(q.x*1.6+q.y*.9+.25)),14.)*.18;vec3 col=mix(sky*.42,sky*.95,fr)+rip*.03+hl+fl*vec3(.75,.8,.95)*fr;gl_FragColor=vec4(col,edge*.72);}',transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+function pudBuild(){const g=new THREE.Group();scene.add(g);const geo=new THREE.CircleGeometry(1,24);let n=0;const P0=[];
+ for(let i=0;i<220&&n<(QM==='low'?18:32);i++){const x=rnd(-44,44),z=rnd(-44,44),r=rnd(.9,2.6);if(!free(x,z,r+.5)||cov.some(o=>inside(o,x,z,r+.5)))continue;
+  const m=new THREE.Mesh(geo,PUDM);m.rotation.x=-Math.PI/2;m.rotation.z=rnd(0,6);m.scale.set(r,r*rnd(.45,.8),1);m.position.set(x,.025,z);m.renderOrder=1;g.add(m);P0.push(m);n++}
+ /* دواير نقط المطر */
+ const rt=tex(64,(c,s)=>{c.strokeStyle='rgba(220,235,255,.9)';c.lineWidth=3;c.beginPath();c.arc(s/2,s/2,s/2-3,0,6.283);c.stroke()}),rm=new THREE.MeshBasicMaterial({map:rt,transparent:true,depthWrite:false,opacity:.5});
+ const rs=[];for(let i=0;i<(QM==='low'?20:40);i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),rm.clone());m.rotation.x=-Math.PI/2;m.position.y=.04;m.userData.t=Math.random();g.add(m);rs.push(m)}
+ PUD={g,rs}}
+function fxTick(dt){const live=state!=='menu'&&!!WX&&!TWS,night=live&&WX==='night',storm=live&&WX==='storm',fog=live&&WX==='fog',dark=night||storm||fog;
+ BEAMM.uniforms.k.value=night?1:storm?.8:.55;
+ /* فلاش المقاتل (بالليل بس، متل بقعة الضو عالأرض) */
+ FLB.visible=night&&P.visible&&!(CAR&&CAR.on)&&!heliOn()&&!tankOn();if(FLB.visible){const p=P.position,a=P.rotation.y;FLB.position.set(p.x+Math.sin(a)*.35,(p.y>.3?p.y:0)+1.3,p.z+Math.cos(a)*.35);FLB.rotation.set(0,a,0)}
+ for(const [V,L] of [[CAR,[[-.55,.95,1.95,15,2.4,.07],[.55,.95,1.95,15,2.4,.07]]],[TANK,[[-1.1,1.4,4.1,16,2.6,.06],[1.1,1.4,4.1,16,2.6,.06]]],[HELI,[[0,-.2,1.6,22,3.6,.85]]]]){
+  if(!V||!V.m)continue;const on=dark&&V.m.visible&&!V.dead&&(V===HELI?V.on:true);const bs=on||V.m.userData.bm?vehBeams(V,L):null;if(bs)for(const b of bs)b.visible=on}
+ /* العاصفة: أرض مبلولة وبقع مي */
+ if(storm){if(!GNDM){GNDM=ground.material;if(!WETM||WETM.map!==GNDM.map)WETM=new THREE.MeshPhongMaterial({map:GNDM.map,color:0xb4b9bf,specular:0x5a6470,shininess:30});ground.material=WETM}
+  if(!PUD)pudBuild();PUDM.uniforms.t.value+=dt;PUDM.uniforms.sky.value.copy(scene.background);PUDM.uniforms.fl.value=BOLTF>0?1:Math.max(0,PUDM.uniforms.fl.value-dt*4);
+  const c=cam.position;for(const m of PUD.rs){let u=m.userData.t+dt*2.2;if(u>=1){u=0;m.position.x=c.x+rnd(-12,12);m.position.z=c.z+rnd(-14,4)}m.userData.t=u;m.scale.setScalar(.25+u*.95);m.material.opacity=.7*(1-u)}}
+ else if(PUD||GNDM)fxClear()}

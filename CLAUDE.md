@@ -12,7 +12,7 @@
   - `index.html`: page markup, loading screen, error boxes, three.js loader.
   - `css/game.css`: all styles.
   - Game code lives in `src/NN-topic.js` (01-core, 02-scene, 03-world, 04-combat, 05-ui, 06-levels, 07-events,
-    08-vehicles, 09-missions, 10-controls, 11-soldiers, 12-menu, 13-tower). **Edit `src/`, never `js/game.js`**, then run
+    08-vehicles, 09-missions, 10-controls, 11-soldiers, 12-menu, 13-tower, 14-fx). **Edit `src/`, never `js/game.js`**, then run
     `node tools/build.js`: it joins them in order into `js/game.js` (one classic script, so function hoisting and
     shared globals work exactly as before). Commit both. `node tools/build.js --check` fails if `js/game.js` is stale.
     `src/` and `tools/` are kept out of Vercel deploys (`.vercelignore`).

@@ -71,12 +71,12 @@ function sight(a,b,skip){const d=dd(a,b),n=Math.ceil(d/.4);for(let i=1;i<n;i++){
 /* ===== الرصاص والأعداء والغنائم ===== */
 /* الرصاصة: جسم نحاسي (أسطوانة + راس مدبّب) وخيط ضو رفيع وخفيف وراها (أثر الطلقة)، بدل عود النار الأحمر. جسم وحدة بمادتين */
 const bg=(()=>{const P=[],N=[],G=[];const add=(g,m)=>{g=g.toNonIndexed();const s=P.length/3;P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);G.push([s,P.length/3-s,m])};
- const body=new THREE.CylinderGeometry(.055,.06,.2,8);body.rotateX(Math.PI/2);add(body,0);
- const tip=new THREE.ConeGeometry(.055,.13,8);tip.rotateX(Math.PI/2);tip.translate(0,0,.165);add(tip,1);
- const tr=new THREE.CylinderGeometry(.03,.006,1.25,5,1,true);tr.rotateX(Math.PI/2);tr.translate(0,0,-.72);add(tr,2);
+ const body=new THREE.CylinderGeometry(.024,.026,.1,6);body.rotateX(Math.PI/2);add(body,0);
+ const tip=new THREE.ConeGeometry(.024,.07,6);tip.rotateX(Math.PI/2);tip.translate(0,0,.085);add(tip,1);
+ const tr=new THREE.CylinderGeometry(.016,.003,1.6,5,1,true);tr.rotateX(Math.PI/2);tr.translate(0,0,-.85);add(tr,2);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));for(const [s,c,m] of G)g.addGroup(s,c,m);return g})();
 const BRASS=new THREE.MeshPhongMaterial({color:0xc9962e,emissive:0x4a3208,specular:0xfff0b0,shininess:70}),COPPER=new THREE.MeshPhongMaterial({color:0xb5652e,emissive:0x3a1804,specular:0xffd0a0,shininess:60});
-const trM=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false});
+const trM=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false});
 const bmP=[BRASS,COPPER,trM(0xfff1c0)],bmE=[BRASS,COPPER,trM(0xffa070)];
 /* ===== وميض الفوّهة + فشك فاضي: مخزون ثابت (ما في إنشاء بكل طلقة)، ومن غير أضواء حقيقية لحتى ما تتقل ===== */
 const MZT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,235,1)');r.addColorStop(.25,'rgba(255,215,120,.95)');r.addColorStop(.6,'rgba(255,130,30,.35)');r.addColorStop(1,'rgba(255,90,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);

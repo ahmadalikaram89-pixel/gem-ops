@@ -471,3 +471,12 @@ body.twon #intro,body.twon #hero,body.twon #credit,body.twon #toast,body.twon #o
 .lvad{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}.lvad p{margin:0;line-height:1.6}.lvad .lvf{color:#ffb35a}
 #lvback{border:0;background:rgba(255,255,255,.12);color:#fff;font:inherit;border-radius:12px;padding:8px 18px;cursor:pointer}
 .lt{position:relative}.lt .lad{position:absolute;top:2px;inset-inline-end:3px;font-size:11px;font-style:normal}
+/* مؤشّر الهدف (src/14-fx.js) */
+#objp{position:fixed;left:0;top:0;z-index:6;pointer-events:none;display:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+#objp i{display:block;position:absolute;left:-15px;top:-15px;width:30px;height:30px;background:#ffc93a;clip-path:polygon(100% 50%,8% 8%,28% 50%,8% 92%)}
+#objp b{position:absolute;left:-40px;top:20px;width:80px;text-align:center;font:700 13px/1.2 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;direction:ltr;white-space:nowrap}
+#objp.on i{animation:objb 1s ease-in-out infinite}#objp.on b{top:-42px}
+@keyframes objb{50%{margin-top:-6px}}
+/* لما تكون بطاقة (ربح/خسارة/متجر) مفتوحة، أزرار العالم (اقطع/ولّع نار) ما بتطلع فوقها */
+body:has(#ov[style*="flex"]) #wact{display:none!important}
+@media (orientation:portrait){#brief .bt{width:86%;top:9%}#brief{background:linear-gradient(180deg,#000c 0%,#0009 40%,#0000 70%)!important}}
